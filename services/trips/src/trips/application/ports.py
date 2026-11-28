@@ -9,6 +9,7 @@ from uuid import UUID
 from trips.domain.auto_accept import AutoAcceptRules
 from trips.domain.entities import Trip, TripSeries
 from trips.domain.seat_request import RequestStatus, SeatRequest
+from trips.domain.trip_execution import TripPassenger
 from trips.domain.values import (
     Direction,
     Location,
@@ -73,6 +74,40 @@ class TripCancellationEvents(Protocol):
     async def trip_cancelled(self, trip: Trip, rider_ids: list[UUID]) -> None: ...
 
     async def driver_late_cancellation(self, trip: Trip, cancelled_at: datetime) -> None: ...
+
+
+class TripExecutionRepository(Protocol):
+    async def accepted(self, trip_id: UUID) -> list[TripPassenger]: ...
+    async def passengers(self, trip_id: UUID) -> list[TripPassenger]: ...
+    async def save_trip(self, trip: Trip) -> None: ...
+    async def add_passengers(self, passengers: list[TripPassenger]) -> None: ...
+    async def save_passenger(self, passenger: TripPassenger) -> None: ...
+    async def expire_pending(self, trip_id: UUID) -> None: ...
+
+
+class TripExecutionEvents(Protocol):
+    async def trip_started(self, trip: Trip, passengers: list[TripPassenger]) -> None: ...
+    async def passenger_marked(self, trip: Trip, passenger: TripPassenger) -> None: ...
+    async def trip_completed(self, trip: Trip, passengers: list[TripPassenger]) -> None: ...
+
+
+@dataclass(frozen=True)
+class PlannedStop:
+    request_id: UUID
+    order: int
+    planned_at: datetime
+
+
+@dataclass(frozen=True)
+class PickupPlan:
+    stops: list[PlannedStop]
+    planned_arrival_at: datetime
+
+
+class PickupPlanService(Protocol):
+    async def get_plan(self, trip_id: UUID) -> PickupPlan | None:
+        """None if Routing cannot provide a valid plan; never fabricate planned times."""
+        ...
 
 
 class RiderRequestLookup(Protocol):

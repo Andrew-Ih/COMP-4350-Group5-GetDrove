@@ -2998,6 +2998,26 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
+            /** @description The trip-day profiles can't be loaded right now (code `accounts_unavailable`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Service Unavailable",
+                     *       "status": 503,
+                     *       "detail": "The trip-day profiles can't be loaded right now",
+                     *       "instance": "/{trip_id}/day",
+                     *       "code": "accounts_unavailable",
+                     *       "requestId": "b1e2c3d4e5f6"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
     start_trip__trip_id__start_post: {
@@ -3121,6 +3141,26 @@ export interface operations {
                      *           "message": "Input should be less than or equal to 6"
                      *         }
                      *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The trip-day profiles can't be loaded right now (code `accounts_unavailable`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Service Unavailable",
+                     *       "status": 503,
+                     *       "detail": "The trip-day profiles can't be loaded right now",
+                     *       "instance": "/{trip_id}/start",
+                     *       "code": "accounts_unavailable",
+                     *       "requestId": "b1e2c3d4e5f6"
                      *     }
                      */
                     "application/json": components["schemas"]["Problem"];
@@ -3255,6 +3295,26 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
+            /** @description The trip-day profiles can't be loaded right now (code `accounts_unavailable`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Service Unavailable",
+                     *       "status": 503,
+                     *       "detail": "The trip-day profiles can't be loaded right now",
+                     *       "instance": "/{trip_id}/passengers/{request_id}/picked-up",
+                     *       "code": "accounts_unavailable",
+                     *       "requestId": "b1e2c3d4e5f6"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
     mark_no_show__trip_id__passengers__request_id__no_show_post: {
@@ -3384,6 +3444,26 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
+            /** @description The trip-day profiles can't be loaded right now (code `accounts_unavailable`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Service Unavailable",
+                     *       "status": 503,
+                     *       "detail": "The trip-day profiles can't be loaded right now",
+                     *       "instance": "/{trip_id}/passengers/{request_id}/no-show",
+                     *       "code": "accounts_unavailable",
+                     *       "requestId": "b1e2c3d4e5f6"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
     complete_trip__trip_id__complete_post: {
@@ -3507,6 +3587,26 @@ export interface operations {
                      *           "message": "Input should be less than or equal to 6"
                      *         }
                      *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The trip-day profiles can't be loaded right now (code `accounts_unavailable`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Service Unavailable",
+                     *       "status": 503,
+                     *       "detail": "The trip-day profiles can't be loaded right now",
+                     *       "instance": "/{trip_id}/complete",
+                     *       "code": "accounts_unavailable",
+                     *       "requestId": "b1e2c3d4e5f6"
                      *     }
                      */
                     "application/json": components["schemas"]["Problem"];

@@ -2071,6 +2071,25 @@
               }
             }
           },
+          "503": {
+            "description": "The trip-day profiles can't be loaded right now (code `accounts_unavailable`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Service Unavailable",
+                  "status": 503,
+                  "detail": "The trip-day profiles can't be loaded right now",
+                  "instance": "/{trip_id}/day",
+                  "code": "accounts_unavailable",
+                  "requestId": "b1e2c3d4e5f6"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Invalid input; `errors` lists the fields (code `invalid_input`)",
             "content": {
@@ -2206,6 +2225,25 @@
                   "detail": "Too early, or the trip has already started, finished or been cancelled",
                   "instance": "/{trip_id}/start",
                   "code": "too_early_to_start",
+                  "requestId": "b1e2c3d4e5f6"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The trip-day profiles can't be loaded right now (code `accounts_unavailable`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Service Unavailable",
+                  "status": 503,
+                  "detail": "The trip-day profiles can't be loaded right now",
+                  "instance": "/{trip_id}/start",
+                  "code": "accounts_unavailable",
                   "requestId": "b1e2c3d4e5f6"
                 }
               }
@@ -2361,6 +2399,25 @@
               }
             }
           },
+          "503": {
+            "description": "The trip-day profiles can't be loaded right now (code `accounts_unavailable`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Service Unavailable",
+                  "status": 503,
+                  "detail": "The trip-day profiles can't be loaded right now",
+                  "instance": "/{trip_id}/passengers/{request_id}/picked-up",
+                  "code": "accounts_unavailable",
+                  "requestId": "b1e2c3d4e5f6"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Invalid input; `errors` lists the fields (code `invalid_input`)",
             "content": {
@@ -2511,6 +2568,25 @@
               }
             }
           },
+          "503": {
+            "description": "The trip-day profiles can't be loaded right now (code `accounts_unavailable`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Service Unavailable",
+                  "status": 503,
+                  "detail": "The trip-day profiles can't be loaded right now",
+                  "instance": "/{trip_id}/passengers/{request_id}/no-show",
+                  "code": "accounts_unavailable",
+                  "requestId": "b1e2c3d4e5f6"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Invalid input; `errors` lists the fields (code `invalid_input`)",
             "content": {
@@ -2646,6 +2722,25 @@
                   "detail": "The trip isn't under way, or some riders aren't marked yet",
                   "instance": "/{trip_id}/complete",
                   "code": "trip_not_in_progress",
+                  "requestId": "b1e2c3d4e5f6"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The trip-day profiles can't be loaded right now (code `accounts_unavailable`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Service Unavailable",
+                  "status": 503,
+                  "detail": "The trip-day profiles can't be loaded right now",
+                  "instance": "/{trip_id}/complete",
+                  "code": "accounts_unavailable",
                   "requestId": "b1e2c3d4e5f6"
                 }
               }
