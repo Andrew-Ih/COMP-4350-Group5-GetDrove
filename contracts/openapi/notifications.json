@@ -26,6 +26,306 @@
         }
       }
     },
+    "/trips/{trip_id}/messages": {
+      "get": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "Trip chat messages",
+        "description": "The trip's members and its messages, oldest first. Poll with `after` set to the last message's `id` to get only newer ones. Phone numbers and addresses are never part of it.",
+        "operationId": "list_messages_trips__trip_id__messages_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Trip Id"
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only messages newer than this.",
+              "title": "After"
+            },
+            "description": "Only messages newer than this."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token (code `unauthorized`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Unauthorized",
+                  "status": 401,
+                  "detail": "Missing or invalid access token",
+                  "instance": "/trips/{trip_id}/messages",
+                  "code": "unauthorized",
+                  "requestId": "b1e2c3d4e5f6"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only the trip's driver and its accepted riders can use its chat (code `not_a_member`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Forbidden",
+                  "status": 403,
+                  "detail": "Only the trip's driver and its accepted riders can use its chat",
+                  "instance": "/trips/{trip_id}/messages",
+                  "code": "not_a_member",
+                  "requestId": "b1e2c3d4e5f6"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No chat for this trip (no rider has been accepted yet) (code `chat_not_found`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Not Found",
+                  "status": 404,
+                  "detail": "No chat for this trip (no rider has been accepted yet)",
+                  "instance": "/trips/{trip_id}/messages",
+                  "code": "chat_not_found",
+                  "requestId": "b1e2c3d4e5f6"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid input; `errors` lists the fields (code `invalid_input`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Unprocessable Content",
+                  "status": 422,
+                  "detail": "Invalid input",
+                  "instance": "/trips/{trip_id}/messages",
+                  "code": "invalid_input",
+                  "requestId": "b1e2c3d4e5f6",
+                  "errors": [
+                    {
+                      "field": "limit",
+                      "message": "Input should be less than or equal to 100"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "Send a chat message",
+        "description": "Posts to the trip's chat as the logged-in user.",
+        "operationId": "post_message_trips__trip_id__messages_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Trip Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostChatMessage"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatMessage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token (code `unauthorized`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Unauthorized",
+                  "status": 401,
+                  "detail": "Missing or invalid access token",
+                  "instance": "/trips/{trip_id}/messages",
+                  "code": "unauthorized",
+                  "requestId": "b1e2c3d4e5f6"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only the trip's driver and its accepted riders can use its chat (code `not_a_member`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Forbidden",
+                  "status": 403,
+                  "detail": "Only the trip's driver and its accepted riders can use its chat",
+                  "instance": "/trips/{trip_id}/messages",
+                  "code": "not_a_member",
+                  "requestId": "b1e2c3d4e5f6"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No chat for this trip (no rider has been accepted yet) (code `chat_not_found`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Not Found",
+                  "status": 404,
+                  "detail": "No chat for this trip (no rider has been accepted yet)",
+                  "instance": "/trips/{trip_id}/messages",
+                  "code": "chat_not_found",
+                  "requestId": "b1e2c3d4e5f6"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid input; `errors` lists the fields (code `invalid_input`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Unprocessable Content",
+                  "status": 422,
+                  "detail": "Invalid input",
+                  "instance": "/trips/{trip_id}/messages",
+                  "code": "invalid_input",
+                  "requestId": "b1e2c3d4e5f6",
+                  "errors": [
+                    {
+                      "field": "limit",
+                      "message": "Input should be less than or equal to 100"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The trip completed or was cancelled; the chat is read-only (code `chat_closed`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Conflict",
+                  "status": 409,
+                  "detail": "The trip completed or was cancelled; the chat is read-only",
+                  "instance": "/trips/{trip_id}/messages",
+                  "code": "chat_closed",
+                  "requestId": "b1e2c3d4e5f6"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/": {
       "get": {
         "tags": [
@@ -248,6 +548,158 @@
   },
   "components": {
     "schemas": {
+      "ChatMember": {
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Userid"
+          },
+          "firstName": {
+            "type": "string",
+            "title": "Firstname",
+            "examples": [
+              "Andrew"
+            ]
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "driver",
+              "rider"
+            ],
+            "title": "Role"
+          }
+        },
+        "type": "object",
+        "required": [
+          "userId",
+          "firstName",
+          "role"
+        ],
+        "title": "ChatMember"
+      },
+      "ChatMessage": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Id",
+            "description": "Increasing within a trip: pass the last one as `after`."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "message",
+              "system"
+            ],
+            "title": "Kind",
+            "description": "`system` messages are written by GetDrove (\"Andrew accepted Noor and you\"); they have no sender."
+          },
+          "senderId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Senderid"
+          },
+          "senderName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sendername",
+            "examples": [
+              "Andrew"
+            ]
+          },
+          "senderRole": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "driver",
+                  "rider"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Senderrole"
+          },
+          "body": {
+            "type": "string",
+            "title": "Body",
+            "examples": [
+              "Leaving now. River Ave is icy so I'm taking it slow."
+            ]
+          },
+          "sentAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Sentat"
+          },
+          "mine": {
+            "type": "boolean",
+            "title": "Mine",
+            "description": "Sent by the logged-in user."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "senderId",
+          "senderName",
+          "senderRole",
+          "body",
+          "sentAt",
+          "mine"
+        ],
+        "title": "ChatMessage"
+      },
+      "ChatPage": {
+        "properties": {
+          "members": {
+            "items": {
+              "$ref": "#/components/schemas/ChatMember"
+            },
+            "type": "array",
+            "title": "Members",
+            "description": "The driver and the accepted riders."
+          },
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/ChatMessage"
+            },
+            "type": "array",
+            "title": "Messages",
+            "description": "Oldest first. With `after`, only messages newer than it."
+          },
+          "closed": {
+            "type": "boolean",
+            "title": "Closed",
+            "description": "The trip completed or was cancelled: read-only."
+          }
+        },
+        "type": "object",
+        "required": [
+          "members",
+          "messages",
+          "closed"
+        ],
+        "title": "ChatPage"
+      },
       "HealthOut": {
         "properties": {
           "status": {
@@ -410,6 +862,22 @@
           "trip_reminder"
         ],
         "title": "NotificationType"
+      },
+      "PostChatMessage": {
+        "properties": {
+          "body": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Body",
+            "description": "1-500 characters after trimming."
+          }
+        },
+        "type": "object",
+        "required": [
+          "body"
+        ],
+        "title": "PostChatMessage"
       },
       "Problem": {
         "properties": {

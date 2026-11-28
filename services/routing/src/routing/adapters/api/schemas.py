@@ -3,7 +3,7 @@
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints
 from pydantic.alias_generators import to_camel
 
 
@@ -234,3 +234,42 @@ class Problem(ApiModel):
     code: str = Field(description="Stable error name.")
     request_id: str | None = None
     errors: list[InvalidFieldOut] | None = None
+
+
+# ---------------------------------------------------------------- pickup plan (#160)
+
+
+class PlannedStop(ApiModel):
+    request_id: UUID
+    order: int = Field(ge=1, description="1 = first.")
+    planned_at: AwareDatetime = Field(
+        description="Planned time at the rider's point: pickup going to campus, drop-off "
+        "leaving it."
+    )
+
+
+class PickupPlan(ApiModel):
+    """The order and planned times for a trip's accepted riders (#160). Recomputed when a
+    rider is accepted or leaves, fixed once the trip starts (#161)."""
+
+    trip_id: UUID
+    stops: list[PlannedStop] = Field(description="In order. Empty if no rider is accepted.")
+    planned_arrival_at: AwareDatetime = Field(
+        description="Campus going to campus; the last drop-off leaving it."
+    )
+    fixed: bool = Field(description="True once the trip has started.")
+    computed_at: AwareDatetime
+
+
+# ---------------------------------------------------------------- walking route (#471)
+
+
+class WalkRequest(ApiModel):
+    origin: Point = Field(description="Where the rider is. Used once, never stored or logged.")
+    destination: Point = Field(description="The pickup point.")
+
+
+class WalkResponse(ApiModel):
+    geometry: LineString
+    distance_meters: int = Field(ge=0)
+    duration_seconds: int = Field(ge=0)

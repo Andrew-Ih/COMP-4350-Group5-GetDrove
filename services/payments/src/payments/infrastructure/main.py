@@ -20,7 +20,7 @@ from common_web.app import install
 from events import stream_name
 from events.consumer import StreamConsumer
 from events.outbox import OutboxRelay
-from payments.adapters.api import health, payments_router
+from payments.adapters.api import earnings_router, health, payments_router
 from payments.adapters.api.payments_router import PricingConfig, get_pricing_config
 from payments.adapters.hold_events import register_hold_handlers
 from payments.adapters.persistence.tables import consumer as consumer_tables
@@ -102,6 +102,8 @@ def create_app(saved_cards: SavedCardLookup | None = None) -> FastAPI:
     install(app, service="payments")
     install_security(app)
     app.include_router(health.router)
+    app.include_router(earnings_router.earnings_router)
+    app.include_router(earnings_router.cards_contract_router)
     app.include_router(payments_router.internal_router)
     app.include_router(payments_router.cards_router)
 
