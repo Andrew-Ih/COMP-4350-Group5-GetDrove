@@ -1,7 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { tripsApi } from "./clients";
-import { endSession, getAccessToken, logOut, refreshSession, setAccessToken, startSession } from "./session";
+import {
+  announceLogin,
+  endSession,
+  getAccessToken,
+  logOut,
+  refreshSession,
+  setAccessToken,
+  startSession,
+} from "./session";
 
 type Answer = { status: number; body?: unknown };
 
@@ -146,5 +154,30 @@ describe("logOut", () => {
     setAccessToken("tok");
     await logOut();
     expect(getAccessToken()).toBeUndefined();
+  });
+});
+
+describe("logging in from another tab (ADR 0028)", () => {
+  it("picks up the session when another tab says it logged in", async () => {
+    const calls = fakeApi({ "/auth/refresh": { status: 200, body: TOKEN } });
+    const otherTab = new BroadcastChannel("getdrove-session");
+
+    otherTab.postMessage("logged-in");
+
+    await vi.waitFor(() => expect(getAccessToken()).toBe("new-token"));
+    expect(calls.map((c) => c.path)).toEqual(["/api/accounts/auth/refresh"]);
+    otherTab.close();
+  });
+
+  it("tells the other tabs when this one logs in", async () => {
+    const otherTab = new BroadcastChannel("getdrove-session");
+    const heard = new Promise((resolve) => {
+      otherTab.onmessage = (event) => resolve(event.data);
+    });
+
+    announceLogin();
+
+    expect(await heard).toBe("logged-in");
+    otherTab.close();
   });
 });
