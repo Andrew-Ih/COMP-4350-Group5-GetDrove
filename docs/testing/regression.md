@@ -47,7 +47,7 @@ We run the **whole suite every time**, and don't pick tests by what changed:
   because a Trips change merged meanwhile (the trip detail returning the vehicle) broke
   two of the seat-request tests on that branch. A suite chosen by changed files wouldn't
   have run them.
-- **No path filters.** Every pull request into `develop`, `main` or a `feature/*` branch
+- **No path filters.** Every pull request into `develop` or `main`
   runs both the backend and frontend jobs, even for a docs-only change. That also keeps the
   required status checks simple: they always report.
 
@@ -60,7 +60,7 @@ section 7 for the seat concurrency test). Those rules are in the testing strateg
 
 | When | Workflow | What runs |
 |---|---|---|
-| Every push to a pull request into `develop`, `main` or `feature/*` | [CI](../../.github/workflows/ci.yml) | Everything in section 1 except the browser smoke test. A new push cancels the run still going for that pull request. |
+| Every push to a pull request into `develop` or `main` | [CI](../../.github/workflows/ci.yml) | Everything in section 1 except the browser smoke test. A new push cancels the run still going for that pull request. |
 | Every merge into `develop` | [Delivery](../../.github/workflows/delivery.yml) | The same checks again, on the merged code. Only if they pass are the eight Docker images built and published to GitHub Container Registry. |
 | Every deploy to the live site (a release merged into `main`) | [Deploy](../../.github/workflows/deploy.yml) | `/health` of the home page and every service over HTTPS, a real route from OSRM, then the Playwright smoke test against https://getdrove.duckdns.org |
 | By hand | Actions tab, or `bash scripts/check.sh` locally | CI can be run on any branch with "Run workflow"; `scripts/check.sh` runs the same checks on a laptop before pushing |
@@ -103,7 +103,7 @@ after the tests, so it doesn't slow down finding a failure.
 
 **On a pull request:** the `Backend checks` or `Frontend checks` job goes red, and GitHub
 won't let the pull request be merged. Both are required status checks in our rulesets for
-`develop`, `main` and every `feature/*` branch, together with one approving review. The
+`develop` and `main`, together with one approving review. The
 **author fixes it** on their branch. If the failure is caused by someone else's merge (as in
 the sync above), the author of the branch being synced fixes it, and asks the owner of the
 other change if the fix touches their code. Failed runs keep their test report and coverage as downloadable artifacts for 14 days.
