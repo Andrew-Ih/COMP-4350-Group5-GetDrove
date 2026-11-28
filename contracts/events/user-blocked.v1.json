@@ -1,0 +1,28 @@
+{
+  "description": "A user blocked another (#173). Consumers: none yet (Trips asks Accounts directly, #174);\npublished so blocks can be audited and other services can react later.",
+  "properties": {
+    "blockerId": {
+      "format": "uuid",
+      "title": "Blockerid",
+      "type": "string"
+    },
+    "blockedId": {
+      "format": "uuid",
+      "title": "Blockedid",
+      "type": "string"
+    },
+    "blockedAt": {
+      "format": "date-time",
+      "title": "Blockedat",
+      "type": "string"
+    }
+  },
+  "required": [
+    "blockerId",
+    "blockedId",
+    "blockedAt"
+  ],
+  "title": "UserBlocked",
+  "type": "object",
+  "x-event-version": 1
+}

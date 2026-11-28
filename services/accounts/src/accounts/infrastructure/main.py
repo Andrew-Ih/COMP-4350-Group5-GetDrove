@@ -12,7 +12,7 @@ from fastapi import FastAPI
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from accounts.adapters.api import auth_router, drivers_router, health
+from accounts.adapters.api import auth_router, drivers_router, health, safety_router
 from accounts.adapters.document_storage import FileDocumentStorage
 from accounts.adapters.persistence.tables import outbox
 from accounts.adapters.security.signing_key import load_signing_key
@@ -63,6 +63,10 @@ def create_app() -> FastAPI:
     install_security(app, keys=StaticKeys(signing_key.jwks()))
 
     app.include_router(health.router)
+    app.include_router(safety_router.ratings_router)
+    app.include_router(safety_router.blocks_router)
+    app.include_router(safety_router.reports_router)
+    app.include_router(safety_router.internal_blocks_router)
     app.include_router(auth_router.auth_router)
     app.include_router(auth_router.users_router)
     app.include_router(auth_router.keys_router)
