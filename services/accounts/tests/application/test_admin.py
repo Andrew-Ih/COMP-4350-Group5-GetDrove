@@ -10,6 +10,7 @@ from accounts.application.admin import (
     ListDriverApplications,
     MakeAdmin,
     RejectDriver,
+    RemoveAdmin,
 )
 from accounts.domain.driver import DriverProfile, DriverStatus, Vehicle
 from accounts.domain.email import Email
@@ -17,6 +18,7 @@ from accounts.domain.errors import (
     DriverNotFoundError,
     DriverNotPendingError,
     EmailNotUofMError,
+    LastAdminError,
     UserNotFoundError,
     VehicleMissingError,
 )
@@ -193,3 +195,50 @@ async def test_make_admin_needs_an_existing_uofm_account(uow: FakeUnitOfWork) ->
         await MakeAdmin(uow)("nobody@myumanitoba.ca")
     with pytest.raises(EmailNotUofMError):
         await MakeAdmin(uow)("someone@gmail.com")
+
+
+# ---------------------------------------------------------------- removing an admin (#468)
+
+
+async def test_remove_admin_takes_the_role_away(uow: FakeUnitOfWork) -> None:
+    ada = await applicant(uow, "ada", status=DriverStatus.NONE)
+    bob = await applicant(uow, "bob", status=DriverStatus.NONE)
+    await MakeAdmin(uow)(ada.email.value)
+    await MakeAdmin(uow)(bob.email.value)
+    uow.committed = False
+
+    result = await RemoveAdmin(uow)("Ada@MyUManitoba.ca")
+
+    assert result.removed
+    assert result.user.roles == ["user"]
+    assert not uow.users.rows[ada.id].is_admin
+    assert uow.users.rows[bob.id].is_admin
+    assert uow.committed
+
+
+async def test_remove_admin_on_someone_who_isnt_one_changes_nothing(uow: FakeUnitOfWork) -> None:
+    ada = await applicant(uow, "ada", status=DriverStatus.NONE)
+
+    result = await RemoveAdmin(uow)(ada.email.value)
+
+    assert not result.removed
+    assert not uow.committed
+
+
+async def test_the_last_admin_is_kept(uow: FakeUnitOfWork) -> None:
+    ada = await applicant(uow, "ada", status=DriverStatus.NONE)
+    await MakeAdmin(uow)(ada.email.value)
+    uow.committed = False
+
+    with pytest.raises(LastAdminError):
+        await RemoveAdmin(uow)(ada.email.value)
+
+    assert uow.users.rows[ada.id].is_admin
+    assert not uow.committed
+
+
+async def test_remove_admin_needs_an_existing_uofm_account(uow: FakeUnitOfWork) -> None:
+    with pytest.raises(UserNotFoundError):
+        await RemoveAdmin(uow)("nobody@myumanitoba.ca")
+    with pytest.raises(EmailNotUofMError):
+        await RemoveAdmin(uow)("someone@gmail.com")
