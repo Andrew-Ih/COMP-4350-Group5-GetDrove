@@ -14,6 +14,7 @@ import { placeHandlers } from "./places";
 import { requestHandlers } from "./requests";
 import { MOCK_TOKEN, mockSessionState, sessionHandlers } from "./session";
 import { riderRequestHandlers, withMyRequest } from "./riderRequests";
+import { tripDayHandlers } from "./tripDay";
 
 type Problem = Accounts["schemas"]["Problem"];
 
@@ -68,6 +69,7 @@ export const handlers = [
   ...placeHandlers, // typing an address to choose your area (#257): see places.ts
   ...sessionHandlers, // staying logged in and logging out (#225): see session.ts
   ...riderRequestHandlers, // a rider asking for a seat (#141): see riderRequests.ts
+  ...tripDayHandlers, // the trip day: start, picked up, no-show, complete (#156, #157): see tripDay.ts
   http.post("*/api/accounts/auth/signup", async ({ request }) => {
     const body = (await request.json()) as Accounts["schemas"]["SignupRequest"];
     await delay(); // realistic in the browser, none in tests
