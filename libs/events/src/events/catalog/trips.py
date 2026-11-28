@@ -6,7 +6,7 @@ from uuid import UUID
 
 from pydantic import Field
 
-from events.envelope import EventPayload
+from events.envelope import EventModel, EventPayload
 
 
 class TripPosted(EventPayload):
@@ -132,3 +132,71 @@ class DriverLateCancellation(EventPayload):
     driver_id: UUID
     departure_at: datetime
     cancelled_at: datetime
+
+
+# ---------------------------------------------------------------- the trip day (#156)
+
+
+class TripStarted(EventPayload):
+    """The driver started a trip (#156). Consumers: Routing (fixes the pickup plan, #161),
+    Notifications (tells the riders, #158)."""
+
+    event_type: ClassVar[str] = "TripStarted"
+    event_version: ClassVar[int] = 1
+
+    trip_id: UUID
+    driver_id: UUID
+    started_at: datetime
+    rider_ids: list[UUID] = Field(description="The accepted riders on the trip.")
+
+
+class RiderPickedUp(EventPayload):
+    """The driver marked an accepted rider as picked up (#156). Consumers: Notifications."""
+
+    event_type: ClassVar[str] = "RiderPickedUp"
+    event_version: ClassVar[int] = 1
+
+    trip_id: UUID
+    request_id: UUID
+    rider_id: UUID
+    driver_id: UUID
+    picked_up_at: datetime
+
+
+class RiderNoShow(EventPayload):
+    """The driver marked an accepted rider as a no-show (#156). Consumers: Payments (charges
+    per the cancellation policy, #155), Accounts (the rider's no-show count, #170),
+    Notifications (tells the rider)."""
+
+    event_type: ClassVar[str] = "RiderNoShow"
+    event_version: ClassVar[int] = 1
+
+    trip_id: UUID
+    request_id: UUID
+    rider_id: UUID
+    driver_id: UUID
+    departure_at: datetime
+    marked_at: datetime
+
+
+class PassengerOutcome(EventModel):
+    """One accepted rider's outcome in ``TripCompleted``. Not an event on its own."""
+
+    request_id: UUID
+    rider_id: UUID
+    status: Literal["picked_up", "no_show"]
+
+
+class TripCompleted(EventPayload):
+    """The driver confirmed the trip happened (#156). Every accepted rider is marked by then.
+    Consumers: Payments (captures the holds of riders who were picked up, #71), Notifications
+    (closes the trip chat, #62; tells the riders, #158), Routing (forgets the plan)."""
+
+    event_type: ClassVar[str] = "TripCompleted"
+    event_version: ClassVar[int] = 1
+
+    trip_id: UUID
+    driver_id: UUID
+    departure_at: datetime
+    completed_at: datetime
+    passengers: list[PassengerOutcome]

@@ -18,6 +18,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/internal/trips/{trip_id}/pickup-plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A trip's pickup plan
+         * @description Called by Trips for the trip day (#156): the accepted riders in order, with planned times from OSRM durations. Routing keeps it up to date from Trips' events and fixes it on `TripStarted` (#161). Trips shows null times if this fails.
+         */
+        get: operations["pickup_plan_internal_trips__trip_id__pickup_plan_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/walk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The walking route to a pickup point
+         * @description For drawing the walk from the rider to their pickup along streets and paths (#471), instead of a straight line. A POST so the rider's location is never in a URL; it isn't stored or logged. The frontend falls back to a straight line on an error.
+         */
+        post: operations["walk_walk_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/internal/routes": {
         parameters: {
             query?: never;
@@ -112,6 +152,26 @@ export interface paths {
         get: operations["route_geometry_trips__trip_id__geometry_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/places": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Find a place by its address
+         * @description For choosing your area by typing instead of tapping the map (#257): the rider home and Post a trip. Looks the address up with OpenStreetMap's geocoder (Nominatim, ADR 0027), only inside the area GetDrove covers, and returns up to 5 matches, best first. An empty list means nothing there matched. A POST, so what was typed is never in a URL; Routing doesn't write it to disk or logs. Searches are spaced at least 1 second apart for everyone together (Nominatim's usage policy), and repeated ones are answered from an in-memory cache for up to an hour.
+         */
+        post: operations["find_places_places_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -241,6 +301,39 @@ export interface components {
             /** Lng */
             lng: number;
         };
+        /**
+         * PickupPlan
+         * @description The order and planned times for a trip's accepted riders (#160). Recomputed when a
+         *     rider is accepted or leaves, fixed once the trip starts (#161).
+         */
+        PickupPlan: {
+            /**
+             * Tripid
+             * Format: uuid
+             */
+            tripId: string;
+            /**
+             * Stops
+             * @description In order. Empty if no rider is accepted.
+             */
+            stops: components["schemas"]["PlannedStop"][];
+            /**
+             * Plannedarrivalat
+             * Format: date-time
+             * @description Campus going to campus; the last drop-off leaving it.
+             */
+            plannedArrivalAt: string;
+            /**
+             * Fixed
+             * @description True once the trip has started.
+             */
+            fixed: boolean;
+            /**
+             * Computedat
+             * Format: date-time
+             */
+            computedAt: string;
+        };
         /** PickupPoint */
         PickupPoint: {
             /**
@@ -301,6 +394,61 @@ export interface components {
              * @description Best (shortest walk) first. Never on an excluded road and never near either end of the route. Empty if the route doesn't pass within walking distance.
              */
             pickups: components["schemas"]["PickupPoint"][];
+        };
+        /** Place */
+        Place: {
+            /**
+             * Label
+             * @description A short name for the match, for the user to choose from: the street address or the place's name, then its neighbourhood.
+             * @example 750 Osborne St, Fort Rouge
+             */
+            label: string;
+            /**
+             * Lat
+             * @example 49.8664
+             */
+            lat: number;
+            /**
+             * Lng
+             * @example -97.1386
+             */
+            lng: number;
+        };
+        /** PlaceSearchRequest */
+        PlaceSearchRequest: {
+            /**
+             * Query
+             * @description An address or place name as the user typed it, for example `750 Osborne St` or `Polo Park`. Used for this answer only: not written to disk or logs; repeated searches are cached in memory for up to an hour.
+             * @example 750 Osborne St
+             */
+            query: string;
+        };
+        /** PlaceSearchResponse */
+        PlaceSearchResponse: {
+            /**
+             * Places
+             * @description Up to 5 matches inside the area GetDrove covers (the Winnipeg map), best first. Empty when nothing there matches: the user is told and can tap the map instead.
+             */
+            places: components["schemas"]["Place"][];
+        };
+        /** PlannedStop */
+        PlannedStop: {
+            /**
+             * Requestid
+             * Format: uuid
+             */
+            requestId: string;
+            /**
+             * Order
+             * @description 1 = first.
+             */
+            order: number;
+            /**
+             * Plannedat
+             * Format: date-time
+             * @description Planned time at the rider's point: pickup going to campus, drop-off leaving it.
+             */
+            plannedAt: string;
         };
         /** Point */
         Point: {
@@ -407,6 +555,21 @@ export interface components {
              */
             durationSeconds: number;
         };
+        /** WalkRequest */
+        WalkRequest: {
+            /** @description Where the rider is. Used once, never stored or logged. */
+            origin: components["schemas"]["Point"];
+            /** @description The pickup point. */
+            destination: components["schemas"]["Point"];
+        };
+        /** WalkResponse */
+        WalkResponse: {
+            geometry: components["schemas"]["LineString"];
+            /** Distancemeters */
+            distanceMeters: number;
+            /** Durationseconds */
+            durationSeconds: number;
+        };
     };
     responses: never;
     parameters: never;
@@ -432,6 +595,184 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthOut"];
+                };
+            };
+        };
+    };
+    pickup_plan_internal_trips__trip_id__pickup_plan_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PickupPlan"];
+                };
+            };
+            /** @description No route or plan for this trip (code `trip_not_found`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Not Found",
+                     *       "status": 404,
+                     *       "detail": "No route or plan for this trip",
+                     *       "instance": "/internal/trips/{trip_id}/pickup-plan",
+                     *       "code": "trip_not_found",
+                     *       "requestId": "b1e2c3d4e5f6"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Invalid input; `errors` lists the fields (code `invalid_input`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Unprocessable Content",
+                     *       "status": 422,
+                     *       "detail": "Invalid input",
+                     *       "instance": "/internal/trips/{trip_id}/pickup-plan",
+                     *       "code": "invalid_input",
+                     *       "requestId": "b1e2c3d4e5f6",
+                     *       "errors": [
+                     *         {
+                     *           "field": "fieldName",
+                     *           "message": "Field required"
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The plan can't be worked out right now (code `routing_unavailable`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Service Unavailable",
+                     *       "status": 503,
+                     *       "detail": "The plan can't be worked out right now",
+                     *       "instance": "/internal/trips/{trip_id}/pickup-plan",
+                     *       "code": "routing_unavailable",
+                     *       "requestId": "b1e2c3d4e5f6"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    walk_walk_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WalkRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WalkResponse"];
+                };
+            };
+            /** @description Missing or invalid access token (code `unauthorized`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Unauthorized",
+                     *       "status": 401,
+                     *       "detail": "Missing or invalid access token",
+                     *       "instance": "/walk",
+                     *       "code": "unauthorized",
+                     *       "requestId": "b1e2c3d4e5f6"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Invalid input, or the points are more than 3 km apart (code `invalid_input`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Unprocessable Content",
+                     *       "status": 422,
+                     *       "detail": "Invalid input",
+                     *       "instance": "/walk",
+                     *       "code": "invalid_input",
+                     *       "requestId": "b1e2c3d4e5f6",
+                     *       "errors": [
+                     *         {
+                     *           "field": "fieldName",
+                     *           "message": "Field required"
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The walking route can't be worked out right now (code `routing_unavailable`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Service Unavailable",
+                     *       "status": 503,
+                     *       "detail": "The walking route can't be worked out right now",
+                     *       "instance": "/walk",
+                     *       "code": "routing_unavailable",
+                     *       "requestId": "b1e2c3d4e5f6"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -837,6 +1178,96 @@ export interface operations {
                      *           "message": "Field required"
                      *         }
                      *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    find_places_places_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlaceSearchRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaceSearchResponse"];
+                };
+            };
+            /** @description Missing or invalid access token (code `unauthorized`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Unauthorized",
+                     *       "status": 401,
+                     *       "detail": "Missing or invalid access token",
+                     *       "instance": "/places",
+                     *       "code": "unauthorized",
+                     *       "requestId": "b1e2c3d4e5f6"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Invalid input; `errors` lists the fields (code `invalid_input`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Unprocessable Content",
+                     *       "status": 422,
+                     *       "detail": "Invalid input",
+                     *       "instance": "/places",
+                     *       "code": "invalid_input",
+                     *       "requestId": "b1e2c3d4e5f6",
+                     *       "errors": [
+                     *         {
+                     *           "field": "fieldName",
+                     *           "message": "Field required"
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The address lookup is unavailable, too slow or too busy; tap the map instead (code `geocoding_unavailable`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Service Unavailable",
+                     *       "status": 503,
+                     *       "detail": "The address lookup is unavailable, too slow or too busy; tap the map instead",
+                     *       "instance": "/places",
+                     *       "code": "geocoding_unavailable",
+                     *       "requestId": "b1e2c3d4e5f6"
                      *     }
                      */
                     "application/json": components["schemas"]["Problem"];

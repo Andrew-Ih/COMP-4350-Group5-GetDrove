@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useCallback, useMemo, useState } from "react";
 
 import { useCurrentUser } from "@/features/auth";
+import { DRIVER_HREF } from "@/features/driver";
+import { AddressSearch } from "@/features/places";
 import {
   AREA_RADIUS_METERS,
   type Direction,
@@ -57,7 +59,9 @@ const POSITION_ERRORS: Record<PositionError, string> = {
 };
 
 /** What went wrong when posting, in words, keyed on the contract's error codes. */
-function postProblem(error: ApiError): FormProblem | { field: "session"; message: string } {
+type PostProblem = FormProblem | { field: "session" | "approval"; message: string };
+
+function postProblem(error: ApiError): PostProblem {
   const departure = error.problem.errors?.find((e) => e.field === "departureAt");
   // A repeating trip the API didn't accept: caught before posting, so rare (#315).
   if (error.problem.errors?.some((e) => e.field === "weekdays")) {
@@ -80,6 +84,9 @@ function postProblem(error: ApiError): FormProblem | { field: "session"; message
   }
   if (error.code === "unauthorized") {
     return { field: "session", message: "Your session has ended. Log in again to post your trip." };
+  }
+  if (error.code === "driver_not_approved") {
+    return { field: "approval", message: "Only approved drivers can post trips." };
   }
   if (error.code === NETWORK_ERROR) {
     return { field: "place", message: "We couldn't reach GetDrove, so the trip wasn't posted. Check your connection and try again." };
@@ -111,7 +118,7 @@ export function PostTrip() {
   const [repeating, setRepeating] = useState(false);
   const [weekdays, setWeekdays] = useState<Weekday[]>([]);
   const [endDate, setEndDate] = useState("");
-  const [problem, setProblem] = useState<FormProblem | { field: "session"; message: string }>();
+  const [problem, setProblem] = useState<PostProblem>();
 
   const choose = useCallback((picked: LngLat, moveMap: boolean) => {
     if (!isInServiceArea(picked)) {
@@ -231,7 +238,7 @@ export function PostTrip() {
 
   return (
     <>
-      <AppHeader userName={me.data?.firstName ?? ""} />
+      <AppHeader userName={me.data?.firstName ?? ""} isAdmin={me.data?.roles.includes("admin") ?? false} />
       <MapLayout
         map={map}
         panel={
@@ -268,7 +275,10 @@ export function PostTrip() {
                 onLocate={position.request}
               />
 
-              <fieldset className="mt-4 grid grid-cols-2 gap-3">
+              {/* Only the neighbourhood is saved with the trip (placeLabel), never the address. */}
+              <AddressSearch className="mt-3" onPick={(picked) => choose(picked, true)} />
+
+              <fieldset className="mt-1 grid grid-cols-2 gap-3">
                 <legend className="sr-only">When you leave</legend>
                 <label className="flex items-center gap-3 rounded-lg bg-surface-muted px-4 py-3">
                   <CalendarDays aria-hidden="true" className="size-5 shrink-0" />
@@ -335,6 +345,11 @@ export function PostTrip() {
                 {problem?.field === "session" && (
                   <Link href="/login?next=%2Fdrive%2Fnew" className="ml-1 underline">
                     Log in
+                  </Link>
+                )}
+                {problem?.field === "approval" && (
+                  <Link href={DRIVER_HREF} className="ml-1 underline">
+                    Apply to drive
                   </Link>
                 )}
               </div>

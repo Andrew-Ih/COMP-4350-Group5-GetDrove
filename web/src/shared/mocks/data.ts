@@ -14,6 +14,16 @@ export const maya = {
   roles: ["user"],
 } satisfies Accounts["schemas"]["User"];
 
+/** The mock admin: log in as admin@myumanitoba.ca to approve or reject drivers (#128). */
+export const adminUser = {
+  id: "0d9a3c1e-5b7f-4e2a-8c6d-1f2e3a4b5c6d",
+  email: "admin@myumanitoba.ca",
+  firstName: "Alex",
+  lastName: "Admin",
+  emailVerified: true,
+  roles: ["user", "admin"],
+} satisfies Accounts["schemas"]["User"];
+
 const campus = { label: "University Centre", lat: 49.8075, lng: -97.1366 } satisfies Trips["schemas"]["Place"];
 
 type Direction = Trips["schemas"]["Direction"];
@@ -61,10 +71,10 @@ type Offer = (typeof OFFERS)[number];
 
 /** The drivers of the trips above, for GET /accounts/users/{id}/profile. One has no ratings yet. */
 const DRIVERS: Record<string, Omit<Accounts["schemas"]["PublicProfile"], "id">> = {
-  [OFFERS[0].id]: { firstName: "Amira", rating: 4.8, ratingCount: 31, tripCount: 40, isDriver: true, vehicle: { make: "Toyota", model: "Corolla", colour: "White" } },
-  [OFFERS[1].id]: { firstName: "Priya", rating: 4.9, ratingCount: 52, tripCount: 61, isDriver: true, vehicle: { make: "Honda", model: "Civic", colour: "Grey" } },
-  [OFFERS[2].id]: { firstName: "Daniel", rating: 5.0, ratingCount: 12, tripCount: 15, isDriver: true, vehicle: { make: "Mazda", model: "3", colour: "Red" } },
-  [OFFERS[3].id]: { firstName: "Jordan", rating: null, ratingCount: 0, tripCount: 0, isDriver: true, vehicle: { make: "Kia", model: "Soul", colour: "Blue" } },
+  [OFFERS[0].id]: { firstName: "Amira", rating: 4.8, ratingCount: 31, tripCount: 40, isDriver: true, vehicle: { make: "Toyota", model: "Corolla", colour: "White" }, noShowCount: 0, lateCancellationCount: 0 },
+  [OFFERS[1].id]: { firstName: "Priya", rating: 4.9, ratingCount: 52, tripCount: 61, isDriver: true, vehicle: { make: "Honda", model: "Civic", colour: "Grey" }, noShowCount: 0, lateCancellationCount: 0 },
+  [OFFERS[2].id]: { firstName: "Daniel", rating: 5.0, ratingCount: 12, tripCount: 15, isDriver: true, vehicle: { make: "Mazda", model: "3", colour: "Red" }, noShowCount: 0, lateCancellationCount: 0 },
+  [OFFERS[3].id]: { firstName: "Jordan", rating: null, ratingCount: 0, tripCount: 0, isDriver: true, vehicle: { make: "Kia", model: "Soul", colour: "Blue" }, noShowCount: 0, lateCancellationCount: 0 },
 };
 
 /** A trip's driver ID in the mocks. */

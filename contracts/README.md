@@ -78,6 +78,7 @@ Endpoints return 501 until the task in brackets implements them.
 | Internal user lookups: `/internal/users` (names, ratings, drivers' vehicles; no email) and `/internal/contacts` (email) (#143, #146) | Accounts | Trips, Notifications | Written |
 | Pickup points (#29, #30), detours (#36, #38), `driverId` and `direction` on `/internal/routes` (#135) | Routing | Trips | Written |
 | Leaving out rejected pickup points: `exclude` on `POST /internal/pickup-points` and `GET /api/trips/{tripId}` (#292, for #29 and #136) | Routing, Trips | Trips, frontend | Written |
+| Finding a place by its address: `POST /api/routing/places` (#257, ADR 0027) | Routing | Frontend | Written |
 | Leaving out rejected pickup points when requesting a seat: `exclude` on `POST /api/trips/{tripId}/requests` (#299, for #136 and #137) | Trips | Frontend | Written |
 | Payments down when requesting a seat: 503 `payments_unavailable` on `POST /api/trips/{tripId}/requests` (#301, for #137) | Trips | Frontend | Written |
 | Accounts down on the driver's request list: 503 `accounts_unavailable` on `GET /api/trips/{tripId}/requests` (#309, for #139) | Trips | Frontend | Written |
@@ -93,3 +94,21 @@ Changes to Sprint 1 contracts: `Trip` gains `seriesId`; `GET /api/trips/{tripId}
 `TripDetail` instead of a `Trip`; `GET /api/trips/mine` only takes `role=driver` (a rider's
 trips are `GET /api/trips/requests/mine`) and gains `when`; `POST /api/trips` can return
 `403 driver_not_approved`; route geometry hides the driver's end from everyone but the driver.
+
+## Sprint 3 contracts
+
+Endpoints return 501 until the task in brackets implements them.
+
+| Contract | Service | Consumers | Status |
+|---|---|---|---|
+| The trip day: `GET /api/trips/{tripId}/day`, `POST .../start`, `POST .../passengers/{requestId}/picked-up` and `/no-show`, `POST .../complete` (#156, for #157 and #162) | Trips | Frontend | Written |
+| `TripStarted`, `RiderPickedUp`, `RiderNoShow`, `TripCompleted` (#156) | Trips | Payments (#71, #155), Accounts (#170), Notifications (#158, #62), Routing (#161) | Written |
+| Earnings: `GET /api/payments/earnings` and `/earnings/trips` (#164, for #166); removing a card: `DELETE /api/payments/methods/{id}` (#464) | Payments | Frontend | Written |
+| `PaymentCaptured`: a rider was charged after the trip (#71) or as a no-show (#155) | Payments | Payments' earnings (#163), Notifications | Written |
+| Trip chat: `GET` and `POST /api/notifications/trips/{tripId}/messages` (#62, for #64) | Notifications | Frontend | Written |
+| Pickup plan: `GET /internal/trips/{tripId}/pickup-plan` (#160, for #156 and #162) | Routing | Trips | Written |
+| Walking route to a pickup: `POST /api/routing/walk` (#471) | Routing | Frontend | Written |
+| Ratings: `POST /api/accounts/ratings`, `GET /ratings/pending` (#167, for #169); blocks: `GET /blocks`, `PUT`/`DELETE /blocks/{userId}`; reports: `POST /reports` (#173, for #175); `noShowCount` and `lateCancellationCount` on public profiles (#172, #134) | Accounts | Frontend | Written |
+| Who a user blocked or was blocked by: `GET /internal/blocks?userId=` (#174) | Accounts | Trips | Written |
+| `UserBlocked` (#173) | Accounts | None yet | Written |
+| Sharing a trip: `POST /api/trips/{tripId}/share` and the no-login `GET /api/trips/shared/{token}` (#79, #80, #81, for the share page); `403 blocked` on requesting a seat (#174) | Trips | Frontend | Written |
