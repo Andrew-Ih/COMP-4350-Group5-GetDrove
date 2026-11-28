@@ -1,7 +1,7 @@
 """In-memory fakes of Accounts' ports, so use cases can be tested without a database::
 
     uow, clock = FakeUnitOfWork(), FakeClock()
-    await VerifyEmail(uow, clock)(token)
+    await VerifyEmail(uow, FakeAccessTokenIssuer(), clock)(token)
     assert uow.committed
 
 Like ``common_security.testing``: for tests only, never used by the running service.

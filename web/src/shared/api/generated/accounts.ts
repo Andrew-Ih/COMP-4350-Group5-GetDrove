@@ -49,7 +49,7 @@ export interface paths {
         put?: never;
         /**
          * Verify email
-         * @description Marks the email as verified using the token from the link.
+         * @description Marks the email as verified using the token from the link, and logs the student in, as /auth/login does: returns an access token and sets the `refresh_token` cookie (ADR 0028). The link works once, for 24 hours.
          */
         post: operations["verify_email_auth_verify_post"];
         delete?: never;
@@ -965,11 +965,13 @@ export interface operations {
         };
         responses: {
             /** @description Successful Response */
-            204: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["TokenResponse"];
+                };
             };
             /** @description Unknown or already-used token (code `invalid_token`) */
             400: {
