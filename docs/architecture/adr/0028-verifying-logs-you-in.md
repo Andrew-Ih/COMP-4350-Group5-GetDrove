@@ -1,6 +1,6 @@
 # ADR 0028: Verifying your email logs you in
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-11-18
 
 ## Context
