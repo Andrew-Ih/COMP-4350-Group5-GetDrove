@@ -480,7 +480,7 @@ def test_riders_get_the_test_card_through_a_setup_intent() -> None:
     assert stripe.confirmed == [
         (
             "/v1/setup_intents/seti_123/confirm",
-            {"client_secret": ["seti_123_secret_abc"], "payment_method": ["pm_card_visa"]},
+            {"client_secret": ["seti_123_secret_abc"], "payment_method": ["pm_card_ca"]},
         )
     ]
     assert report.cards == [CardReport("Priya Test", saved=True)]
