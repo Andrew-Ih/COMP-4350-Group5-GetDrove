@@ -86,6 +86,15 @@ Both need a login and only ever read the logged-in driver's own entries. `period
 - **`GET /earnings/trips`**: one row per trip, most recent departure first: riders charged, amount, `pending` while any of its charges is (with `settlesOn`, the last of their payout days) or `settled`. Paged with `limit` (1 to 50, default 20) and `cursor`: pass `nextCursor` back to get the next page; null at the end. A cursor we didn't give out is `422 invalid_input`.
 - **Departure and direction** come from the rider's hold. The hold saves the direction from `RequestAccepted` (#164); holds saved before that show as `to_campus`.
 
+### Weekly settlement ([#165](https://github.com/Andrew-Ih/COMP-4350-Group5-GetDrove/issues/165))
+
+**Simulated: no real money moves.** A driver's earnings are "paid out" by marking them `SETTLED`, with `settled_at`; Stripe transfers to drivers are out of scope (a known limitation).
+
+- While hold processing is on (`PAYMENTS_HOLD_PROCESSING_ENABLED`), `infrastructure/settlement_worker.py` checks every `PAYMENTS_SETTLEMENT_INTERVAL_SECONDS` (default 3600) for pending entries whose `settles_on` is today or earlier in Winnipeg time, and settles them in batches of 500, each in its own transaction.
+- **Two copies of the service at once:** each batch claims its rows with `FOR UPDATE SKIP LOCKED`, so they never wait on each other or settle an entry twice.
+- **After an outage** nothing is missed: the first pass settles everything that came due in the meantime.
+- Uses the `(status, settles_on)` index on `earnings_entries`.
+
 ## Stripe test mode
 
 The official async Stripe Python SDK lives in `adapters/stripe_gateway.py`, behind

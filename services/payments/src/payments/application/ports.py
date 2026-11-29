@@ -1,7 +1,7 @@
 """Framework-free gateway interface; amounts are integer cents."""
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from enum import StrEnum
 from typing import Protocol
 from uuid import UUID
@@ -134,6 +134,14 @@ class HoldRepository(Protocol):
     async def release_trip(
         self, trip_id: UUID, driver_id: UUID, correlation_id: str | None, now: datetime
     ) -> None: ...
+
+
+class EarningsSettlement(Protocol):
+    async def settle_due(self, payout_day: date, at: datetime, limit: int) -> int:
+        """Mark up to ``limit`` pending entries with ``settles_on`` on or before
+        ``payout_day`` as settled at ``at``; return how many. Rows another worker is
+        settling are skipped, never waited for or settled twice."""
+        ...
 
 
 class EarningsReader(Protocol):

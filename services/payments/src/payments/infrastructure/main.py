@@ -33,6 +33,7 @@ from payments.application.ports import SavedCardLookup
 from payments.infrastructure.gateway import create_payment_gateway
 from payments.infrastructure.hold_worker import HoldWorker
 from payments.infrastructure.settings import get_settings
+from payments.infrastructure.settlement_worker import SettlementWorker
 
 logger = logging.getLogger(__name__)
 
@@ -72,10 +73,15 @@ def create_app(saved_cards: SavedCardLookup | None = None) -> FastAPI:
                 relay = OutboxRelay(
                     session_factory=sessions, redis=redis, table=outbox, producer="payments"
                 )
+                # Pays out drivers' due earnings every so often (#165); simulated.
+                settlement = SettlementWorker(
+                    sessions, interval_seconds=settings.settlement_interval_seconds
+                )
                 tasks = [
                     asyncio.create_task(consumer.run(stop)),
                     asyncio.create_task(relay.run(stop)),
                     asyncio.create_task(worker.run(stop)),
+                    asyncio.create_task(settlement.run(stop)),
                 ]
 
                 def report_stopped(task: asyncio.Task[None]) -> None:

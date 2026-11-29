@@ -32,6 +32,12 @@ def payout_date(captured_at: datetime) -> date:
     return week_start(captured_at) + timedelta(days=7)
 
 
+def payout_day(now: datetime) -> date:
+    """Today in Winnipeg: pending entries with ``settles_on`` on or before it are paid out
+    (#165). From midnight on the payout Monday, so a late run still pays everything due."""
+    return now.astimezone(WINNIPEG).date()
+
+
 @dataclass(frozen=True)
 class EarningsEntry:
     """What the driver earned from one charge: a rider's share after the trip, or a

@@ -1,9 +1,10 @@
-"""Drivers' earnings entries in PostgreSQL: recorded (#163) and read for the page (#164)."""
+"""Drivers' earnings entries in PostgreSQL: recorded (#163), read for the page (#164)
+and paid out (#165)."""
 
-from datetime import datetime
+from datetime import date, datetime
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -79,3 +80,21 @@ class SQLAlchemyEarnings:
             )
             for row in rows
         ]
+
+    async def settle_due(self, payout_day: date, at: datetime, limit: int) -> int:
+        pending = EarningsStatus.PENDING.value
+        # Claim the batch: rows another worker has locked are skipped, not waited for.
+        due = (
+            select(entries.payment_id)
+            .where(entries.status == pending, entries.settles_on <= payout_day)
+            .order_by(entries.settles_on, entries.payment_id)
+            .limit(limit)
+            .with_for_update(skip_locked=True)
+        )
+        result = await self.session.execute(
+            update(earnings_entries)
+            .where(entries.payment_id.in_(due), entries.status == pending)
+            .values(status=EarningsStatus.SETTLED.value, settled_at=at)
+            .returning(entries.payment_id)
+        )
+        return len(result.all())

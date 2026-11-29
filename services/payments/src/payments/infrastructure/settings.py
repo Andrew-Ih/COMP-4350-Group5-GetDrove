@@ -24,6 +24,9 @@ class Settings(BaseSettings):
     term_label: str = "Fall term 2026"
     term_starts_on: date = date(2026, 9, 2)
     term_ends_on: date = date(2026, 12, 18)
+    # How often the weekly settlement looks for earnings due to be paid out (#165). Payouts
+    # are on Mondays; checking hourly pays them out within an hour of midnight.
+    settlement_interval_seconds: float = Field(default=3600, gt=0)
 
     stripe_secret_key: SecretStr | None = None
     stripe_api_base: str = "https://api.stripe.com"

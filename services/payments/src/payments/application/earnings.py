@@ -1,4 +1,5 @@
-"""Recording what a driver earns from each charge (#163), and showing it (#164)."""
+"""Recording what a driver earns from each charge (#163), showing it (#164), and paying
+it out (#165)."""
 
 import base64
 import binascii
@@ -9,7 +10,7 @@ from typing import Literal
 from uuid import UUID
 
 from common_web.errors import InvalidInputError
-from payments.application.ports import EarningsReader, EarningsRepository
+from payments.application.ports import EarningsReader, EarningsRepository, EarningsSettlement
 from payments.domain.earnings import (
     WINNIPEG,
     ChargeReason,
@@ -18,6 +19,7 @@ from payments.domain.earnings import (
     Period,
     TripEarnings,
     by_trip,
+    payout_day,
     summarize,
 )
 
@@ -61,6 +63,22 @@ class RecordEarnings:
                 captured_at=charge.captured_at,
             )
         )
+
+
+class SettleEarnings:
+    """The weekly settlement (#165): pending earnings are paid out on their payout Monday.
+
+    Simulated: no money moves; the entry is marked ``SETTLED`` with ``settled_at``. One
+    call settles one batch; the caller runs batches until one comes back short. Anything
+    that came due while the service was down is settled on the next run.
+    """
+
+    def __init__(self, earnings: EarningsSettlement, batch: int = 500) -> None:
+        self.earnings = earnings
+        self.batch = batch
+
+    async def __call__(self, now: datetime) -> int:
+        return await self.earnings.settle_due(payout_day(now), now, self.batch)
 
 
 # ---------------------------------------------------------------- the earnings page (#164)
