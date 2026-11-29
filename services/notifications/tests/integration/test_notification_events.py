@@ -19,8 +19,13 @@ from events.catalog import (
     RequestAccepted,
     RequestCancelled,
     RequestDeclined,
+    RequestExpired,
+    RiderNoShow,
+    RiderPickedUp,
     SeatRequested,
     TripCancelled,
+    TripCompleted,
+    TripStarted,
 )
 from events.consumer import StreamConsumer
 from events.streams import ENVELOPE_FIELD
@@ -114,6 +119,184 @@ async def active_members(session: AsyncSession) -> set[UUID]:
         )
     )
     return set(rows.scalars())
+
+
+def lifecycle_event(kind: str) -> EventPayload:
+    identity = {"trip_id": TRIP, "driver_id": DRIVER}
+    if kind == "trip_started":
+        return TripStarted(**identity, started_at=DEPARTURE, rider_ids=[RIDER, RIDER])
+    if kind == "rider_picked_up":
+        return RiderPickedUp(**identity, request_id=uuid4(), rider_id=RIDER, picked_up_at=DEPARTURE)
+    if kind == "rider_no_show":
+        return RiderNoShow(
+            **identity,
+            request_id=uuid4(),
+            rider_id=RIDER,
+            departure_at=DEPARTURE,
+            marked_at=DEPARTURE,
+        )
+    if kind == "request_expired":
+        return RequestExpired(
+            **identity,
+            request_id=uuid4(),
+            rider_id=RIDER,
+            reason="trip_started",
+            expired_at=DEPARTURE,
+        )
+    return TripCompleted(
+        **identity,
+        departure_at=DEPARTURE,
+        completed_at=DEPARTURE,
+        passengers=[
+            {"request_id": uuid4(), "rider_id": RIDER, "status": "picked_up"},
+            {"request_id": uuid4(), "rider_id": uuid4(), "status": "no_show"},
+        ],
+    )
+
+
+@pytest.mark.parametrize(
+    "kind",
+    ["trip_started", "rider_picked_up", "rider_no_show", "trip_completed", "request_expired"],
+)
+async def test_lifecycle_recipients_channels_and_duplicate_delivery(
+    redis: Redis,
+    session: AsyncSession,
+    sender: FakeEmailSender,
+    new_consumer: NewConsumer,
+    kind: str,
+) -> None:
+    event = lifecycle_event(kind)
+    envelope = await publish(redis, event)
+    await handle_new_events(new_consumer())
+    expected = {(DRIVER, kind), (RIDER, kind)} if kind == "trip_completed" else {(RIDER, kind)}
+    assert set(await told(session)) == expected
+    rows = list((await session.execute(select(notifications))).mappings())
+    assert len(rows) == len(expected)
+    assert await active_members(session) == set()  # lifecycle events do not change chat membership
+    assert len(sender.sent) == (0 if kind == "rider_picked_up" else len(expected))
+    if kind == "trip_completed":
+        assert {r["body"] for r in rows} == {"Rate your riders.", "Trip complete. Rate Maya."}
+        assert all("https://getdrove.example/trips" in email.text for email in sender.sent)
+    if kind == "request_expired":
+        assert rows[0]["body"] == (
+            "Request expired. The driver started the trip before answering your request. "
+            "You weren't charged. Search for another ride."
+        )
+        assert "https://getdrove.example/ride" in sender.sent[0].text
+    if kind == "rider_no_show":
+        assert "will be charged your full share" in rows[0]["body"]
+    email_count = len(sender.sent)
+    await redis.xadd(
+        stream_name("trips"), {ENVELOPE_FIELD: envelope.to_json(), "type": envelope.type}
+    )
+    await handle_new_events(new_consumer())  # restart, same consumer group and event ID
+    assert len(await told(session)) == len(expected) and len(sender.sent) == email_count
+
+
+async def test_bell_only_pickup_survives_accounts_and_smtp_outage(
+    redis: Redis,
+    session: AsyncSession,
+    sender: FakeEmailSender,
+    contacts: FakeContactDirectory,
+    new_consumer: NewConsumer,
+) -> None:
+    contacts.unavailable = True
+    sender.fail_with = ConnectionError("SMTP unavailable")
+    await publish(redis, lifecycle_event("rider_picked_up"))
+    await handle_new_events(new_consumer())
+    assert await told(session) == [(RIDER, "rider_picked_up")]
+    assert sender.sent == [] and contacts.asked == []
+
+
+@pytest.mark.parametrize(
+    "kind", ["trip_started", "rider_no_show", "trip_completed", "request_expired"]
+)
+async def test_lifecycle_accounts_failure_rolls_back_and_retries(
+    redis: Redis,
+    session: AsyncSession,
+    sender: FakeEmailSender,
+    contacts: FakeContactDirectory,
+    new_consumer: NewConsumer,
+    kind: str,
+) -> None:
+    contacts.unavailable = True
+    event = await publish(redis, lifecycle_event(kind))
+    await handle_new_events(new_consumer())
+    assert await told(session) == [] and sender.sent == []
+    assert (
+        await session.scalar(
+            select(consumer_tables.processed.c.event_id).where(
+                consumer_tables.processed.c.event_id == event.event_id
+            )
+        )
+        is None
+    )
+    contacts.unavailable = False
+    await handle_new_events(new_consumer())
+    expected_count = 2 if kind == "trip_completed" else 1
+    assert len(await told(session)) == expected_count and len(sender.sent) == expected_count
+
+
+async def test_partial_completion_email_failure_keeps_existing_at_least_once_semantics(
+    redis: Redis,
+    session: AsyncSession,
+    sender: FakeEmailSender,
+    new_consumer: NewConsumer,
+) -> None:
+    sender.rejects.add("ada@myumanitoba.ca")
+    await publish(redis, lifecycle_event("trip_completed"))
+    await handle_new_events(new_consumer())
+    assert await told(session) == []  # both bell records rolled back
+    assert [email.to for email in sender.sent] == ["maya@myumanitoba.ca"]
+    sender.rejects.clear()
+    await handle_new_events(new_consumer())
+    assert set(await told(session)) == {(DRIVER, "trip_completed"), (RIDER, "trip_completed")}
+    assert [email.to for email in sender.sent] == [
+        "maya@myumanitoba.ca",
+        "maya@myumanitoba.ca",
+        "ada@myumanitoba.ca",
+    ]
+
+
+@pytest.mark.parametrize("outcomes", [[], ["no_show"]])
+async def test_completion_empty_or_all_no_show_notifies_nobody(
+    redis: Redis,
+    session: AsyncSession,
+    sender: FakeEmailSender,
+    new_consumer: NewConsumer,
+    contacts: FakeContactDirectory,
+    outcomes: list[str],
+) -> None:
+    contacts.unavailable = True
+    await publish(
+        redis,
+        TripCompleted(
+            trip_id=TRIP,
+            driver_id=DRIVER,
+            departure_at=DEPARTURE,
+            completed_at=DEPARTURE,
+            passengers=[
+                {"request_id": uuid4(), "rider_id": RIDER, "status": status} for status in outcomes
+            ],
+        ),
+    )
+    await handle_new_events(new_consumer())
+    assert await told(session) == [] and sender.sent == [] and contacts.asked == []
+
+
+async def test_started_without_riders_does_no_delivery_or_lookup(
+    redis: Redis,
+    session: AsyncSession,
+    sender: FakeEmailSender,
+    contacts: FakeContactDirectory,
+    new_consumer: NewConsumer,
+) -> None:
+    contacts.unavailable = True
+    await publish(
+        redis, TripStarted(trip_id=TRIP, driver_id=DRIVER, started_at=DEPARTURE, rider_ids=[])
+    )
+    await handle_new_events(new_consumer())
+    assert await told(session) == [] and sender.sent == [] and contacts.asked == []
 
 
 def accepted(request_id: UUID, *, auto_accepted: bool = False) -> RequestAccepted:

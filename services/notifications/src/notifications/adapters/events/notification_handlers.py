@@ -9,8 +9,14 @@
 | ``TripCancelled`` | trips | every rider with a pending or accepted request |
 | ``DriverApproved`` / ``DriverRejected`` | accounts | the driver |
 | ``PaymentFailed`` | payments | the rider |
+| ``TripStarted`` | trips | accepted riders, not the driver |
+| ``RiderPickedUp`` | trips | that rider, bell only |
+| ``RiderNoShow`` | trips | that rider, including the full-share charge notice |
+| ``TripCompleted`` | trips | the driver and picked-up riders, one rating prompt each |
+| ``RequestExpired`` | trips | the expired rider, linking to Find a ride |
 
-Each one is an in-app notification and an email. ``StreamConsumer`` runs each handler in
+Each one is an in-app notification and an email except pickup, which is bell only.
+``StreamConsumer`` runs each handler in
 the transaction that records the event in ``processed_events``, so a repeated event
 notifies nobody twice; a failure rolls everything back and the event is retried.
 """
@@ -25,8 +31,13 @@ from events.catalog import (
     RequestAccepted,
     RequestCancelled,
     RequestDeclined,
+    RequestExpired,
+    RiderNoShow,
+    RiderPickedUp,
     SeatRequested,
     TripCancelled,
+    TripCompleted,
+    TripStarted,
 )
 from events.consumer import StreamConsumer
 from notifications.adapters.events.registration import HandlerMap, register_event_handlers
@@ -55,7 +66,39 @@ def notification_handlers(
             sender=sender,
             web_base_url=web_base_url,
         )
-        return TripEventNotifications(notify, SQLAlchemyTripMembers(session))
+        return TripEventNotifications(notify, SQLAlchemyTripMembers(session), contacts)
+
+    async def on_trip_started(event: EventEnvelope, session: AsyncSession) -> None:
+        data = event.payload_as(TripStarted)
+        await use_case(session).trip_started(
+            trip_id=data.trip_id, driver_id=data.driver_id, rider_ids=data.rider_ids
+        )
+
+    async def on_rider_picked_up(event: EventEnvelope, session: AsyncSession) -> None:
+        data = event.payload_as(RiderPickedUp)
+        await use_case(session).rider_picked_up(
+            trip_id=data.trip_id, request_id=data.request_id, rider_id=data.rider_id
+        )
+
+    async def on_rider_no_show(event: EventEnvelope, session: AsyncSession) -> None:
+        data = event.payload_as(RiderNoShow)
+        await use_case(session).rider_no_show(
+            trip_id=data.trip_id, request_id=data.request_id, rider_id=data.rider_id
+        )
+
+    async def on_trip_completed(event: EventEnvelope, session: AsyncSession) -> None:
+        data = event.payload_as(TripCompleted)
+        await use_case(session).trip_completed(
+            trip_id=data.trip_id,
+            driver_id=data.driver_id,
+            picked_up_rider_ids=[p.rider_id for p in data.passengers if p.status == "picked_up"],
+        )
+
+    async def on_request_expired(event: EventEnvelope, session: AsyncSession) -> None:
+        data = event.payload_as(RequestExpired)
+        await use_case(session).request_expired(
+            trip_id=data.trip_id, request_id=data.request_id, rider_id=data.rider_id
+        )
 
     async def on_seat_requested(event: EventEnvelope, session: AsyncSession) -> None:
         data = event.payload_as(SeatRequested)
@@ -122,6 +165,11 @@ def notification_handlers(
         )
 
     return {
+        TripStarted: on_trip_started,
+        RiderPickedUp: on_rider_picked_up,
+        RiderNoShow: on_rider_no_show,
+        TripCompleted: on_trip_completed,
+        RequestExpired: on_request_expired,
         SeatRequested: on_seat_requested,
         RequestAccepted: on_request_accepted,
         RequestDeclined: on_request_declined,
