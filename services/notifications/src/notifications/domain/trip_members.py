@@ -16,4 +16,6 @@ class TripMember:
     trip_id: UUID
     user_id: UUID
     role: TripRole
-    active: bool = True  # False once a rider cancels or is removed, or the trip is cancelled
+    # False once a rider cancels or is removed. A cancelled or completed trip keeps its
+    # members, so they can still read its chat (#61).
+    active: bool = True

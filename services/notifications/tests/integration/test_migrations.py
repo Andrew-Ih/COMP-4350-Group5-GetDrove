@@ -15,6 +15,8 @@ TABLES = {
     "notifications",
     "trip_members",
     "scheduled_notifications",
+    "trip_chat_state",
+    "chat_messages",
     "alembic_version",
 }
 

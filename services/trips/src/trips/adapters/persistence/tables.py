@@ -107,6 +107,12 @@ trips = Table(
     Column("seats_total", Integer, nullable=False),
     Column("seats_available", Integer, nullable=False),
     Column("status", String(20), nullable=False),
+    Column("started_at", DateTime(timezone=True), nullable=True),
+    Column("completed_at", DateTime(timezone=True), nullable=True),
+    CheckConstraint(
+        "completed_at IS NULL OR (started_at IS NOT NULL AND completed_at >= started_at)",
+        name="valid_execution_times",
+    ),
     Column(
         "created_at",
         DateTime(timezone=True),
@@ -218,6 +224,27 @@ seat_requests = Table(
         postgresql_where=text("status IN ('pending', 'accepted')"),
     ),
     Index("ix_seat_requests_rider_created", "rider_id", "created_at"),
+)
+
+
+trip_passengers = Table(
+    "trip_passengers",
+    metadata,
+    Column("request_id", Uuid, ForeignKey("trips.seat_requests.id"), primary_key=True),
+    Column("trip_id", Uuid, ForeignKey("trips.trips.id"), nullable=False),
+    Column("rider_id", Uuid, nullable=False),
+    Column("pickup_label", String(200), nullable=False),
+    Column("pickup_order", Integer, nullable=True),
+    Column("status", String(20), nullable=False),
+    Column("marked_at", DateTime(timezone=True), nullable=True),
+    UniqueConstraint("trip_id", "rider_id"),
+    CheckConstraint("status IN ('waiting', 'picked_up', 'no_show')", name="valid_status"),
+    CheckConstraint(
+        "(status = 'waiting' AND marked_at IS NULL) OR "
+        "(status IN ('picked_up', 'no_show') AND marked_at IS NOT NULL)",
+        name="valid_marked_at",
+    ),
+    CheckConstraint("pickup_order IS NULL OR pickup_order >= 1", name="valid_pickup_order"),
 )
 
 
