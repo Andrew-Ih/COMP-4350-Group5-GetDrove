@@ -1,6 +1,16 @@
 """Errors the Notifications API turns into HTTP responses."""
 
-from common_web.errors import NotFoundError
+from common_web.errors import ConflictError, NotFoundError
+
+
+class ChatClosedError(ConflictError):
+    """The trip was completed or cancelled, so its chat is read-only (#61, #62)."""
+
+    code = "chat_closed"
+    title = "Chat closed"
+
+    def __init__(self) -> None:
+        super().__init__("The trip completed or was cancelled; the chat is read-only")
 
 
 class NotificationNotFoundError(NotFoundError):
