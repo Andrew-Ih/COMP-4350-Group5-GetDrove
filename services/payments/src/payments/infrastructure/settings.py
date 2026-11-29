@@ -1,6 +1,8 @@
 """Configuration from environment variables (prefix ``PAYMENTS_``), with local-dev defaults."""
 
-from pydantic import Field, SecretStr, field_validator
+from datetime import date
+
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -18,6 +20,10 @@ class Settings(BaseSettings):
     rate_cents_per_km: int = Field(default=45, ge=0)
     minimum_fare_cents: int = Field(default=200, ge=0)
     no_show_percentage: int = Field(default=100, ge=0, le=100)
+    # The current term, for drivers' earnings with period=term (#164). Inclusive dates.
+    term_label: str = "Fall term 2026"
+    term_starts_on: date = date(2026, 9, 2)
+    term_ends_on: date = date(2026, 12, 18)
     # How often the weekly settlement looks for earnings due to be paid out (#165). Payouts
     # are on Mondays; checking hourly pays them out within an hour of midnight.
     settlement_interval_seconds: float = Field(default=3600, gt=0)
@@ -31,6 +37,12 @@ class Settings(BaseSettings):
         if value is not None and not value.get_secret_value().startswith("sk_test_"):
             raise ValueError("Only Stripe test secret keys (sk_test_) are supported")
         return value
+
+    @model_validator(mode="after")
+    def term_in_order(self) -> "Settings":
+        if self.term_ends_on < self.term_starts_on:
+            raise ValueError("PAYMENTS_TERM_ENDS_ON is before PAYMENTS_TERM_STARTS_ON")
+        return self
 
 
 def get_settings() -> Settings:

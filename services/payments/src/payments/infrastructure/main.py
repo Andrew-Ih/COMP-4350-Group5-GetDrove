@@ -28,6 +28,7 @@ from payments.adapters.hold_events import register_hold_handlers, register_no_sh
 from payments.adapters.persistence.tables import consumer as consumer_tables
 from payments.adapters.persistence.tables import outbox
 from payments.adapters.saved_cards import CustomerSavedCardLookup
+from payments.application.earnings import Term
 from payments.application.ports import SavedCardLookup
 from payments.infrastructure.gateway import create_payment_gateway
 from payments.infrastructure.hold_worker import HoldWorker
@@ -111,6 +112,10 @@ def create_app(saved_cards: SavedCardLookup | None = None) -> FastAPI:
     )
     app.state.sessions = sessions
     app.state.payment_gateway = gateway
+    # What period=term means for drivers' earnings (#164).
+    app.state.earnings_term = Term(
+        settings.term_label, settings.term_starts_on, settings.term_ends_on
+    )
     install(app, service="payments")
     install_security(app)
     app.include_router(health.router)

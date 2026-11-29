@@ -7,7 +7,7 @@ from typing import Protocol
 from uuid import UUID
 
 from payments.domain.cards import Customer, HoldsNeedingCards, SavedCard
-from payments.domain.earnings import EarningsEntry
+from payments.domain.earnings import EarnedCharge, EarningsEntry
 from payments.domain.holds import FailureReason, PaymentHold, SavedPaymentCard
 
 
@@ -141,6 +141,15 @@ class EarningsSettlement(Protocol):
         """Mark up to ``limit`` pending entries with ``settles_on`` on or before
         ``payout_day`` as settled at ``at``; return how many. Rows another worker is
         settling are skipped, never waited for or settled twice."""
+        ...
+
+
+class EarningsReader(Protocol):
+    async def charges_for_driver(
+        self, driver_id: UUID, start: datetime | None, end: datetime | None
+    ) -> list[EarnedCharge]:
+        """The driver's earnings entries charged in ``[start, end)`` (None: no limit on that
+        side), each with its trip's departure and direction."""
         ...
 
 
