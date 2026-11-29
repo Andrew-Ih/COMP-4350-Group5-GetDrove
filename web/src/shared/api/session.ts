@@ -22,7 +22,7 @@ type TokenResponse = components["schemas"]["TokenResponse"];
 const REFRESH_LOCK = "getdrove-session-refresh";
 /** Refresh this long before the access token expires. */
 const REFRESH_EARLY_SECONDS = 60;
-/** Other tabs hear about logging out on this channel. */
+/** Other tabs hear about logging in (from the verification link) and out on this channel. */
 const CHANNEL = "getdrove-session";
 
 let accessToken: string | undefined;
@@ -121,12 +121,23 @@ export async function logOut(): Promise<void> {
   }
 }
 
-// When another tab logs out, this one does too.
+/**
+ * Tells the other open tabs that this one just logged in, e.g. from the verification link
+ * (#474). They share the refresh cookie, so each gets its own access token with it.
+ */
+export function announceLogin(): void {
+  const tabs = channel();
+  tabs?.postMessage("logged-in");
+  tabs?.close();
+}
+
+// When another tab logs out, this one does too; when another logs in, this one picks it up.
 if (typeof window !== "undefined") {
   const tabs = channel();
   if (tabs) {
     tabs.onmessage = (event) => {
       if (event.data === "logged-out") endSession();
+      else if (event.data === "logged-in" && !accessToken) void refreshSession();
     };
     // Node (tests) only: don't keep the process alive just to listen. Browsers have no unref.
     (tabs as BroadcastChannel & { unref?: () => void }).unref?.();
