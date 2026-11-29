@@ -64,6 +64,9 @@ class SQLAlchemyTripChats:
     async def add_event(
         self, trip_id: UUID, event: ChatEvent, subject_id: UUID | None = None
     ) -> ChatMessage | None:
+        # Unlike add_message, this doesn't refuse a closed chat, on purpose: the events that
+        # close a chat write their own system message just before closing it, and nothing is
+        # accepted, declined or cancelled on a trip after it's completed or cancelled.
         if await self._lock(trip_id) is None:
             return None
         return await self._insert(

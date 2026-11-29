@@ -4,7 +4,7 @@ The trip group chat (#61): trip_chat_state (one row per chat, read-only once the
 completed or cancelled) and chat_messages (what people wrote and system messages).
 
 Revision ID: ffbc676b3bf7
-Revises: 6e0c41a9d7b2
+Revises: 9b3d7e215c40
 Create Date: 2026-11-28 20:36:15.910244
 """
 
@@ -14,7 +14,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = 'ffbc676b3bf7'
-down_revision: str | None = '6e0c41a9d7b2'
+down_revision: str | None = '9b3d7e215c40'
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
