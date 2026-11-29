@@ -47,6 +47,9 @@ class SetupIntentResult:
 class PaymentIntentResult:
     id: str
     status: PaymentIntentStatus
+    amount_received: int | None = None
+    currency: str | None = None
+    captured_at: datetime | None = None
 
 
 class PaymentGatewayPort(Protocol):
@@ -67,7 +70,7 @@ class PaymentGatewayPort(Protocol):
         idempotency_key: str,
     ) -> PaymentIntentResult: ...
     async def capture(
-        self, *, payment_intent_id: str, idempotency_key: str
+        self, *, payment_intent_id: str, idempotency_key: str, amount_cents: int | None = None
     ) -> PaymentIntentResult: ...
     async def retrieve_payment_intent(self, *, payment_intent_id: str) -> PaymentIntentResult: ...
 

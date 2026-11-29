@@ -713,3 +713,42 @@ async def test_scheduler_retires_cancelled_far_ahead_hold_without_stripe(schedul
     provider.gateway.cancel.assert_not_awaited()
     [released] = await outcomes(sessions, request_id)
     assert released["type"] == "PaymentReleased"
+
+
+async def test_no_show_capture_and_outbox_commit_once(setup) -> None:
+    from events.catalog import RiderNoShow
+    from events.outbox import OutboxPublisher
+    from payments.application.no_shows import ChargeNoShow
+
+    sessions, provider, _cards, worker = setup
+    envelope = accepted()
+    data = envelope.payload_as(RequestAccepted)
+    await schedule(sessions, envelope)
+    await worker.process(data.request_id, now=envelope.occurred_at)
+    intent = provider.intents[f"hold:{data.request_id}"]
+    provider.gateway.capture.return_value = PaymentIntentResult(
+        intent.id, PaymentIntentStatus.SUCCEEDED
+    )
+    no_show = RiderNoShow(
+        trip_id=data.trip_id,
+        request_id=data.request_id,
+        rider_id=data.rider_id,
+        driver_id=data.driver_id,
+        departure_at=data.departure_at,
+        marked_at=NOW,
+    )
+
+    # Distinct envelopes for the same request must also be harmless: row state, not
+    # just consumer event-ID deduplication, protects the capture.
+    async def deliver():
+        async with sessions() as session, session.begin():
+            await ChargeNoShow(
+                SQLAlchemyHolds(session),
+                provider.gateway,
+                OutboxPublisher(session, outbox, producer="payments"),
+            )(no_show)
+
+    await asyncio.gather(deliver(), deliver())
+    provider.gateway.capture.assert_awaited_once()
+    rows = await outcomes(sessions, data.request_id)
+    assert [r["type"] for r in rows].count("PaymentCaptured") == 1

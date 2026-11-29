@@ -173,7 +173,9 @@ async def test_lifecycle_recipients_channels_and_duplicate_delivery(
     rows = list((await session.execute(select(notifications))).mappings())
     assert len(rows) == len(expected)
     assert await active_members(session) == set()  # lifecycle events do not change chat membership
-    assert len(sender.sent) == (0 if kind == "rider_picked_up" else len(expected))
+    assert len(sender.sent) == (
+        0 if kind in {"rider_picked_up", "rider_no_show"} else len(expected)
+    )
     if kind == "trip_completed":
         assert {r["body"] for r in rows} == {"Rate your riders.", "Trip complete. Rate Maya."}
         assert all("https://getdrove.example/trips" in email.text for email in sender.sent)
@@ -186,14 +188,13 @@ async def test_lifecycle_recipients_channels_and_duplicate_delivery(
         assert "https://getdrove.example/ride" in sender.sent[0].text
     if kind == "rider_no_show":
         assert rows[0]["body"] == (
-            "Your driver marked you as a no-show for your trip on Mon, Jul 6 at 7:45 AM. "
-            "No-shows are charged their full share."
+            "Your driver marked you as a no-show for your trip on Mon, Jul 6 at 7:45 AM."
         )
     if kind == "trip_started":
         assert rows[0]["body"] == (
             "Your driver has started the trip. Head to your pickup point now."
         )
-    if kind in {"request_expired", "rider_no_show", "trip_started"}:
+    if kind in {"request_expired", "trip_started"}:
         assert rows[0]["body"] in sender.sent[0].text
     email_count = len(sender.sent)
     await redis.xadd(
@@ -203,24 +204,24 @@ async def test_lifecycle_recipients_channels_and_duplicate_delivery(
     assert len(await told(session)) == len(expected) and len(sender.sent) == email_count
 
 
-async def test_bell_only_pickup_survives_accounts_and_smtp_outage(
+@pytest.mark.parametrize("kind", ["rider_picked_up", "rider_no_show"])
+async def test_bell_only_status_survives_accounts_and_smtp_outage(
     redis: Redis,
     session: AsyncSession,
     sender: FakeEmailSender,
     contacts: FakeContactDirectory,
     new_consumer: NewConsumer,
+    kind: str,
 ) -> None:
     contacts.unavailable = True
     sender.fail_with = ConnectionError("SMTP unavailable")
-    await publish(redis, lifecycle_event("rider_picked_up"))
+    await publish(redis, lifecycle_event(kind))
     await handle_new_events(new_consumer())
-    assert await told(session) == [(RIDER, "rider_picked_up")]
+    assert await told(session) == [(RIDER, kind)]
     assert sender.sent == [] and contacts.asked == []
 
 
-@pytest.mark.parametrize(
-    "kind", ["trip_started", "rider_no_show", "trip_completed", "request_expired"]
-)
+@pytest.mark.parametrize("kind", ["trip_started", "trip_completed", "request_expired"])
 async def test_lifecycle_accounts_failure_rolls_back_and_retries(
     redis: Redis,
     session: AsyncSession,
@@ -494,3 +495,113 @@ async def test_trip_members_follow_the_trip(
     await handle_new_events(new_consumer())
     # A cancelled trip keeps its members, so they can still read its chat (#61).
     assert await active_members(session) == {DRIVER}
+
+
+@pytest.mark.parametrize("amount_cents", [625, 313])
+async def test_no_show_charge_notification_survives_combined_migrations(
+    redis: Redis,
+    session: AsyncSession,
+    sender: FakeEmailSender,
+    new_consumer: NewConsumer,
+    amount_cents: int,
+) -> None:
+    from events.catalog import PaymentCaptured
+
+    event = await publish(
+        redis,
+        PaymentCaptured(
+            payment_id=uuid4(),
+            request_id=uuid4(),
+            trip_id=TRIP,
+            rider_id=RIDER,
+            driver_id=DRIVER,
+            amount_cents=amount_cents,
+            currency="CAD",
+            reason="no_show",
+            captured_at=DEPARTURE,
+        ),
+        producer="payments",
+    )
+    await redis.xadd(stream_name("payments"), {ENVELOPE_FIELD: event.to_json()})
+    await handle_new_events(new_consumer())
+    assert await told(session) == [(RIDER, "no_show_charged")]
+    assert len(sender.sent) == 1
+    assert f"${amount_cents // 100}.{amount_cents % 100:02d}" in sender.sent[0].text
+    assert "cancellation policy" in sender.sent[0].text
+
+
+@pytest.mark.parametrize("amount_cents", [625, 313])
+@pytest.mark.parametrize("charge_first", [False, True])
+async def test_no_show_lifecycle_sends_only_one_email_with_actual_amount(
+    redis: Redis,
+    session: AsyncSession,
+    sender: FakeEmailSender,
+    new_consumer: NewConsumer,
+    amount_cents: int,
+    charge_first: bool,
+) -> None:
+    from events.catalog import PaymentCaptured
+
+    request_id = uuid4()
+    status = RiderNoShow(
+        trip_id=TRIP,
+        request_id=request_id,
+        rider_id=RIDER,
+        driver_id=DRIVER,
+        departure_at=DEPARTURE,
+        marked_at=DEPARTURE,
+    )
+    charge = PaymentCaptured(
+        payment_id=uuid4(),
+        request_id=request_id,
+        trip_id=TRIP,
+        rider_id=RIDER,
+        driver_id=DRIVER,
+        amount_cents=amount_cents,
+        currency="CAD",
+        reason="no_show",
+        captured_at=DEPARTURE,
+    )
+    events = [(status, "trips"), (charge, "payments")]
+    if charge_first:
+        events.reverse()
+    for payload, producer in events:
+        envelope = await publish(redis, payload, producer)
+        await redis.xadd(stream_name(producer), {ENVELOPE_FIELD: envelope.to_json()})
+        await handle_new_events(new_consumer())
+    rows = (await session.execute(select(notifications))).mappings().all()
+    assert {row["type"] for row in rows} == {"rider_no_show", "no_show_charged"}
+    assert len(rows) == 2
+    status_note = next(row for row in rows if row["type"] == "rider_no_show")
+    assert status_note["body"].startswith("Your driver marked you as a no-show for your trip on ")
+    assert "charged" not in status_note["body"]
+    assert "$" not in status_note["body"]
+    assert len(sender.sent) == 1
+    assert f"${amount_cents // 100}.{amount_cents % 100:02d}" in sender.sent[0].text
+    assert "CAD " not in sender.sent[0].text
+    assert "full share" not in sender.sent[0].text
+
+
+async def test_regular_trip_capture_does_not_send_no_show_notice(
+    redis: Redis, session: AsyncSession, sender: FakeEmailSender, new_consumer: NewConsumer
+) -> None:
+    from events.catalog import PaymentCaptured
+
+    await publish(
+        redis,
+        PaymentCaptured(
+            payment_id=uuid4(),
+            request_id=uuid4(),
+            trip_id=TRIP,
+            rider_id=RIDER,
+            driver_id=DRIVER,
+            amount_cents=625,
+            currency="CAD",
+            reason="trip_completed",
+            captured_at=DEPARTURE,
+        ),
+        producer="payments",
+    )
+    await handle_new_events(new_consumer())
+    assert await told(session) == []
+    assert sender.sent == []

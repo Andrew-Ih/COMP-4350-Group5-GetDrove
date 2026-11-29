@@ -57,7 +57,9 @@ async def test_gateway_requests() -> None:
             idempotency_key="hold-1",
         )
         assert hold.status is PaymentIntentStatus.REQUIRES_CAPTURE
-        await gateway.capture(payment_intent_id=hold.id, idempotency_key="capture-1")
+        await gateway.capture(
+            payment_intent_id=hold.id, idempotency_key="capture-1", amount_cents=225
+        )
         await gateway.cancel(payment_intent_id=hold.id, idempotency_key="cancel-1")
         await gateway.detach_card(payment_method_id="pm_test", idempotency_key="detach-1")
         with pytest.raises(ValueError, match="positive"):
@@ -85,6 +87,7 @@ async def test_gateway_requests() -> None:
         "cancel-1",
         "detach-1",
     ]
+    assert parse_qs(requests[3].content.decode())["amount_to_capture"] == ["225"]
     params = parse_qs(requests[2].content.decode())
     assert params["capture_method"] == ["manual"]
     assert params["off_session"] == ["true"]
@@ -207,3 +210,42 @@ async def test_list_cards_follows_pages_and_returns_only_safe_fields() -> None:
     assert all(request.url.params["type"] == "card" for request in requests)
     assert requests[1].url.params["starting_after"] == "pm_1"
     assert all(not hasattr(card, "fingerprint") for card in cards)
+
+
+async def test_retrieve_expands_capture_evidence_for_rollback_recovery() -> None:
+    from datetime import UTC, datetime
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        params = parse_qs(request.url.query.decode())
+        assert params["expand[0]"] == ["latest_charge.balance_transaction"]
+        return httpx.Response(
+            200,
+            json={
+                "id": "pi_recovered",
+                "object": "payment_intent",
+                "status": "succeeded",
+                "amount_received": 313,
+                "currency": "cad",
+                "latest_charge": {
+                    "id": "ch_recovered",
+                    "object": "charge",
+                    "balance_transaction": {
+                        "id": "txn_capture",
+                        "object": "balance_transaction",
+                        "created": 1795708800,
+                    },
+                },
+            },
+        )
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as http:
+        gateway = StripePaymentGateway(
+            StripeClient(
+                "sk_test_mock",
+                http_client=HTTPXClient(_lib=SimpleNamespace(AsyncClient=lambda **kwargs: http)),
+            )
+        )
+        result = await gateway.retrieve_payment_intent(payment_intent_id="pi_recovered")
+    assert result.amount_received == 313
+    assert result.currency == "CAD"
+    assert result.captured_at == datetime.fromtimestamp(1795708800, UTC)
