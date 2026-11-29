@@ -97,6 +97,8 @@ const priya: DriverProfile = {
   tripCount: 61,
   isDriver: true,
   vehicle: { make: "Honda", model: "Civic", colour: "Grey" },
+  noShowCount: 0,
+  lateCancellationCount: 0,
 };
 
 const ROUTE = {

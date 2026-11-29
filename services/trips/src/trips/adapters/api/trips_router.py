@@ -1,5 +1,7 @@
 """Trips API: post a trip, my trips and search (Sprint 1), and the Sprint 2 contract (#262):
 recurring trips, cancelling, trip detail with pickup points, seat requests, and auto-accept.
+Sprint 3 adds the trip day (#156): start, picked up, no-show, complete, and GET /day. Those
+return 501 until #156 implements them.
 
 Paths here are relative to the gateway prefix /api/trips. Fixed paths (/mine, /search,
 /series, /requests/..., /auto-accept) are declared before /{trip_id}, so they aren't read as
@@ -7,10 +9,10 @@ a trip ID.
 """
 
 from datetime import UTC, datetime
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, NoReturn
 from uuid import UUID
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, HTTPException, Query
 from pydantic import AwareDatetime
 
 from common_security.dependencies import AuthenticatedUser
@@ -50,6 +52,7 @@ from trips.adapters.api.schemas import (
     SeatRequest,
     SeatRequestBody,
     Trip,
+    TripDay,
     TripDetail,
     TripSeriesResult,
     TripVehicle,
@@ -612,6 +615,123 @@ async def cancel_trip(trip_id: UUID, user: AuthenticatedUser, service: CancelTri
     return _to_response(trip)
 
 
+# ---------------------------------------------------------------- the trip day (#156)
+
+
+def _not_implemented() -> NoReturn:
+    raise HTTPException(status_code=501, detail="Not implemented yet: this is a contract (#156).")
+
+
+NOT_DRIVER: Responses = {403: _problem("Only the trip's driver can do this", "not_trip_driver")}
+
+PASSENGER_NOT_FOUND: Responses = {
+    404: _problem(
+        "No trip with this ID, or no accepted request with this ID on it",
+        "trip_not_found / passenger_not_found",
+    )
+}
+
+
+@router.get(
+    "/{trip_id}/day",
+    summary="The trip on its day",
+    description="For the driver's in-trip screen and the rider's trip-day screen: status, "
+    "the driver and car, and the riders in pickup order with planned times (#160). The "
+    "driver sees every accepted rider; an accepted rider sees only their own entry. Poll it "
+    "while the trip is under way; there is no live tracking.",
+    responses={
+        **UNAUTHORIZED,
+        403: _problem(
+            "Only the trip's driver and its accepted riders can see the trip day", "not_on_trip"
+        ),
+        **TRIP_NOT_FOUND,
+        409: _problem("The trip was cancelled", "trip_cancelled"),
+    },
+)
+async def trip_day(trip_id: UUID, user: AuthenticatedUser) -> TripDay:
+    _not_implemented()
+
+
+@router.post(
+    "/{trip_id}/start",
+    summary="Start a trip",
+    description="The driver starts the trip: scheduled → in_progress. Allowed from 30 "
+    "minutes before departure (`canStartFrom`). Publishes `TripStarted`; the pickup plan is "
+    "fixed from then on. Returns the updated trip day.",
+    responses={
+        **UNAUTHORIZED,
+        **NOT_DRIVER,
+        **TRIP_NOT_FOUND,
+        409: _problem(
+            "Too early, or the trip has already started, finished or been cancelled",
+            "too_early_to_start / trip_not_startable",
+        ),
+    },
+)
+async def start_trip(trip_id: UUID, user: AuthenticatedUser) -> TripDay:
+    _not_implemented()
+
+
+@router.post(
+    "/{trip_id}/passengers/{request_id}/picked-up",
+    summary="Mark a rider picked up",
+    description="During the trip, the driver marks an accepted rider as picked up: waiting → "
+    "picked_up. Publishes `RiderPickedUp`. Returns the updated trip day.",
+    responses={
+        **UNAUTHORIZED,
+        **NOT_DRIVER,
+        **PASSENGER_NOT_FOUND,
+        409: _problem(
+            "The trip isn't under way, or the rider was already marked",
+            "trip_not_in_progress / passenger_already_marked",
+        ),
+    },
+)
+async def mark_picked_up(trip_id: UUID, request_id: UUID, user: AuthenticatedUser) -> TripDay:
+    _not_implemented()
+
+
+@router.post(
+    "/{trip_id}/passengers/{request_id}/no-show",
+    summary="Mark a rider as a no-show",
+    description="During the trip, the driver marks an accepted rider who didn't come: "
+    "waiting → no_show. Publishes `RiderNoShow` (Payments charges per the cancellation "
+    "policy, #155; Accounts counts it, #170). Returns the updated trip day.",
+    responses={
+        **UNAUTHORIZED,
+        **NOT_DRIVER,
+        **PASSENGER_NOT_FOUND,
+        409: _problem(
+            "The trip isn't under way, or the rider was already marked",
+            "trip_not_in_progress / passenger_already_marked",
+        ),
+    },
+)
+async def mark_no_show(trip_id: UUID, request_id: UUID, user: AuthenticatedUser) -> TripDay:
+    _not_implemented()
+
+
+@router.post(
+    "/{trip_id}/complete",
+    summary="Complete a trip",
+    description="The driver confirms the trip happened: in_progress → completed. Every "
+    "accepted rider must be marked picked up or no-show first. Publishes `TripCompleted`, "
+    "which Payments uses to charge the riders who were picked up (#71). Returns the "
+    "updated trip day.",
+    responses={
+        **UNAUTHORIZED,
+        **NOT_DRIVER,
+        **TRIP_NOT_FOUND,
+        409: _problem(
+            "The trip isn't under way, or some riders aren't marked yet",
+            "trip_not_in_progress / passengers_not_marked",
+        ),
+    },
+)
+async def complete_trip(trip_id: UUID, user: AuthenticatedUser) -> TripDay:
+    _not_implemented()
+
+
 @router.post(
     "/{trip_id}/requests",
     status_code=201,
@@ -624,7 +744,10 @@ async def cancel_trip(trip_id: UUID, user: AuthenticatedUser, service: CancelTri
     "others is still accepted.",
     responses={
         **UNAUTHORIZED,
-        403: _problem("You can't request a seat on your own trip", "own_trip"),
+        403: _problem(
+            "You can't request a seat on your own trip, or one of you has blocked the other (#174)",
+            "own_trip / blocked",
+        ),
         **TRIP_NOT_FOUND,
         409: _problem(
             "Already on this trip, another request overlaps in time, no seats left, the trip "
