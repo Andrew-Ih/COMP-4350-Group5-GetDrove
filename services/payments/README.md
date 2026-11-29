@@ -138,3 +138,18 @@ Local processing remains opt-in with `PAYMENTS_HOLD_PROCESSING_ENABLED=true`. Pr
 Compose enables it and requires the existing Stripe test secret. See
 [hold flow](../../docs/api/payment-holds.md) and
 [rollout](../../docs/deployment/deployment.md#saved-card-payment-holds-428).
+
+
+### No-show charges (#155)
+
+When hold processing is enabled, `RiderNoShow` captures the saved authorization,
+using `PAYMENTS_NO_SHOW_PERCENTAGE` (integer 0?100, default 100; ADR 0012).
+Amounts round to the nearest cent, half up. Zero releases the hold instead.
+Partial capture releases the unused authorization. No new payment intent is created.
+The hold row lock and request-based Stripe key prevent duplicate captures; the
+captured state and `PaymentCaptured(reason="no_show")` outbox event commit together.
+Notifications consumes that event to explain the amount and cancellation policy to
+the rider in the bell and by email. Keep the percentage unchanged while retrying
+an uncertain capture: Stripe rejects changed parameters for the same operation key.
+Missing or not-yet-authorized holds raise for consumer retry rather than silently
+acknowledging an unpaid no-show. Exhausted retries require the normal DLQ replay.
