@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest";
 
-import { brandName, cardErrorMessage, cardExpiry, cardLabel, defaultCard, type PaymentMethod, safeNext } from "./card";
+import {
+  brandName,
+  cardErrorMessage,
+  cardExpiry,
+  cardLabel,
+  defaultCard,
+  notRemovedNote,
+  type PaymentMethod,
+  quietRemoveFailure,
+  safeNext,
+} from "./card";
 
 const visa: PaymentMethod = { id: "pm_1", brand: "visa", last4: "4242", expMonth: 3, expYear: 2030, isDefault: true };
 
@@ -17,6 +27,23 @@ describe("the saved card", () => {
     expect(defaultCard([other, visa])).toBe(visa);
     expect(defaultCard([other])).toBe(other);
     expect(defaultCard([])).toBeUndefined();
+  });
+});
+
+describe("replaced cards that couldn't be removed (#501)", () => {
+  it("says nothing for a card still held for a ride, or already gone", () => {
+    expect(quietRemoveFailure("card_in_use")).toBe(true);
+    expect(quietRemoveFailure("card_not_found")).toBe(true);
+    expect(quietRemoveFailure("payments_unavailable")).toBe(false);
+    expect(quietRemoveFailure("unexpected_error")).toBe(false);
+  });
+
+  it("names the cards left behind", () => {
+    const mastercard = { ...visa, id: "pm_2", brand: "mastercard", last4: "4444" };
+    expect(notRemovedNote([visa])).toBe(
+      "We couldn't remove your old card, Visa ending in 4242. We'll try again the next time you open this page.",
+    );
+    expect(notRemovedNote([visa, mastercard])).toMatch(/^We couldn't remove your old cards, Visa ending in 4242, Mastercard ending in 4444\./);
   });
 });
 

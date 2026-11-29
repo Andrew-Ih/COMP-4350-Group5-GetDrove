@@ -11,7 +11,8 @@ const DECLINED = "4000000000000002";
 /**
  * A stand-in for Stripe's card form when the mock API is on (there's no Stripe account
  * then). Like Stripe's test mode: 4242 4242 4242 4242 is saved, 4000 0000 0000 0002 is
- * declined. Only ever loaded in mock mode.
+ * declined. 4012 8888 8888 1881 is saved as a card an upcoming ride needs, so removing it
+ * is refused (#501). Only ever loaded in mock mode.
  */
 export function MockCardField({ confirmRef, onChange }: CardFieldProps) {
   const [number, setNumber] = useState("");
