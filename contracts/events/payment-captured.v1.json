@@ -1,0 +1,67 @@
+{
+  "description": "A rider was charged: the hold was captured after the trip (#71), or a no-show was\ncharged per the cancellation policy (#155). Consumers: Payments' own earnings (#163),\nNotifications (tells the rider what they paid).",
+  "properties": {
+    "paymentId": {
+      "format": "uuid",
+      "title": "Paymentid",
+      "type": "string"
+    },
+    "tripId": {
+      "format": "uuid",
+      "title": "Tripid",
+      "type": "string"
+    },
+    "requestId": {
+      "format": "uuid",
+      "title": "Requestid",
+      "type": "string"
+    },
+    "riderId": {
+      "format": "uuid",
+      "title": "Riderid",
+      "type": "string"
+    },
+    "driverId": {
+      "format": "uuid",
+      "title": "Driverid",
+      "type": "string"
+    },
+    "amountCents": {
+      "minimum": 0,
+      "title": "Amountcents",
+      "type": "integer"
+    },
+    "currency": {
+      "const": "CAD",
+      "default": "CAD",
+      "title": "Currency",
+      "type": "string"
+    },
+    "reason": {
+      "enum": [
+        "trip_completed",
+        "no_show"
+      ],
+      "title": "Reason",
+      "type": "string"
+    },
+    "capturedAt": {
+      "format": "date-time",
+      "title": "Capturedat",
+      "type": "string"
+    }
+  },
+  "required": [
+    "paymentId",
+    "tripId",
+    "requestId",
+    "riderId",
+    "driverId",
+    "amountCents",
+    "reason",
+    "capturedAt"
+  ],
+  "title": "PaymentCaptured",
+  "type": "object",
+  "x-event-version": 1
+}

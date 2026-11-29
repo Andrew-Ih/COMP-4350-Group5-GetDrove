@@ -18,7 +18,7 @@ from common_security.dependencies import install_security
 from common_web.app import install
 from events import stream_name
 from events.consumer import StreamConsumer
-from routing.adapters.api import health, routing_router
+from routing.adapters.api import health, plans_router, routing_router
 from routing.adapters.events.handlers import register_handlers
 from routing.adapters.nominatim import (
     NominatimPlaceFinder,
@@ -136,6 +136,8 @@ def create_app() -> FastAPI:
     install(app, service="routing")
     install_security(app)
     app.include_router(health.router)
+    app.include_router(plans_router.plans_router)
+    app.include_router(plans_router.walk_router)
     app.include_router(routing_router.internal_router)
     app.include_router(routing_router.public_router)
     app.include_router(routing_router.places_router)
