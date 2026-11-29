@@ -1,6 +1,7 @@
 """``SQLAlchemyNotificationStore`` (#145) against a real PostgreSQL, with the migrations
 applied: what the bell reads and changes, limited to one user."""
 
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
@@ -90,6 +91,17 @@ async def test_mark_all_read_only_touches_my_unread_ones(session: AsyncSession) 
     assert await store.unread_count(SOMEONE_ELSE) == 1
     [kept] = [item for item in await store.latest(ME, 30) if item.id == already_read.id]
     assert kept.read_at == NOW - timedelta(hours=1)
+
+
+@pytest.mark.parametrize("kind", list(NotificationType))
+async def test_the_database_takes_every_type(session: AsyncSession, kind: NotificationType) -> None:
+    """A new type needs a migration for the table's check too (#158): this catches a missing one."""
+    store = SQLAlchemyNotificationStore(session)
+    item = replace(notification(), type=kind)
+
+    await store.add(item)
+
+    assert [saved.type for saved in await store.latest(ME, 30)] == [kind]
 
 
 async def test_the_database_rejects_an_unknown_type(session: AsyncSession) -> None:
