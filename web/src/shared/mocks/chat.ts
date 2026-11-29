@@ -40,7 +40,9 @@ function system(id: number, body: string, minutesAgo: number): Stored {
   return { id, kind: "system", senderId: null, senderName: null, senderRole: null, body, sentAt: new Date(at).toISOString(), visibleAt: at };
 }
 
-function demoChats(): Map<string, { members: ChatMember[]; messages: Stored[]; closed: boolean }> {
+type Chat = { members: ChatMember[]; messages: Stored[]; closed: boolean; replies: Stored[] };
+
+function demoChats(): Map<string, Chat> {
   return new Map([
     [
       DEMO_TRIP_ID,
@@ -52,6 +54,7 @@ function demoChats(): Map<string, { members: ChatMember[]; messages: Stored[]; c
           from(NOOR, 2, "Thanks! I'll be at Pembina & Bishop Grandin in a red parka.", 30),
           from(LIAM, 3, "See you at Osborne & Grant.", 25),
         ],
+        replies: [],
       },
     ],
     [
@@ -60,6 +63,7 @@ function demoChats(): Map<string, { members: ChatMember[]; messages: Stored[]; c
         members: [MAYA, NOOR],
         closed: true,
         messages: [system(1, "Maya accepted Noor", 3 * 24 * 60), from(NOOR, 2, "Thanks for the ride!", 2 * 24 * 60)],
+        replies: [],
       },
     ],
   ]);
@@ -86,6 +90,17 @@ function findChat(tripId: string, instance: string) {
   return chats.get(tripId) ?? problem(404, "chat_not_found", "No chat for this trip", instance);
 }
 
+/**
+ * Replies that are due join the chat now and get the next id then, like a real message
+ * posted at that moment. (Numbering them when they're scheduled would give them an id
+ * lower than messages sent in between, which a real server never does.)
+ */
+function deliverDueReplies(chat: Chat, now: number) {
+  const due = chat.replies.filter((r) => r.visibleAt <= now);
+  chat.replies = chat.replies.filter((r) => r.visibleAt > now);
+  for (const reply of due) chat.messages.push({ ...reply, id: (chat.messages.at(-1)?.id ?? 0) + 1 });
+}
+
 function shown(stored: Stored): ChatMessage {
   const message: Partial<Stored> = { ...stored };
   delete message.visibleAt;
@@ -101,8 +116,8 @@ export const chatHandlers = [
     const url = new URL(request.url);
     const after = Number(url.searchParams.get("after") ?? 0);
     const limit = Number(url.searchParams.get("limit") ?? 50);
-    const now = Date.now();
-    const messages = chat.messages.filter((m) => m.id > after && m.visibleAt <= now).slice(0, limit).map(shown);
+    deliverDueReplies(chat, Date.now());
+    const messages = chat.messages.filter((m) => m.id > after).slice(0, limit).map(shown);
     return HttpResponse.json({ members: chat.members, messages, closed: chat.closed });
   }),
 
@@ -117,11 +132,11 @@ export const chatHandlers = [
     const text = body.trim();
     if (text.length < 1 || text.length > 500) return problem(422, "invalid_input", "Invalid input", instance);
     const now = Date.now();
-    const next = (chat.messages.at(-1)?.id ?? 0) + 1;
-    const sent: Stored = { ...from(MAYA, next, text, 0), visibleAt: now };
-    // Noor answers a little later; the next poll after that picks it up.
-    const reply: Stored = { ...from(NOOR, next + 1, "👍 Got it.", 0), sentAt: new Date(now + REPLY_AFTER_MS).toISOString(), visibleAt: now + REPLY_AFTER_MS };
-    chat.messages.push(sent, reply);
+    deliverDueReplies(chat, now);
+    const sent: Stored = { ...from(MAYA, (chat.messages.at(-1)?.id ?? 0) + 1, text, 0), visibleAt: now };
+    chat.messages.push(sent);
+    // Noor answers a little later; it's numbered when it arrives, and the next poll picks it up.
+    chat.replies.push({ ...from(NOOR, 0, "👍 Got it.", 0), sentAt: new Date(now + REPLY_AFTER_MS).toISOString(), visibleAt: now + REPLY_AFTER_MS });
     return HttpResponse.json(shown(sent), { status: 201 });
   }),
 ];

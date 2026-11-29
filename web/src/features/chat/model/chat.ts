@@ -75,6 +75,14 @@ export function quickReplies(role: "driver" | "rider" | undefined): string[] {
   return [];
 }
 
+/**
+ * Errors that mean this chat isn't yours (or doesn't exist): asking again won't change it,
+ * so polling stops and the chat is hidden. Anything else (offline, a server error) passes.
+ */
+export function isFinalChatError(code: string | undefined): boolean {
+  return code === "not_a_member" || code === "chat_not_found";
+}
+
 /** What a failed send means, by the contract's codes. */
 export function sendError(code: string): string {
   switch (code) {

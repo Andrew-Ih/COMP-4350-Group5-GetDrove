@@ -15,6 +15,7 @@ import {
   type ChatMember,
   type ChatMessage,
   formatSentAt,
+  isFinalChatError,
   looksLikePhoneNumber,
   MAX_MESSAGE_LENGTH,
   membersLine,
@@ -45,7 +46,9 @@ export function TripChat({ tripId }: { tripId: string }) {
     [route.data, tripId],
   );
 
-  const members = chat.data?.members ?? [];
+  // Removed from the trip (or the chat is gone): hide what was loaded, there's nothing to do here.
+  const lost = isFinalChatError(chat.error?.code);
+  const members = lost ? [] : (chat.data?.members ?? []);
   const role = myRole(members, me.data?.id);
   const back = role === "driver" ? `/drive/trips/${tripId}/day` : role === "rider" ? `/ride/trip/${tripId}/day` : "/trips";
 
@@ -72,9 +75,16 @@ export function TripChat({ tripId }: { tripId: string }) {
                 <Spinner className="size-5" /> Loading the chat…
               </p>
             )}
-            {chat.status === "error" && <LoadError error={chat.error} onRetry={() => void chat.refetch()} />}
-            {chat.data && (
+            {chat.status === "error" && (lost || !chat.data) && (
+              <LoadError error={chat.error} onRetry={() => void chat.refetch()} />
+            )}
+            {chat.data && !lost && (
               <>
+                {chat.isRefetchError && (
+                  <p role="status" className="mt-4 shrink-0 text-sm font-semibold text-ink-soft">
+                    Couldn&apos;t check for new messages. Trying again…
+                  </p>
+                )}
                 <Messages messages={chat.data.messages} />
                 {chat.data.closed ? (
                   <p role="status" className="mt-4 flex shrink-0 items-center gap-2 rounded-lg bg-surface-muted px-4 py-3 font-semibold">

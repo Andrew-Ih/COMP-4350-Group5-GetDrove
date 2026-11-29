@@ -186,6 +186,76 @@ describe("TripChat", () => {
     await waitFor(() => expect(top).toBe(1000));
   });
 
+  it("still gets a message posted just before yours (#489)", async () => {
+    const user = userEvent.setup();
+    const afters: (string | null)[] = [];
+    let sent = false;
+    const fetchSpy = api({ status: 200, body: page() });
+    fetchSpy.mockImplementation(async (input: RequestInfo | URL) => {
+      const request = input instanceof Request ? input : new Request(String(input));
+      const url = new URL(request.url);
+      const json = (status: number, body: unknown) =>
+        new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+      if (url.pathname.endsWith("/accounts/me")) return json(200, maya);
+      if (url.pathname.endsWith("/messages") && request.method === "POST") {
+        sent = true;
+        return json(201, message(5, { senderId: "maya", senderName: "Maya", senderRole: "rider", body: "Walking over", mine: true }));
+      }
+      if (url.pathname.endsWith("/messages")) {
+        const after = url.searchParams.get("after");
+        afters.push(after);
+        if (after === null) return json(200, page());
+        // Noor posted 4 just before we sent 5, and no poll had picked it up yet.
+        return json(200, page({ messages: sent && after === "3" ? [message(4, { senderName: "Noor", body: "On the corner now" }), message(5, { senderId: "maya", senderName: "Maya", senderRole: "rider", body: "Walking over", mine: true })] : [] }));
+      }
+      return json(404, problem(404, "route_not_found", "no"));
+    });
+    renderWithProviders(<TripChat tripId={TRIP_ID} />);
+
+    await user.type(await screen.findByLabelText("Message the group"), "Walking over");
+    await user.click(screen.getByRole("button", { name: "Send" }));
+
+    expect(await within(messages()).findByText("On the corner now")).toBeInTheDocument();
+    expect(within(messages()).getAllByText("Walking over")).toHaveLength(1);
+    expect(afters).not.toContain("5");
+  });
+
+  it("hides the chat if you're removed from the trip while it's open", async () => {
+    let polls = 0;
+    api(() => {
+      polls += 1;
+      return polls === 1 ? { status: 200, body: page() } : { status: 403, body: problem(403, "not_a_member", "no") };
+    });
+    renderWithProviders(<TripChat tripId={TRIP_ID} />);
+    await screen.findByText("Red parka at Pembina.");
+
+    expect(await screen.findByRole("heading", { name: "This chat is for the trip's members" })).toBeInTheDocument();
+    expect(screen.queryByText("Red parka at Pembina.")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Message the group")).not.toBeInTheDocument();
+    const after = polls;
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(polls).toBe(after); // stopped asking
+  });
+
+  it("keeps the chat through a passing error and keeps checking", async () => {
+    let polls = 0;
+    api(() => {
+      polls += 1;
+      if (polls === 1) return { status: 200, body: page() };
+      if (polls <= 3) return { status: 503, body: problem(503, "service_unavailable", "down") }; // the poll and its one retry
+      return { status: 200, body: page({ messages: [message(4, { body: "Back again" })] }) };
+    });
+    renderWithProviders(<TripChat tripId={TRIP_ID} />);
+    await screen.findByText("Red parka at Pembina.");
+
+    expect(await screen.findByText(/Couldn't check for new messages/, {}, { timeout: 3000 })).toBeInTheDocument();
+    expect(screen.getByText("Red parka at Pembina.")).toBeInTheDocument();
+    expect(screen.getByLabelText("Message the group")).toBeInTheDocument();
+
+    expect(await screen.findByText("Back again", {}, { timeout: 3000 })).toBeInTheDocument();
+    expect(screen.queryByText(/Couldn't check for new messages/)).not.toBeInTheDocument();
+  });
+
   it("won't send a phone number", async () => {
     const user = userEvent.setup();
     api({ status: 200, body: page() });

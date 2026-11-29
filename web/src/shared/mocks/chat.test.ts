@@ -38,6 +38,20 @@ describe("trip chat mock", () => {
     expect(later.messages[0]).toMatchObject({ senderName: "Noor", mine: false });
   });
 
+  it("numbers a reply when it arrives, after messages sent in between", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const start = Date.now();
+    const first = await (await post(DEMO_TRIP_ID, "One")).json();
+    vi.setSystemTime(start + 1_000);
+    const second = await (await post(DEMO_TRIP_ID, "Two")).json();
+    vi.setSystemTime(start + REPLY_AFTER_MS + 2_000);
+
+    const later = await (await fetch(url(DEMO_TRIP_ID, second.id))).json();
+
+    expect(later.messages.map((m: { senderName: string }) => m.senderName)).toEqual(["Noor", "Noor"]);
+    expect(later.messages.every((m: { id: number }) => m.id > second.id && second.id > first.id)).toBe(true);
+  });
+
   it("refuses posts to a closed chat and to someone else's trip", async () => {
     expect((await (await post(CLOSED_CHAT_TRIP_ID, "hi")).json()).code).toBe("chat_closed");
     expect((await fetch(url(OTHERS_TRIP_ID))).status).toBe(403);
