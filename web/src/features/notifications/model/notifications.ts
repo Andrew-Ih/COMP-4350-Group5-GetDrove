@@ -22,6 +22,10 @@ export function notificationHref(n: Notification): string | undefined {
     case "driver_approved":
     case "driver_rejected":
       return DRIVER_APPROVAL_HREF;
+    // The prompt to rate goes to My trips until the rating screen exists (#169). It's for
+    // the driver and the riders, so not to either side's trip page.
+    case "trip_completed":
+      return "/trips";
     default:
       return n.tripId ? `/ride/trip/${n.tripId}` : undefined;
   }

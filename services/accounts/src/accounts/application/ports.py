@@ -80,6 +80,11 @@ class UserRepository(Protocol):
         """Saves changes to an existing user, e.g. that their email is now verified."""
         ...
 
+    async def admin_ids(self, *, for_update: bool = False) -> list[UUID]:
+        """The IDs of every admin. With ``for_update``, their rows stay locked until the
+        transaction ends, so two removals at once can't both see "another admin is left"."""
+        ...
+
 
 class VerificationTokenRepository(Protocol):
     """Email verification tokens. Only hashes are stored. Implementations never commit."""

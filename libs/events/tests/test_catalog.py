@@ -139,3 +139,112 @@ def test_sprint_2_events_are_in_the_catalog() -> None:
         "PaymentFailed",
         "PaymentReleased",
     }
+
+
+def test_trip_completed_lists_each_riders_outcome_in_camel_case() -> None:
+    """The trip-day events (#156): Payments charges the riders who were picked up (#71)."""
+    from events.catalog import RiderNoShow, TripCompleted, TripStarted
+
+    now = datetime.now(UTC)
+    completed = TripCompleted(
+        trip_id=uuid4(),
+        driver_id=uuid4(),
+        departure_at=now,
+        completed_at=now,
+        passengers=[
+            {"request_id": uuid4(), "rider_id": uuid4(), "status": "picked_up"},
+            {"request_id": uuid4(), "rider_id": uuid4(), "status": "no_show"},
+        ],
+    )
+    envelope = EventEnvelope.wrap(completed, producer="trips")
+
+    assert envelope.type == "TripCompleted"
+    assert set(envelope.payload["passengers"][0]) == {"requestId", "riderId", "status"}
+    assert EventEnvelope.from_json(envelope.to_json()).payload_as(TripCompleted) == completed
+    assert {TripStarted.event_type, RiderNoShow.event_type} == {"TripStarted", "RiderNoShow"}
+
+
+def test_a_passenger_outcome_is_only_picked_up_or_no_show() -> None:
+    from events.catalog import TripCompleted
+
+    with pytest.raises(ValidationError):
+        TripCompleted(
+            trip_id=uuid4(),
+            driver_id=uuid4(),
+            departure_at=datetime.now(UTC),
+            completed_at=datetime.now(UTC),
+            passengers=[{"request_id": uuid4(), "rider_id": uuid4(), "status": "waiting"}],
+        )
+
+
+def test_payment_captured_says_why_the_rider_was_charged() -> None:
+    """PaymentCaptured (#71, #155): earnings are recorded from it (#163)."""
+    from events.catalog import PaymentCaptured
+
+    event = PaymentCaptured(
+        payment_id=uuid4(),
+        trip_id=uuid4(),
+        request_id=uuid4(),
+        rider_id=uuid4(),
+        driver_id=uuid4(),
+        amount_cents=410,
+        reason="no_show",
+        captured_at=datetime.now(UTC),
+    )
+    envelope = EventEnvelope.wrap(event, producer="payments")
+
+    assert envelope.payload["reason"] == "no_show"
+    assert envelope.payload["currency"] == "CAD"
+    assert EventEnvelope.from_json(envelope.to_json()).payload_as(PaymentCaptured) == event
+
+
+def test_user_blocked_round_trips() -> None:
+    from events.catalog import UserBlocked
+
+    event = UserBlocked(blocker_id=uuid4(), blocked_id=uuid4(), blocked_at=datetime.now(UTC))
+    envelope = EventEnvelope.wrap(event, producer="accounts")
+
+    assert set(envelope.payload) == {"blockerId", "blockedId", "blockedAt"}
+    assert EventEnvelope.from_json(envelope.to_json()).payload_as(UserBlocked) == event
+
+
+def test_request_expired_round_trips_in_camel_case() -> None:
+    """RequestExpired (#156, #158): the trip started before the driver answered."""
+    from events.catalog import RequestExpired
+
+    event = RequestExpired(
+        request_id=uuid4(),
+        trip_id=uuid4(),
+        rider_id=uuid4(),
+        driver_id=uuid4(),
+        reason="trip_started",
+        expired_at=datetime.now(UTC),
+    )
+    envelope = EventEnvelope.wrap(event, producer="trips")
+
+    assert envelope.type == "RequestExpired"
+    assert envelope.version == 1
+    assert set(envelope.payload) == {
+        "requestId",
+        "tripId",
+        "riderId",
+        "driverId",
+        "reason",
+        "expiredAt",
+    }
+    assert EventEnvelope.from_json(envelope.to_json()).payload_as(RequestExpired) == event
+    assert RequestExpired in ALL_EVENTS
+
+
+def test_request_expired_only_has_known_reasons() -> None:
+    from events.catalog import RequestExpired
+
+    with pytest.raises(ValidationError):
+        RequestExpired(
+            request_id=uuid4(),
+            trip_id=uuid4(),
+            rider_id=uuid4(),
+            driver_id=uuid4(),
+            reason="driver_forgot",
+            expired_at=datetime.now(UTC),
+        )

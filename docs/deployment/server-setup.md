@@ -173,9 +173,43 @@ Deployment is automated by GitHub Actions: every merge to `main` (a release or h
 | Check disk space | `df -h` (clean old images with `docker image prune -a` if it gets full) |
 | Check memory | `free -h` |
 | Roll back | Run the Deploy workflow with an earlier commit's images ([Deployment](deployment.md#5-rolling-back)) |
-| Restore from backup | **Compute Engine → Snapshots**, create a disk from the latest snapshot |
+| Restore the whole server | **Compute Engine → Snapshots**, create a disk from the latest snapshot |
+| Restore the database or documents | From the nightly backup ([Backups](#backups)) |
+| Check the last backup | `tail -n 3 /opt/getdrove/backups/backup.log` |
 | Give a teammate server access | Add their public key in **VM → Edit → SSH Keys** (no Google Cloud account access needed) |
 | Check remaining credit | **Billing → Overview** |
+
+## Backups
+
+Two layers (#194):
+
+- **Daily disk snapshots** by Google Cloud (`default-schedule-1`, step 3): the whole server, for when the VM itself is lost.
+- **Nightly dumps** by [`infra/backup/backup.sh`](../../infra/backup/backup.sh) at 03:30 server time (the VM runs on Eastern time): the database (`pg_dump`, custom format) and the uploaded driver documents, in `/opt/getdrove/backups/<date>/`, kept for 7 days. A dump is consistent on its own and can be restored without restoring the disk.
+
+Memory limits are set on every container in `docker-compose.prod.yml` (384 MB per service, 1 GB for PostgreSQL, 512 MB per OSRM), logs are rotated (3 × 10 MB per container), and every deploy removes images older than a week, so the 40 GB disk doesn't fill up.
+
+**Set up the nightly dump** (once, on the server):
+
+```bash
+# from your computer, in the repo
+scp -i ~/.ssh/getdrove_oci infra/backup/backup.sh andrew@34.130.160.109:/opt/getdrove/backup.sh
+ssh -i ~/.ssh/getdrove_oci andrew@34.130.160.109
+chmod +x /opt/getdrove/backup.sh
+/opt/getdrove/backup.sh                       # run it once by hand: "backup ok: ..."
+(crontab -l 2>/dev/null; echo '30 3 * * * /opt/getdrove/backup.sh >> /opt/getdrove/backups/backup.log 2>&1') | crontab -
+crontab -l
+```
+
+**Restore the database** from a dump (this replaces the live data, so stop the services first):
+
+```bash
+cd /opt/getdrove
+docker compose -f docker-compose.prod.yml stop accounts trips routing payments notifications
+docker compose -f docker-compose.prod.yml exec -T postgres pg_restore -U postgres -d getdrove --clean --if-exists < backups/<date>/getdrove.dump
+docker compose -f docker-compose.prod.yml start accounts trips routing payments notifications
+```
+
+**Restore driver documents:** `docker compose -f docker-compose.prod.yml exec -T accounts tar -xzf - -C /data < backups/<date>/driver-documents.tgz`.
 
 ## Troubleshooting
 

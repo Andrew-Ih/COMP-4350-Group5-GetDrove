@@ -1,8 +1,8 @@
 """Accounts API (Sprint 1 contract, issue #108): sign up, verify, log in, refresh, log out,
 the current user, and the public keys other services use to check tokens.
 
-Implemented by: sign up (#4), verify and resend verification (#5), log in and /me (#6),
-refresh and log out (#90), and the JWKS endpoint (#91).
+Implemented by: sign up (#4), verify and resend verification (#5; verifying logs you in,
+#474), log in and /me (#6), refresh and log out (#90), and the JWKS endpoint (#91).
 Paths are relative to the gateway prefix /api/accounts, except the JWKS endpoint, which
 other services also call directly at http://accounts:8000/.well-known/jwks.json.
 
@@ -110,9 +110,10 @@ async def signup(body: SignupRequest, uow: Uow, hasher: Hasher, clock: AppClock)
 
 @auth_router.post(
     "/verify",
-    status_code=204,
     summary="Verify email",
-    description="Marks the email as verified using the token from the link.",
+    description="Marks the email as verified using the token from the link, and logs the "
+    "student in, as /auth/login does: returns an access token and sets the `refresh_token` "
+    "cookie (ADR 0028). The link works once, for 24 hours.",
     responses={
         **INVALID,
         400: _problem("Unknown or already-used token", "invalid_token"),
@@ -122,8 +123,12 @@ async def signup(body: SignupRequest, uow: Uow, hasher: Hasher, clock: AppClock)
         ),
     },
 )
-async def verify_email(body: VerifyEmailRequest, uow: Uow, clock: AppClock) -> None:
-    await VerifyEmail(uow, clock)(body.token)
+async def verify_email(
+    body: VerifyEmailRequest, response: Response, uow: Uow, tokens: AccessTokens, clock: AppClock
+) -> TokenResponse:
+    result = await VerifyEmail(uow, tokens, clock)(body.token)
+    _set_refresh_cookie(response, result.refresh_token)  # never in the body
+    return TokenResponse(access_token=result.access_token, expires_in=result.expires_in)
 
 
 @auth_router.post(

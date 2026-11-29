@@ -13,8 +13,11 @@ export type MapRoute = {
 export type MapMarker = {
   id: string;
   lngLat: LngLat;
-  /** accepted: an accepted rider's pickup on the driver's route (green, with a tick). */
-  kind: "pickup" | "campus" | "you" | "stop" | "accepted";
+  /**
+   * accepted: an accepted rider's pickup on the driver's route (green, with a tick).
+   * missed: a rider who didn't show up (grey, with a cross).
+   */
+  kind: "pickup" | "campus" | "you" | "stop" | "accepted" | "missed";
   /** Short text shown next to the marker, e.g. "Jordan 8:01". */
   label?: string;
 };

@@ -20,9 +20,10 @@ from common_web.app import install
 from events import stream_name
 from events.consumer import StreamConsumer
 from notifications.adapters.accounts import HTTPContactDirectory
-from notifications.adapters.api import health, notifications_router
+from notifications.adapters.api import chat_router, health, notifications_router
 from notifications.adapters.email.skip_addresses import skip_addresses
 from notifications.adapters.email.smtp_sender import SmtpEmailSender, SmtpSettings
+from notifications.adapters.events.chat_handlers import chat_handlers
 from notifications.adapters.events.handlers import register_handlers
 from notifications.adapters.events.notification_handlers import notification_handlers
 from notifications.adapters.events.registration import register_event_handlers
@@ -117,6 +118,7 @@ def create_app() -> FastAPI:
                 web_base_url=settings.web_base_url,
             ),
             reminder_handlers(timedelta(minutes=settings.reminder_lead_minutes)),
+            chat_handlers(),
         )
         # Sends reminders when they're due (#149), including ones missed while it was down.
         scheduler = ReminderScheduler(
@@ -156,6 +158,7 @@ def create_app() -> FastAPI:
     app.state.engine = engine
     app.state.sessions = sessions
     app.include_router(health.router)
+    app.include_router(chat_router.chat_router)
     app.include_router(notifications_router.router)
     return app
 

@@ -71,10 +71,10 @@ type Offer = (typeof OFFERS)[number];
 
 /** The drivers of the trips above, for GET /accounts/users/{id}/profile. One has no ratings yet. */
 const DRIVERS: Record<string, Omit<Accounts["schemas"]["PublicProfile"], "id">> = {
-  [OFFERS[0].id]: { firstName: "Amira", rating: 4.8, ratingCount: 31, tripCount: 40, isDriver: true, vehicle: { make: "Toyota", model: "Corolla", colour: "White" } },
-  [OFFERS[1].id]: { firstName: "Priya", rating: 4.9, ratingCount: 52, tripCount: 61, isDriver: true, vehicle: { make: "Honda", model: "Civic", colour: "Grey" } },
-  [OFFERS[2].id]: { firstName: "Daniel", rating: 5.0, ratingCount: 12, tripCount: 15, isDriver: true, vehicle: { make: "Mazda", model: "3", colour: "Red" } },
-  [OFFERS[3].id]: { firstName: "Jordan", rating: null, ratingCount: 0, tripCount: 0, isDriver: true, vehicle: { make: "Kia", model: "Soul", colour: "Blue" } },
+  [OFFERS[0].id]: { firstName: "Amira", rating: 4.8, ratingCount: 31, tripCount: 40, isDriver: true, vehicle: { make: "Toyota", model: "Corolla", colour: "White" }, noShowCount: 0, lateCancellationCount: 0 },
+  [OFFERS[1].id]: { firstName: "Priya", rating: 4.9, ratingCount: 52, tripCount: 61, isDriver: true, vehicle: { make: "Honda", model: "Civic", colour: "Grey" }, noShowCount: 0, lateCancellationCount: 0 },
+  [OFFERS[2].id]: { firstName: "Daniel", rating: 5.0, ratingCount: 12, tripCount: 15, isDriver: true, vehicle: { make: "Mazda", model: "3", colour: "Red" }, noShowCount: 0, lateCancellationCount: 0 },
+  [OFFERS[3].id]: { firstName: "Jordan", rating: null, ratingCount: 0, tripCount: 0, isDriver: true, vehicle: { make: "Kia", model: "Soul", colour: "Blue" }, noShowCount: 0, lateCancellationCount: 0 },
 };
 
 /** A trip's driver ID in the mocks. */
