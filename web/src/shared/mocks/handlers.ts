@@ -106,7 +106,9 @@ export const handlers = [
     if (token === "used") {
       return problem(400, "invalid_token", "This link is not valid", instance);
     }
-    return new HttpResponse(null, { status: 204 });
+    // Verifying logs you in (ADR 0028), as POST /auth/login does.
+    mockSessionState.logIn(false);
+    return HttpResponse.json(MOCK_TOKEN);
   }),
 
   http.post("*/api/accounts/auth/resend-verification", async () => {
