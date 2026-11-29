@@ -22,8 +22,8 @@ from events.consumer import StreamConsumer
 from events.outbox import OutboxRelay
 from payments.adapters.api import earnings_router, health, payments_router
 from payments.adapters.api.payments_router import PricingConfig, get_pricing_config
-from payments.adapters.earnings_events import register_earnings_handlers
 from payments.adapters.completion_events import register_completion_handler
+from payments.adapters.earnings_events import register_earnings_handlers
 from payments.adapters.hold_events import register_hold_handlers
 from payments.adapters.persistence.tables import consumer as consumer_tables
 from payments.adapters.persistence.tables import outbox
