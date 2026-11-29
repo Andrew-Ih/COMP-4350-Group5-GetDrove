@@ -104,6 +104,7 @@ Endpoints return 501 until the task in brackets implements them.
 | The trip day: `GET /api/trips/{tripId}/day`, `POST .../start`, `POST .../passengers/{requestId}/picked-up` and `/no-show`, `POST .../complete` (#156, for #157 and #162) | Trips | Frontend | Written |
 | `TripStarted`, `RiderPickedUp`, `RiderNoShow`, `TripCompleted` (#156) | Trips | Payments (#71, #155), Accounts (#170), Notifications (#158, #62), Routing (#161) | Written |
 | `RequestExpired`: a pending request expires when the driver starts the trip first (#156), and the bell's `request_expired` type (#158) | Trips, Notifications | Notifications, frontend | Written |
+| The bell's trip-day types: `trip_started`, `rider_picked_up`, `rider_no_show`, `trip_completed` (#158) | Notifications | Frontend | Written |
 | Earnings: `GET /api/payments/earnings` and `/earnings/trips` (#164, for #166); removing a card: `DELETE /api/payments/methods/{id}` (#464) | Payments | Frontend | Written |
 | `PaymentCaptured`: a rider was charged after the trip (#71) or as a no-show (#155) | Payments | Payments' earnings (#163), Notifications | Written |
 | Trip chat: `GET` and `POST /api/notifications/trips/{tripId}/messages` (#62, for #64) | Notifications | Frontend | Written |
