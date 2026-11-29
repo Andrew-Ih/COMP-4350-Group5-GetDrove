@@ -39,7 +39,7 @@ class CaptureCompletedTrip:
         for hold in holds:
             if hold.status is HoldStatus.CAPTURED:
                 continue
-            captured = await self.payments.capture(hold.request_id)
+            captured = await self.payments.capture(hold.request_id, reconcile=True)
             await self.publisher.publish(
                 PaymentCaptured(
                     payment_id=captured.request_id,

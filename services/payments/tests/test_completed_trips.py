@@ -55,6 +55,10 @@ def world():
     async def capture(*, payment_intent_id, idempotency_key):
         return PaymentIntentResult(payment_intent_id, PaymentIntentStatus.SUCCEEDED)
 
+    async def retrieve(*, payment_intent_id):
+        return PaymentIntentResult(payment_intent_id, PaymentIntentStatus.REQUIRES_CAPTURE)
+
+    gateway.retrieve_payment_intent.side_effect = retrieve
     gateway.capture.side_effect = capture
     payments = HoldPayments(repository, gateway, AsyncMock())
     data = TripCompleted(
@@ -154,3 +158,34 @@ async def test_empty_or_all_no_show_trip_never_captures(world):
     await use_case(data.model_copy(update={"passengers": data.passengers[2:]}))
     gateway.capture.assert_not_awaited()
     publisher.publish.assert_not_awaited()
+
+
+@pytest.mark.parametrize("status", [PaymentIntentStatus.CANCELED, PaymentIntentStatus.PROCESSING])
+async def test_reconciliation_never_recaptures_uncertain_or_cancelled_intent(world, status):
+    use_case, data, _holds, _repository, gateway, publisher = world
+    data = data.model_copy(update={"passengers": data.passengers[:1]})
+    gateway.retrieve_payment_intent.side_effect = lambda *, payment_intent_id: PaymentIntentResult(
+        payment_intent_id, status
+    )
+    with pytest.raises(HoldNeedsReconciliationError):
+        await use_case(data)
+    gateway.capture.assert_not_awaited()
+    publisher.publish.assert_not_awaited()
+
+
+async def test_replay_after_idempotency_key_expiry_recovers_succeeded_intent(world):
+    use_case, data, holds, repository, gateway, publisher = world
+    data = data.model_copy(update={"passengers": data.passengers[:1]})
+    # The provider succeeded days ago; local state still says AUTHORIZED because
+    # its original transaction rolled back. No idempotency cache is available.
+    repository.items[holds[0].request_id] = replace(
+        holds[0], first_attempt_at=NOW - timedelta(days=3)
+    )
+    gateway.retrieve_payment_intent.side_effect = lambda *, payment_intent_id: PaymentIntentResult(
+        payment_intent_id, PaymentIntentStatus.SUCCEEDED
+    )
+    await use_case(data)
+    await use_case(data)
+    gateway.capture.assert_not_awaited()
+    assert repository.items[holds[0].request_id].status is HoldStatus.CAPTURED
+    publisher.publish.assert_awaited_once()

@@ -153,9 +153,17 @@ event commit together. The stable payment ID is the request ID. The event suppli
 #163 with the rider, driver, trip, amount and capture time for recording earnings;
 the earnings ledger itself belongs to #163.
 
-Missing, mismatched or unready holds fail the event for retry instead of reporting
-an unpaid ride as captured. Exhausted retries use the existing consumer DLQ/replay
-process. A database rollback after provider success retries the same Stripe operation.
+Each picked-up rider is processed in an independent database transaction. A failed
+rider cannot roll back committed captures or stop attempts for later riders. If any
+riders fail, the completion event is retried and eventually parked by the existing
+consumer DLQ mechanism; successful riders are skipped on replay. Recover the failed
+rider's provider/hold state and replay the parked completion envelope.
+
+Before every outstanding capture, Payments retrieves the saved PaymentIntent. A
+`succeeded` intent restores the local captured state and outbox event without another
+capture request, even after Stripe's idempotency-key retention window. Only
+`requires_capture` is sent to capture; canceled, uncertain, missing or mismatched
+intents fail for reconciliation instead of reporting an unpaid ride as captured.
 
 Tests in `test_completed_trips.py` cover saved amounts, no-shows, invalid identities,
 provider failures and repeat delivery. `test_completion_pipeline.py` checks database
@@ -163,3 +171,15 @@ rollback and concurrent delivery using disposable infrastructure. For Stripe das
 verification, run the opt-in sandbox test's `complete` case with
 `RUN_STRIPE_SANDBOX_HOLD=1`; it captures CAD 6.25 on a disposable test customer and
 checks duplicate completions produce one payment and one capture event.
+
+
+Sandbox verification completed on 2026-11-29 with the real Stripe test API:
+
+- Completion test: `1 passed`; duplicate completion deliveries produced one outbox event.
+- Captured amount: CAD 6.25; PaymentIntent status: `succeeded`.
+- Charge: `ch_3UhDnnIQXqskkTT200XXqitH`; `paid=true`, `captured=true`, `livemode=false`.
+- [Stripe test dashboard record](https://dashboard.stripe.com/test/payments/pi_3UhDnnIQXqskkTT20ZiGoFzk)
+  (PaymentIntent `pi_3UhDnnIQXqskkTT20ZiGoFzk`).
+
+The record and charge were verified through Stripe's API. Visual dashboard inspection
+requires a signed-in browser and has not been performed by the automated test.

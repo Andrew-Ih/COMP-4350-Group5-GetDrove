@@ -211,7 +211,17 @@ async def test_real_sandbox_hold_and_duplicate_acceptance(
                     )
                 assert len(rows) == 1
                 assert rows[0]["envelope"]["payload"]["reason"] == "trip_completed"
-                print(f"Verified completion: {intent.id} captured CAD 6.25 once")
+                assert captured.latest_charge is not None
+                charge_id = captured.latest_charge
+                assert isinstance(charge_id, str)
+                charge = await stripe.v1.charges.retrieve_async(charge_id)
+                assert charge.paid and charge.captured and charge.amount == 625
+                assert charge.currency == "cad" and charge.livemode is False
+                print(
+                    f"Verified completion: {intent.id} captured CAD 6.25 once; "
+                    f"charge={charge.id}; captured={charge.captured}; paid={charge.paid}"
+                )
+                print(f"Stripe dashboard: https://dashboard.stripe.com/test/payments/{intent.id}")
                 return
             if release_kind == "trip":
                 payload = TripCancelled(

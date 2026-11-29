@@ -113,7 +113,7 @@ class HoldPayments:
         await self.holds.save(failed)
         await self.events.failed(failed, reason)
 
-    async def capture(self, request_id: UUID) -> PaymentHold:
+    async def capture(self, request_id: UUID, *, reconcile: bool = False) -> PaymentHold:
         """Capture the saved authorization with a stable request-based provider key."""
         hold = await self.holds.lock(request_id)
         if hold is None:
@@ -126,9 +126,22 @@ class HoldPayments:
             or hold.stripe_id is None
         ):
             raise ValueError("Only an authorized hold can be captured")
-        result = await self.gateway.capture(
-            payment_intent_id=hold.stripe_id, idempotency_key=f"capture:{hold.request_id}"
-        )
+        result = None
+        if reconcile:
+            # Provider state outlives Stripe's idempotency-key cache. A previous
+            # capture can have succeeded even though our DB transaction rolled back.
+            result = await self.gateway.retrieve_payment_intent(payment_intent_id=hold.stripe_id)
+            if result.id != hold.stripe_id:
+                raise HoldNeedsReconciliationError("Retrieved a different PaymentIntent")
+            if result.status not in (
+                PaymentIntentStatus.SUCCEEDED,
+                PaymentIntentStatus.REQUIRES_CAPTURE,
+            ):
+                raise HoldNeedsReconciliationError("PaymentIntent is not capturable or succeeded")
+        if result is None or result.status is PaymentIntentStatus.REQUIRES_CAPTURE:
+            result = await self.gateway.capture(
+                payment_intent_id=hold.stripe_id, idempotency_key=f"capture:{hold.request_id}"
+            )
         if result.id != hold.stripe_id or result.status is not PaymentIntentStatus.SUCCEEDED:
             raise HoldNeedsReconciliationError("Capture did not report success")
         captured = replace(hold, status=HoldStatus.CAPTURED)

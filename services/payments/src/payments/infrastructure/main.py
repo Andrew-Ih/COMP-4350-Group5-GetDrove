@@ -63,7 +63,7 @@ def create_app(saved_cards: SavedCardLookup | None = None) -> FastAPI:
                     tables=consumer_tables,
                 )
                 register_hold_handlers(consumer)
-                register_completion_handler(consumer, gateway)
+                register_completion_handler(consumer, gateway, sessions)
                 relay = OutboxRelay(
                     session_factory=sessions, redis=redis, table=outbox, producer="payments"
                 )
