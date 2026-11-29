@@ -4,9 +4,11 @@ import type { components as Accounts } from "@/shared/api/generated/accounts";
 import type { components as Routing } from "@/shared/api/generated/routing";
 
 import { autoAcceptHandlers } from "./autoAccept";
+import { chatHandlers } from "./chat";
 import { adminUser, driverProfile, maya, myTrips, searchResultsFor, tripDetailFor } from "./data";
 import { driveHandlers } from "./drive";
 import { driverHandlers } from "./driver";
+import { earningsHandlers } from "./earnings";
 import { myRidesHandlers } from "./myRides";
 import { notificationHandlers } from "./notifications";
 import { paymentHandlers } from "./payments";
@@ -14,6 +16,7 @@ import { placeHandlers } from "./places";
 import { requestHandlers } from "./requests";
 import { MOCK_TOKEN, mockSessionState, sessionHandlers } from "./session";
 import { riderRequestHandlers, withMyRequest } from "./riderRequests";
+import { tripDayHandlers } from "./tripDay";
 
 type Problem = Accounts["schemas"]["Problem"];
 
@@ -58,16 +61,19 @@ function tomorrowAt830(): string {
   return date.toISOString();
 }
 export const handlers = [
+  ...chatHandlers, // the trip chat (#64): see chat.ts
   ...autoAcceptHandlers, // the driver's auto-accept rules (#45): see autoAccept.ts
   ...driveHandlers, // posting a trip (#96), and the driver's side of My trips: see drive.ts
   ...driverHandlers, // applying to drive (#12, #126): see driver.ts
   ...myRidesHandlers, // the rider's side of My trips (#131): see myRides.ts
   ...notificationHandlers, // the notification bell (#147): see notifications.ts
   ...requestHandlers, // the driver's requests on a trip (#142), with a demo trip: see requests.ts
+  ...earningsHandlers, // the driver's earnings (#166): see earnings.ts
   ...paymentHandlers, // saving a payment card (#152): see payments.ts
   ...placeHandlers, // typing an address to choose your area (#257): see places.ts
   ...sessionHandlers, // staying logged in and logging out (#225): see session.ts
   ...riderRequestHandlers, // a rider asking for a seat (#141): see riderRequests.ts
+  ...tripDayHandlers, // the trip day: start, picked up, no-show, complete (#156, #157): see tripDay.ts
   http.post("*/api/accounts/auth/signup", async ({ request }) => {
     const body = (await request.json()) as Accounts["schemas"]["SignupRequest"];
     await delay(); // realistic in the browser, none in tests

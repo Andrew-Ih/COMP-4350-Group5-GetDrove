@@ -211,6 +211,14 @@ function MarkerIcon({ kind, label }: Pick<MapMarker, "kind" | "label">) {
         </svg>
       </span>
     ),
+    // Grey circle with a white cross: a rider who didn't show up.
+    missed: (
+      <span className="flex size-7 items-center justify-center rounded-full border-2 border-white bg-subtle shadow-card">
+        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+          <path d="M2.5 2.5l7 7M9.5 2.5l-7 7" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" />
+        </svg>
+      </span>
+    ),
   }[kind];
 
   // The label sits beside the shape without moving it, so the shape stays exactly on the point.
