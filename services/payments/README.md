@@ -78,6 +78,15 @@ Payments consumes its **own** `events.payments` stream (as the `payments` group,
 - An entry starts `PENDING` and is paid out (`SETTLED`, with `settled_at`) by the weekly settlement (#165) on `settles_on`: **the Monday after the week it was charged in**, weeks running Monday to Sunday in Winnipeg time. Payouts are simulated; no real money moves.
 - The earnings page reads them through `GET /earnings` and `GET /earnings/trips` (#164).
 
+### Weekly settlement ([#165](https://github.com/Andrew-Ih/COMP-4350-Group5-GetDrove/issues/165))
+
+**Simulated: no real money moves.** A driver's earnings are "paid out" by marking them `SETTLED`, with `settled_at`; Stripe transfers to drivers are out of scope (a known limitation).
+
+- While hold processing is on (`PAYMENTS_HOLD_PROCESSING_ENABLED`), `infrastructure/settlement_worker.py` checks every `PAYMENTS_SETTLEMENT_INTERVAL_SECONDS` (default 3600) for pending entries whose `settles_on` is today or earlier in Winnipeg time, and settles them in batches of 500, each in its own transaction.
+- **Two copies of the service at once:** each batch claims its rows with `FOR UPDATE SKIP LOCKED`, so they never wait on each other or settle an entry twice.
+- **After an outage** nothing is missed: the first pass settles everything that came due in the meantime.
+- Uses the `(status, settles_on)` index on `earnings_entries`.
+
 ## Stripe test mode
 
 The official async Stripe Python SDK lives in `adapters/stripe_gateway.py`, behind

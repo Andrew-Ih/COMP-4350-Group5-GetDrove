@@ -18,6 +18,9 @@ class Settings(BaseSettings):
     rate_cents_per_km: int = Field(default=45, ge=0)
     minimum_fare_cents: int = Field(default=200, ge=0)
     no_show_percentage: int = Field(default=100, ge=0, le=100)
+    # How often the weekly settlement looks for earnings due to be paid out (#165). Payouts
+    # are on Mondays; checking hourly pays them out within an hour of midnight.
+    settlement_interval_seconds: float = Field(default=3600, gt=0)
 
     stripe_secret_key: SecretStr | None = None
     stripe_api_base: str = "https://api.stripe.com"

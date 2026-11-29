@@ -1,12 +1,12 @@
-"""Recording what a driver earns from each charge (#163)."""
+"""Recording what a driver earns from each charge (#163), and paying it out (#165)."""
 
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
-from payments.application.ports import EarningsRepository
-from payments.domain.earnings import ChargeReason, EarningsEntry
+from payments.application.ports import EarningsRepository, EarningsSettlement
+from payments.domain.earnings import ChargeReason, EarningsEntry, payout_day
 
 
 @dataclass(frozen=True)
@@ -48,3 +48,19 @@ class RecordEarnings:
                 captured_at=charge.captured_at,
             )
         )
+
+
+class SettleEarnings:
+    """The weekly settlement (#165): pending earnings are paid out on their payout Monday.
+
+    Simulated: no money moves; the entry is marked ``SETTLED`` with ``settled_at``. One
+    call settles one batch; the caller runs batches until one comes back short. Anything
+    that came due while the service was down is settled on the next run.
+    """
+
+    def __init__(self, earnings: EarningsSettlement, batch: int = 500) -> None:
+        self.earnings = earnings
+        self.batch = batch
+
+    async def __call__(self, now: datetime) -> int:
+        return await self.earnings.settle_due(payout_day(now), now, self.batch)
