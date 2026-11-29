@@ -173,6 +173,7 @@ describe("DriverTripDay", () => {
     renderWithProviders(<DriverTripDay tripId={TRIP_ID} />);
 
     await userEvent.click(await screen.findByRole("button", { name: /Complete trip/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Yes, complete" }));
 
     expect(await screen.findByText(/1 picked up · 1 no-show/)).toBeInTheDocument();
     expect(screen.getByText("Completed")).toBeInTheDocument();
