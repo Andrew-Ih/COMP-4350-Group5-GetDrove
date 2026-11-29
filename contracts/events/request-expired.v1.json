@@ -1,0 +1,47 @@
+{
+  "description": "A rider's pending request expired without an answer: the driver started the trip\nfirst (#156). Only pending requests expire; accepted ones are on the trip.\n\nConsumers: Notifications (tells the rider, #158). No hold to release: holds are only\nplaced after a request is accepted.",
+  "properties": {
+    "requestId": {
+      "format": "uuid",
+      "title": "Requestid",
+      "type": "string"
+    },
+    "tripId": {
+      "format": "uuid",
+      "title": "Tripid",
+      "type": "string"
+    },
+    "riderId": {
+      "format": "uuid",
+      "title": "Riderid",
+      "type": "string"
+    },
+    "driverId": {
+      "format": "uuid",
+      "title": "Driverid",
+      "type": "string"
+    },
+    "reason": {
+      "const": "trip_started",
+      "description": "Why it expired. Only `trip_started` for now; a new reason keeps the version, so consumers should treat an unknown one like `trip_started`.",
+      "title": "Reason",
+      "type": "string"
+    },
+    "expiredAt": {
+      "format": "date-time",
+      "title": "Expiredat",
+      "type": "string"
+    }
+  },
+  "required": [
+    "requestId",
+    "tripId",
+    "riderId",
+    "driverId",
+    "reason",
+    "expiredAt"
+  ],
+  "title": "RequestExpired",
+  "type": "object",
+  "x-event-version": 1
+}
