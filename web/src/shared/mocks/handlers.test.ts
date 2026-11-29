@@ -45,6 +45,16 @@ describe("mock API", () => {
   const search = (time: string, direction: "to_campus" | "from_campus" = "to_campus") =>
     unwrap(trips.GET("/search", { params: { query: { lat: 49.88, lng: -97.14, direction, time } } }));
 
+  it("logs in when verifying an email (ADR 0028), and refuses used or expired links", async () => {
+    const token = await unwrap(accounts.POST("/auth/verify", { body: { token: "from-the-email" } }));
+    expect(token.tokenType).toBe("Bearer");
+    expect(token.accessToken).toBeTruthy();
+    const used = await unwrap(accounts.POST("/auth/verify", { body: { token: "used" } })).catch((e: unknown) => e);
+    expect((used as ApiError).code).toBe("invalid_token");
+    const expired = await unwrap(accounts.POST("/auth/verify", { body: { token: "expired" } })).catch((e: unknown) => e);
+    expect((expired as ApiError).code).toBe("token_expired");
+  });
+
   it("returns search results with a pickup and cost, soonest first", async () => {
     const results = await search("2026-10-20T13:30:00Z");
     expect(results.length).toBeGreaterThan(0);

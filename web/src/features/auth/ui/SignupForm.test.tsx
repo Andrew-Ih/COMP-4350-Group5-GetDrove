@@ -6,6 +6,9 @@ import { mockFetch, OFFLINE, problem, renderWithProviders } from "@/shared/testi
 
 import { SignupForm } from "./SignupForm";
 
+// "Check your email" moves on by itself once the student is logged in (ADR 0028).
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn(), push: vi.fn() }) }));
+
 async function fillIn(overrides: Partial<Record<string, string>> = {}) {
   const values = {
     "First name": "Ada",
