@@ -34,4 +34,23 @@ describe("mock API: payment cards", () => {
       ["4242", false],
     ]);
   });
+
+  it("removes a card, makes the newest left the default, and refuses one a ride needs (#501)", async () => {
+    addMockCard({ brand: "visa", last4: "1881" }); // in use
+    addMockCard({ brand: "visa", last4: "4242" });
+    addMockCard({ brand: "mastercard", last4: "4444" });
+    const [newest] = await unwrap(payments.GET("/methods"));
+
+    await unwrap(payments.DELETE("/methods/{payment_method_id}", { params: { path: { payment_method_id: newest!.id } } }));
+    const left = await unwrap(payments.GET("/methods"));
+    expect(left.map((c) => [c.last4, c.isDefault])).toEqual([
+      ["4242", true],
+      ["1881", false],
+    ]);
+
+    const inUse = await payments.DELETE("/methods/{payment_method_id}", { params: { path: { payment_method_id: left[1]!.id } } });
+    expect(inUse.response.status).toBe(409);
+    const gone = await payments.DELETE("/methods/{payment_method_id}", { params: { path: { payment_method_id: newest!.id } } });
+    expect(gone.response.status).toBe(404);
+  });
 });
