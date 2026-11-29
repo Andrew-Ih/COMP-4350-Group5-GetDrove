@@ -10,9 +10,17 @@ import type { ApiError } from "@/shared/api";
 import { apiMocking, stripePublishableKey } from "@/shared/config/env";
 import { AppHeader, Button, buttonStyles, Card, PrivacyNote, Spinner } from "@/shared/ui";
 
-import { createSetupIntent } from "../api/paymentsApi";
-import { usePaymentMethods } from "../hooks/usePaymentCard";
-import { cardErrorMessage, cardExpiry, cardLabel, defaultCard, type PaymentMethod } from "../model/card";
+import { createSetupIntent, removeCard } from "../api/paymentsApi";
+import { usePaymentMethods, useRemoveCard } from "../hooks/usePaymentCard";
+import {
+  cardErrorMessage,
+  cardExpiry,
+  cardLabel,
+  defaultCard,
+  type PaymentMethod,
+  removeCardError,
+  replacedCards,
+} from "../model/card";
 import type { CardFieldProps, ConfirmCard } from "./cardField";
 import { StripeCardField } from "./StripeCardField";
 
@@ -27,13 +35,25 @@ const CHECK_EVERY_MS = 1000;
 const CHECKS = 5;
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-type Phase = { name: "idle" } | { name: "sending" } | { name: "saving" } | { name: "saved" } | { name: "slow" } | { name: "failed"; message: string };
+type Phase =
+  | { name: "idle" }
+  | { name: "sending" }
+  | { name: "saving" }
+  | { name: "saved" }
+  | { name: "removed" }
+  | { name: "slow" }
+  | { name: "failed"; message: string };
 
 /**
  * Add a payment card (#152), with Stripe's own form. The card is saved with a SetupIntent
  * (POST /api/payments/setup-intent, then stripe.confirmCardSetup) and read back from
  * GET /api/payments/methods, which lists it once Stripe has it. `next` is where the student
  * came from (e.g. a trip they were requesting), to go back to afterwards.
+ *
+ * Removing and replacing (#501): the saved card can be removed (DELETE /methods/{id}),
+ * which Payments refuses while a ride still needs it. Adding a different card removes the
+ * older ones, so a student keeps one card. One still holding a payment is refused (409) and
+ * stays until that ride is charged or released; that's expected, so nothing is shown.
  */
 export function AddCard({ next }: { next: string | undefined }) {
   const me = useCurrentUser();
@@ -69,11 +89,22 @@ export function AddCard({ next }: { next: string | undefined }) {
           </div>
         )}
 
+        {phase.name === "removed" && !card && (
+          <p role="status" className="mt-8 rounded-lg bg-surface-muted px-5 py-4 text-ink-soft">
+            <span className="font-bold text-ink">Card removed.</span> Add a card before asking for a seat.
+          </p>
+        )}
+
         {methods.status === "success" && card && !showForm && (
-          <SavedCard card={card} next={next} onChange={() => {
-            setPhase({ name: "idle" });
-            setAdding(true);
-          }} />
+          <SavedCard
+            card={card}
+            next={next}
+            onChange={() => {
+              setPhase({ name: "idle" });
+              setAdding(true);
+            }}
+            onRemoved={() => setPhase({ name: "removed" })}
+          />
         )}
 
         {showForm &&
@@ -88,6 +119,13 @@ export function AddCard({ next }: { next: string | undefined }) {
                 for (let i = 0; i < CHECKS; i++) {
                   const { data } = await methods.refetch();
                   if (data?.some((m) => !before.has(m.id))) {
+                    // The new card is the default now: remove the ones it replaces. One a
+                    // payment is still held on is refused (409) and stays for now.
+                    const old = replacedCards(data);
+                    if (old.length > 0) {
+                      await Promise.allSettled(old.map((m) => removeCard(m.id)));
+                      await methods.refetch();
+                    }
                     setAdding(false);
                     setPhase({ name: "saved" });
                     return;
@@ -109,7 +147,20 @@ export function AddCard({ next }: { next: string | undefined }) {
   );
 }
 
-function SavedCard({ card, next, onChange }: { card: PaymentMethod; next: string | undefined; onChange: () => void }) {
+function SavedCard({
+  card,
+  next,
+  onChange,
+  onRemoved,
+}: {
+  card: PaymentMethod;
+  next: string | undefined;
+  onChange: () => void;
+  onRemoved: () => void;
+}) {
+  const remove = useRemoveCard();
+  const [confirming, setConfirming] = useState(false);
+  const error = remove.error ? removeCardError(remove.error.code) : undefined;
   return (
     <div className="mt-8 space-y-4">
       <Card className="flex items-center gap-4 p-5">
@@ -133,6 +184,48 @@ function SavedCard({ card, next, onChange }: { card: PaymentMethod; next: string
       <Button variant="secondary" fullWidth size="md" onClick={onChange}>
         Use a different card
       </Button>
+      {confirming ? (
+        <div role="group" aria-label="Remove this card?" className="space-y-3 rounded-lg border-2 border-line p-4">
+          <p className="font-semibold">Remove this card? You&apos;ll need to add one before asking for a seat.</p>
+          <div className="grid grid-cols-2 gap-3">
+            <Button variant="secondary" size="md" disabled={remove.isPending} onClick={() => setConfirming(false)}>
+              Keep card
+            </Button>
+            <Button
+              variant="dark"
+              size="md"
+              loading={remove.isPending}
+              onClick={() => {
+                // mutateAsync, not mutate's callbacks: once the card is gone this panel
+                // unmounts (the list is read again first), and those callbacks wouldn't run.
+                remove
+                  .mutateAsync(card.id)
+                  .then(onRemoved, () => undefined)
+                  .finally(() => setConfirming(false));
+              }}
+            >
+              Remove
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={() => {
+            remove.reset();
+            setConfirming(true);
+          }}
+          className="block w-full py-2 text-center font-bold underline underline-offset-4"
+        >
+          Remove card
+        </button>
+      )}
+      {error && (
+        <p role="alert" className="flex items-start gap-2 rounded-md bg-danger-tint px-4 py-3 font-semibold text-danger">
+          <AlertCircle aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
+          {error}
+        </p>
+      )}
     </div>
   );
 }

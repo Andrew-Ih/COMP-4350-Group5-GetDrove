@@ -34,6 +34,29 @@ export function defaultCard(cards: PaymentMethod[]): PaymentMethod | undefined {
   return cards.find((c) => c.isDefault) ?? cards[0];
 }
 
+/** The cards a newly added one replaces: every card but the default (the newest). */
+export function replacedCards(cards: PaymentMethod[]): PaymentMethod[] {
+  const current = defaultCard(cards);
+  return cards.filter((c) => c.id !== current?.id);
+}
+
+/**
+ * What the student is told when removing a card fails (#501). Undefined for a card that
+ * was already removed (in another tab, say): the list is read again and that's that.
+ */
+export function removeCardError(code: string): string | undefined {
+  switch (code) {
+    case "card_not_found":
+      return undefined;
+    case "card_in_use":
+      return "You have an upcoming ride, so this card can't be removed. Add a new card to replace it.";
+    case "payments_unavailable":
+      return "We couldn't reach our payment provider. Try again.";
+    default:
+      return "We couldn't remove your card. Try again.";
+  }
+}
+
 /** What the student is told when Stripe refuses the card. */
 export function cardErrorMessage(error: CardError): string {
   switch (error.code) {
