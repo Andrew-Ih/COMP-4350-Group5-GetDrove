@@ -9,6 +9,7 @@ from events.catalog import (
     RequestAccepted,
     RequestCancelled,
     RequestDeclined,
+    RequestExpired,
     RiderNoShow,
     RiderPickedUp,
     SeatRequested,
@@ -63,6 +64,20 @@ class OutboxTripEvents:
                     marked_at=passenger.marked_at,
                 )
             )
+
+    async def request_expired(
+        self, trip: Trip, request_id: UUID, rider_id: UUID, now: datetime
+    ) -> None:
+        await self.publisher.publish(
+            RequestExpired(
+                request_id=request_id,
+                trip_id=trip.id,
+                rider_id=rider_id,
+                driver_id=trip.driver_id,
+                reason="trip_started",
+                expired_at=now,
+            )
+        )
 
     async def trip_completed(self, trip: Trip, passengers: list[TripPassenger]) -> None:
         if trip.completed_at is None:

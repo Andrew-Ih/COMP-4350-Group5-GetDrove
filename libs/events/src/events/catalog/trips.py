@@ -101,6 +101,28 @@ class RequestCancelled(EventPayload):
     was_accepted: bool = Field(description="True if the rider had a seat (and maybe a hold).")
 
 
+class RequestExpired(EventPayload):
+    """A rider's pending request expired without an answer: the driver started the trip
+    first (#156). Only pending requests expire; accepted ones are on the trip.
+
+    Consumers: Notifications (tells the rider, #158). No hold to release: holds are only
+    placed after a request is accepted.
+    """
+
+    event_type: ClassVar[str] = "RequestExpired"
+    event_version: ClassVar[int] = 1
+
+    request_id: UUID
+    trip_id: UUID
+    rider_id: UUID
+    driver_id: UUID
+    reason: Literal["trip_started"] = Field(
+        description="Why it expired. Only `trip_started` for now; a new reason keeps the "
+        "version, so consumers should treat an unknown one like `trip_started`."
+    )
+    expired_at: datetime
+
+
 class TripCancelled(EventPayload):
     """The driver cancelled a trip before it started (#132, #18).
 

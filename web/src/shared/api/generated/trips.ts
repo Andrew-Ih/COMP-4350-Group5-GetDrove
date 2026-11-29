@@ -353,7 +353,7 @@ export interface paths {
         put?: never;
         /**
          * Start a trip
-         * @description The driver starts the trip: scheduled → in_progress. Allowed from 30 minutes before departure (`canStartFrom`). Publishes `TripStarted`; the pickup plan is fixed from then on. Returns the updated trip day.
+         * @description The driver starts the trip: scheduled → in_progress. Allowed from 30 minutes before departure (`canStartFrom`). Publishes `TripStarted`; the pickup plan is fixed from then on. Requests still pending expire, each with `RequestExpired`. Returns the updated trip day.
          */
         post: operations["start_trip__trip_id__start_post"];
         delete?: never;

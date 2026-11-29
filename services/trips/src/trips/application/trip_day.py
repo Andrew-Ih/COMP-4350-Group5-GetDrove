@@ -100,8 +100,10 @@ class TripDay:
         if action == "start":
             trip.start(driver_id, now)
             await self.repository.add_passengers(passengers)
-            await self.repository.expire_pending(trip.id, now)
+            expired = await self.repository.expire_pending(trip.id, now)
             await self.events.trip_started(trip, passengers)
+            for expired_request_id, rider_id in expired:
+                await self.events.request_expired(trip, expired_request_id, rider_id, now)
         elif action == "complete":
             trip.complete(driver_id, passengers, now)
             await self.events.trip_completed(trip, passengers)

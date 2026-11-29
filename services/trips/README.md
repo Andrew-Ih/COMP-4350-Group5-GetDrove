@@ -179,8 +179,9 @@ Private home locations, walking time, contact details and fares are not returned
 Only the trip's driver can `POST /{tripId}/start`,
 `POST /{tripId}/passengers/{requestId}/picked-up` or `/no-show`, and
 `POST /{tripId}/complete`. Starting is allowed from 30 minutes before departure:
-accepted requests become waiting passengers and pending requests expire. Passenger
-outcomes are separate from booking status and cannot be reversed. All passengers
+accepted requests become waiting passengers and pending requests expire.
+Each expired pending request publishes `RequestExpired` alongside `TripStarted`.
+Passenger outcomes are separate from booking status and cannot be reversed. All passengers
 must be marked before completion; an empty roster is allowed. Invalid or repeated
 actions return 409. Each action affects one occurrence.
 

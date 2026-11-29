@@ -90,8 +90,8 @@ class SQLAlchemyTripExecutionRepository:
             .values(status=passenger.status.value, marked_at=passenger.marked_at)
         )
 
-    async def expire_pending(self, trip_id: UUID, now: datetime) -> None:
-        await self.session.execute(
+    async def expire_pending(self, trip_id: UUID, now: datetime) -> list[tuple[UUID, UUID]]:
+        result = await self.session.execute(
             update(seat_requests)
             .where(
                 seat_requests.c.trip_id == trip_id,
@@ -102,4 +102,6 @@ class SQLAlchemyTripExecutionRepository:
                 pickup_order=None,
                 decided_at=now,
             )
+            .returning(seat_requests.c.id, seat_requests.c.rider_id)
         )
+        return [(row.id, row.rider_id) for row in result]
