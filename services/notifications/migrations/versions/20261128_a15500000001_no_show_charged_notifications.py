@@ -1,4 +1,4 @@
-"""Allow payment capture notifications for no-show charges."""
+"""Allow no_show_charged notifications for actual no-show charges."""
 from alembic import op
 
 revision = "a15500000001"
@@ -12,11 +12,11 @@ OLD = "'seat_requested', 'request_accepted', 'request_declined', 'request_cancel
 def upgrade() -> None:
     op.drop_constraint(op.f('ck_notifications_valid_type'), 'notifications', type_='check', schema='notifications')
     op.create_check_constraint(op.f('ck_notifications_valid_type'), 'notifications',
-                               f"type IN ({OLD}, 'payment_captured')", schema='notifications')
+                               f"type IN ({OLD}, 'no_show_charged')", schema='notifications')
 
 
 def downgrade() -> None:
-    op.execute("DELETE FROM notifications.notifications WHERE type = 'payment_captured'")
+    op.execute("DELETE FROM notifications.notifications WHERE type = 'no_show_charged'")
     op.drop_constraint(op.f('ck_notifications_valid_type'), 'notifications', type_='check', schema='notifications')
     op.create_check_constraint(op.f('ck_notifications_valid_type'), 'notifications',
                                f"type IN ({OLD})", schema='notifications')

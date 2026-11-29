@@ -21,7 +21,7 @@ class NotificationType(StrEnum):
     TRIP_CANCELLED = "trip_cancelled"
     DRIVER_APPROVED = "driver_approved"
     DRIVER_REJECTED = "driver_rejected"
-    PAYMENT_CAPTURED = "payment_captured"
+    NO_SHOW_CHARGED = "no_show_charged"
     PAYMENT_FAILED = "payment_failed"
     TRIP_REMINDER = "trip_reminder"
     # The trip day (#158): the driver started it (to its riders), a rider was picked up or

@@ -53,7 +53,8 @@ class TripEventNotifications:
                     request_id=request_id,
                     departure_at=departure_at,
                 )
-            ]
+            ],
+            email=False,
         )
 
     async def trip_completed(
@@ -218,10 +219,10 @@ class TripEventNotifications:
             [
                 messages.Message(
                     user_id=rider_id,
-                    type=NotificationType.PAYMENT_CAPTURED,
+                    type=NotificationType.NO_SHOW_CHARGED,
                     title="No-show charge",
                     body=(
-                        f"You were charged CAD {amount_cents // 100}.{amount_cents % 100:02d} "
+                        f"You were charged ${amount_cents // 100}.{amount_cents % 100:02d} "
                         "because the driver marked you as a no-show, under the cancellation policy."
                     ),
                     link_path=messages.MY_TRIPS,

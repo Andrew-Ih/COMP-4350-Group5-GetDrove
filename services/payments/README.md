@@ -187,22 +187,7 @@ A zero policy also recovers an already-canceled authorization without canceling 
 Missing or not-yet-authorized holds raise for consumer retry rather than silently
 acknowledging an unpaid no-show. Exhausted retries require the normal DLQ replay.
 
-No-show verification on 2026-11-29 passed against the real Stripe test API. Both
-cases forced a database rollback after capture, replayed the event, and verified
-one capture event with the original Stripe amount and transaction time:
-
-| Policy | Captured | Stripe test dashboard |
-| --- | --- | --- |
-| 100% | CAD 6.25 | [PaymentIntent pi_3UhEf5IQXqskkTT223Wb3Ni3](https://dashboard.stripe.com/test/payments/pi_3UhEf5IQXqskkTT223Wb3Ni3) |
-| 50% | CAD 3.13 | [PaymentIntent pi_3UhEfDIQXqskkTT20Tn3MCNN](https://dashboard.stripe.com/test/payments/pi_3UhEfDIQXqskkTT20Tn3MCNN) |
-
-These records were verified through Stripe's API; visual dashboard inspection
-requires a signed-in browser. Run the two cases with:
-
-```powershell
-$env:RUN_STRIPE_SANDBOX_HOLD='1'
-uv run pytest services/payments/tests/test_stripe_sandbox_hold.py -k no_show -q -s
-```
+Run the real no-show sandbox checks with `RUN_STRIPE_SANDBOX_HOLD=1 uv run pytest services/payments/tests/test_stripe_sandbox_hold.py -k no_show`.
 
 ### Capture after trip completion (#71)
 
