@@ -57,6 +57,22 @@ export function removeCardError(code: string): string | undefined {
   }
 }
 
+/**
+ * Whether a failed removal of a replaced card is expected, so nothing is said: the card
+ * still has a payment held on it (it's removed once that ride is charged or released, the
+ * next time the card page is opened), or it's already gone.
+ */
+export function quietRemoveFailure(code: string): boolean {
+  return code === "card_in_use" || code === "card_not_found";
+}
+
+/** "We couldn't remove your old card, Visa ending in 4242. …" for cards left after a replacement. */
+export function notRemovedNote(cards: PaymentMethod[]): string {
+  const labels = cards.map(cardLabel).join(", ");
+  const which = cards.length === 1 ? "your old card" : "your old cards";
+  return `We couldn't remove ${which}, ${labels}. We'll try again the next time you open this page.`;
+}
+
 /** What the student is told when Stripe refuses the card. */
 export function cardErrorMessage(error: CardError): string {
   switch (error.code) {

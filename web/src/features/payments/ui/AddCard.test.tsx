@@ -269,5 +269,57 @@ describe("AddCard", () => {
       expect(screen.queryByRole("alert")).not.toBeInTheDocument();
       expect(removalsMade(fetchSpy)).toEqual(["pm_1"]);
     });
+
+    it("says the old card couldn't be removed when that fails for another reason", async () => {
+      const user = userEvent.setup();
+      api(
+        [{ status: 200, body: [visa] }, { status: 200, body: [mastercard, oldVisa] }],
+        undefined,
+        { pm_1: { status: 503, body: problem(503, "payments_unavailable", "Stripe can't be reached right now") } },
+      );
+      renderWithProviders(<AddCard next={undefined} />);
+
+      await user.click(await screen.findByRole("button", { name: "Use a different card" }));
+      await user.click(screen.getByRole("button", { name: "fill in the card" }));
+      await user.click(screen.getByRole("button", { name: "Save card" }));
+
+      expect(await screen.findByText("Card saved")).toBeInTheDocument();
+      expect(screen.getByText("Mastercard ending in 4444")).toBeInTheDocument();
+      expect(
+        screen.getByText("We couldn't remove your old card, Visa ending in 4242. We'll try again the next time you open this page."),
+      ).toBeInTheDocument();
+    });
+
+    it("removes a card replaced earlier when the page is opened again", async () => {
+      const fetchSpy = api([{ status: 200, body: [mastercard, oldVisa] }, { status: 200, body: [mastercard] }], undefined, {
+        pm_1: { status: 204 },
+      });
+      renderWithProviders(<AddCard next={undefined} />);
+
+      expect(await screen.findByText("Mastercard ending in 4444")).toBeInTheDocument();
+      await waitFor(() => expect(removalsMade(fetchSpy)).toEqual(["pm_1"]));
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+
+    it("doesn't offer a different card while one is being removed", async () => {
+      const user = userEvent.setup();
+      const fetchSpy = api([{ status: 200, body: [visa] }], undefined, { pm_1: { status: 204 } });
+      // Hold the DELETE until the test lets it through.
+      const respond = fetchSpy.getMockImplementation()!;
+      let release = () => {};
+      const held = new Promise<void>((resolve) => (release = resolve));
+      fetchSpy.mockImplementation(async (input, init) => {
+        if (input instanceof Request && input.method === "DELETE") await held;
+        return respond(input, init);
+      });
+      renderWithProviders(<AddCard next={undefined} />);
+
+      await user.click(await screen.findByRole("button", { name: "Remove card" }));
+      await user.click(screen.getByRole("button", { name: "Remove" }));
+      expect(screen.getByRole("button", { name: "Use a different card" })).toBeDisabled();
+
+      release();
+      await waitFor(() => expect(screen.getByRole("button", { name: "Use a different card" })).toBeEnabled());
+    });
   });
 });

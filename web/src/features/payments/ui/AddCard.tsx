@@ -3,7 +3,7 @@
 import { AlertCircle, CheckCircle2, CreditCard } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { type ComponentType, type ReactNode, useRef, useState } from "react";
+import { type ComponentType, type ReactNode, useEffect, useRef, useState } from "react";
 
 import { useCurrentUser } from "@/features/auth";
 import type { ApiError } from "@/shared/api";
@@ -17,7 +17,9 @@ import {
   cardExpiry,
   cardLabel,
   defaultCard,
+  notRemovedNote,
   type PaymentMethod,
+  quietRemoveFailure,
   removeCardError,
   replacedCards,
 } from "../model/card";
@@ -35,11 +37,24 @@ const CHECK_EVERY_MS = 1000;
 const CHECKS = 5;
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+/**
+ * Removes the cards a new one replaced, all at once. Returns the ones that failed for an
+ * unexpected reason (Stripe unreachable, say); a card still held for a ride, or already
+ * gone, isn't one of them.
+ */
+async function removeReplaced(cards: PaymentMethod[]): Promise<PaymentMethod[]> {
+  const results = await Promise.allSettled(cards.map((c) => removeCard(c.id)));
+  return cards.filter((_, i) => {
+    const result = results[i]!;
+    return result.status === "rejected" && !quietRemoveFailure((result.reason as ApiError).code);
+  });
+}
+
 type Phase =
   | { name: "idle" }
   | { name: "sending" }
   | { name: "saving" }
-  | { name: "saved" }
+  | { name: "saved"; notRemoved: PaymentMethod[] }
   | { name: "removed" }
   | { name: "slow" }
   | { name: "failed"; message: string };
@@ -53,7 +68,9 @@ type Phase =
  * Removing and replacing (#501): the saved card can be removed (DELETE /methods/{id}),
  * which Payments refuses while a ride still needs it. Adding a different card removes the
  * older ones, so a student keeps one card. One still holding a payment is refused (409) and
- * stays until that ride is charged or released; that's expected, so nothing is shown.
+ * stays until that ride is charged or released; that's expected, so nothing is shown. The
+ * page removes any such leftovers each time it's opened. Any other failure is mentioned
+ * under "Card saved".
  */
 export function AddCard({ next }: { next: string | undefined }) {
   const me = useCurrentUser();
@@ -62,6 +79,17 @@ export function AddCard({ next }: { next: string | undefined }) {
   const [phase, setPhase] = useState<Phase>({ name: "idle" });
   const card = defaultCard(methods.data ?? []);
   const showForm = methods.status === "success" && (!card || adding) && phase.name !== "saved";
+
+  // Cards replaced earlier but kept then (a payment was still held on one, or Stripe was
+  // unreachable): try removing them again, quietly, once each time the page is opened.
+  const { refetch } = methods;
+  const tidied = useRef(false);
+  useEffect(() => {
+    if (tidied.current || methods.status !== "success") return;
+    tidied.current = true;
+    const old = replacedCards(methods.data);
+    if (old.length > 0) void removeReplaced(old).then(() => refetch());
+  }, [methods.status, methods.data, refetch]);
 
   return (
     <>
@@ -85,6 +113,7 @@ export function AddCard({ next }: { next: string | undefined }) {
             <div>
               <p className="text-lg font-bold text-brand">Card saved</p>
               <p className="text-ink-soft">You can ask for seats on trips now.</p>
+              {phase.notRemoved.length > 0 && <p className="mt-2 text-ink-soft">{notRemovedNote(phase.notRemoved)}</p>}
             </div>
           </div>
         )}
@@ -122,12 +151,13 @@ export function AddCard({ next }: { next: string | undefined }) {
                     // The new card is the default now: remove the ones it replaces. One a
                     // payment is still held on is refused (409) and stays for now.
                     const old = replacedCards(data);
+                    let notRemoved: PaymentMethod[] = [];
                     if (old.length > 0) {
-                      await Promise.allSettled(old.map((m) => removeCard(m.id)));
+                      notRemoved = await removeReplaced(old);
                       await methods.refetch();
                     }
                     setAdding(false);
-                    setPhase({ name: "saved" });
+                    setPhase({ name: "saved", notRemoved });
                     return;
                   }
                   await wait(CHECK_EVERY_MS);
@@ -181,7 +211,7 @@ function SavedCard({
           Find a ride
         </Link>
       )}
-      <Button variant="secondary" fullWidth size="md" onClick={onChange}>
+      <Button variant="secondary" fullWidth size="md" disabled={remove.isPending} onClick={onChange}>
         Use a different card
       </Button>
       {confirming ? (
