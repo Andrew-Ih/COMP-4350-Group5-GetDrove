@@ -448,6 +448,35 @@ describe("TripDetail", () => {
     expect(screen.getByRole("button", { name: /Request seat/ })).toBeInTheDocument();
   });
 
+  it("links an accepted rider to the trip day from 12 hours before departure (#162)", async () => {
+    const soon = new Date(Date.now() + 30 * 60_000).toISOString();
+    api({ status: 200, body: detail({ myRequest: seatRequest("accepted") }, { departureAt: soon }) });
+    renderWithProviders(<TripDetail tripId={TRIP_ID} search={search} />);
+
+    expect(await screen.findByRole("link", { name: "Your trip today" })).toHaveAttribute("href", `/ride/trip/${TRIP_ID}/day`);
+  });
+
+  it("sends a rider on a trip that's under way to the trip day, not to other trips", async () => {
+    const started = new Date(Date.now() - 5 * 60_000).toISOString();
+    api({ status: 200, body: detail({ myRequest: seatRequest("accepted") }, { departureAt: started, status: "in_progress" }) });
+    renderWithProviders(<TripDetail tripId={TRIP_ID} search={search} />);
+
+    expect(await screen.findByRole("heading", { name: "Your trip is under way" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Follow your trip" })).toHaveAttribute("href", `/ride/trip/${TRIP_ID}/day`);
+    expect(screen.queryByText(/Look for another trip/)).not.toBeInTheDocument();
+  });
+
+  it("doesn't offer the trip day to a rider who's only asked", async () => {
+    const soon = new Date(Date.now() + 30 * 60_000).toISOString();
+    api({ status: 200, body: detail({ myRequest: seatRequest("pending") }, { departureAt: soon }) }, undefined, {
+      "/requests/r1": { status: 200, body: seatRequest("pending") },
+    });
+    renderWithProviders(<TripDetail tripId={TRIP_ID} search={search} />);
+
+    expect(await screen.findByText("Request sent")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Your trip today" })).not.toBeInTheDocument();
+  });
+
   it("asks before cancelling an accepted seat", async () => {
     api({ status: 200, body: detail({ myRequest: seatRequest("accepted") }) }, undefined, {
       "/requests/r1/cancel": { status: 200, body: seatRequest("cancelled") },

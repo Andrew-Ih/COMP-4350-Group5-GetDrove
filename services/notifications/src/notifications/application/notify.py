@@ -1,11 +1,11 @@
 """Use case: tell people something (#146). Each message becomes an in-app notification in
-the bell and an email.
+the bell and, unless disabled, an email.
 
 Event handlers call this inside the transaction that records the event in
 ``processed_events``, so a repeated event notifies nobody twice. If Accounts can't give the
 email addresses, or an email can't be handed to the mail server, it raises: the in-app
 notifications roll back too, and the whole event is retried. A retry after some emails of
-a multi-person event went out sends those again; only ``TripCancelled`` has more than one.
+a multi-person event went out can send those emails again.
 """
 
 import logging
@@ -36,10 +36,14 @@ class Notify:
         self._web_base_url = web_base_url
         self._clock = clock
 
-    async def __call__(self, messages: Sequence[Message]) -> None:
+    async def __call__(self, messages: Sequence[Message], *, email: bool = True) -> None:
         if not messages:
             return
-        found = await self._contacts.contacts(list(dict.fromkeys(m.user_id for m in messages)))
+        found = (
+            await self._contacts.contacts(list(dict.fromkeys(m.user_id for m in messages)))
+            if email
+            else {}
+        )
 
         now = self._clock()
         for message in messages:
@@ -55,6 +59,8 @@ class Notify:
                 )
             )
 
+        if not email:
+            return
         for message in messages:
             contact = found.get(message.user_id)
             if contact is None:
