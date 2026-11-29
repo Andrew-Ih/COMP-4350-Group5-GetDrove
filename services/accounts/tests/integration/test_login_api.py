@@ -171,7 +171,7 @@ async def test_sign_up_verify_log_in_and_see_yourself(
     # "Click" the link from the verification email.
     [envelope] = (await session.execute(select(outbox.c.envelope))).scalars()
     token = envelope["payload"]["verificationToken"]
-    assert (await api.post("/auth/verify", json={"token": token})).status_code == 204
+    assert (await api.post("/auth/verify", json={"token": token})).status_code == 200
 
     login = await api.post("/auth/login", json=LOGIN)
     assert login.status_code == 200
