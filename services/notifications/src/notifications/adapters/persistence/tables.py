@@ -5,10 +5,13 @@ Alembic autogenerates migrations from ``metadata``.
 """
 
 from sqlalchemy import (
+    BigInteger,
     Boolean,
     CheckConstraint,
     Column,
     DateTime,
+    ForeignKey,
+    Identity,
     Index,
     MetaData,
     String,
@@ -21,6 +24,7 @@ from sqlalchemy import (
 )
 
 from events.consumer import consumer_tables
+from notifications.domain.chat import MAX_MESSAGE_LENGTH, ChatEvent, ChatMessageKind
 from notifications.domain.directions import TripDirection
 from notifications.domain.notifications import NotificationType
 from notifications.domain.reminders import ReminderStatus, ScheduledNotificationType
@@ -120,4 +124,47 @@ trip_members = Table(
     Column("active", Boolean, nullable=False),
     Column("updated_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
     CheckConstraint(f"role IN ({_ROLES})", name="valid_role"),
+)
+
+# One row per trip chat (#61): created when the first rider is accepted, read-only once the
+# trip is completed or cancelled. Saving a message locks its trip's row first, so messages in
+# one trip are committed one after another and their IDs only ever appear in order.
+trip_chat_state = Table(
+    "trip_chat_state",
+    metadata,
+    Column("trip_id", Uuid, primary_key=True),
+    Column("started_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
+    Column("read_only_since", DateTime(timezone=True), nullable=True),
+)
+
+_KINDS = ", ".join(f"'{kind}'" for kind in ChatMessageKind)
+_EVENTS = ", ".join(f"'{event}'" for event in ChatEvent)
+
+# Every message in every trip chat (#61): what people wrote, and system messages about what
+# happened on the trip (the event and who it's about, turned into a sentence when read).
+chat_messages = Table(
+    "chat_messages",
+    metadata,
+    Column("id", BigInteger, Identity(always=True), primary_key=True),
+    Column("trip_id", Uuid, ForeignKey(trip_chat_state.c.trip_id), nullable=False),
+    Column("kind", String(10), nullable=False),
+    Column("sender_id", Uuid, nullable=True),
+    Column("body", Text, nullable=True),
+    Column("event", String(20), nullable=True),
+    Column("subject_id", Uuid, nullable=True),
+    Column("sent_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
+    CheckConstraint(f"kind IN ({_KINDS})", name="valid_kind"),
+    CheckConstraint(f"event IS NULL OR event IN ({_EVENTS})", name="valid_event"),
+    # A person's message has a sender and text; a system message has an event instead.
+    CheckConstraint(
+        "(kind = 'message' AND sender_id IS NOT NULL AND body IS NOT NULL AND event IS NULL)"
+        " OR (kind = 'system' AND sender_id IS NULL AND body IS NULL AND event IS NOT NULL)",
+        name="message_or_system",
+    ),
+    CheckConstraint(
+        f"body IS NULL OR char_length(body) BETWEEN 1 AND {MAX_MESSAGE_LENGTH}",
+        name="body_length",
+    ),
+    # Polling asks for a trip's messages after an ID.
+    Index("ix_chat_messages_trip_id_id", "trip_id", "id"),
 )

@@ -43,13 +43,6 @@ class SQLAlchemyTripMembers:
             .values(active=False, updated_at=func.now())
         )
 
-    async def end_trip(self, trip_id: UUID) -> None:
-        await self.session.execute(
-            update(trip_members)
-            .where(trip_members.c.trip_id == trip_id, trip_members.c.active.is_(True))
-            .values(active=False, updated_at=func.now())
-        )
-
     async def active(self, trip_id: UUID) -> list[TripMember]:
         driver_first = case((trip_members.c.role == TripRole.DRIVER.value, 0), else_=1)
         rows = await self.session.execute(

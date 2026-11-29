@@ -18,7 +18,7 @@ const note = (changes: Partial<Notification> = {}): Notification => ({
 
 describe("notificationHref", () => {
   it("takes a rider to the trip", () => {
-    for (const type of ["request_accepted", "request_declined", "trip_cancelled", "trip_reminder", "payment_failed"] as const) {
+    for (const type of ["request_accepted", "request_declined", "request_expired", "trip_cancelled", "trip_reminder", "payment_failed", "trip_started", "rider_picked_up", "rider_no_show"] as const) {
       expect(notificationHref(note({ type }))).toBe("/ride/trip/t1");
     }
   });
@@ -31,6 +31,10 @@ describe("notificationHref", () => {
   it("takes driver approval news to the approval page", () => {
     expect(notificationHref(note({ type: "driver_approved", tripId: null }))).toBe("/account/driver");
     expect(notificationHref(note({ type: "driver_rejected", tripId: null }))).toBe("/account/driver");
+  });
+
+  it("takes the rating prompt to My trips, for the driver and the riders (#158)", () => {
+    expect(notificationHref(note({ type: "trip_completed" }))).toBe("/trips");
   });
 
   it("goes nowhere without a trip", () => {

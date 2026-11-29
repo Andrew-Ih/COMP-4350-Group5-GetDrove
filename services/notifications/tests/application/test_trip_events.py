@@ -125,7 +125,7 @@ async def test_a_cancellation_tells_the_driver_and_takes_the_rider_off(world: Wo
     assert await world.active() == [(DRIVER, TripRole.DRIVER)]
 
 
-async def test_a_cancelled_trip_tells_every_rider_including_ones_still_waiting(
+async def test_a_cancelled_trip_tells_every_rider_and_keeps_its_members_for_the_chat(
     world: World,
 ) -> None:
     waiting = uuid4()  # requested but not accepted yet, so not a trip member
@@ -139,7 +139,8 @@ async def test_a_cancelled_trip_tells_every_rider_including_ones_still_waiting(
         (RIDER, NotificationType.TRIP_CANCELLED),
         (waiting, NotificationType.TRIP_CANCELLED),
     ]
-    assert await world.active() == []
+    # They can still read the read-only chat (#61).
+    assert await world.active() == [(DRIVER, TripRole.DRIVER), (RIDER, TripRole.RIDER)]
 
 
 async def test_drivers_hear_about_approval(world: World) -> None:

@@ -1,5 +1,6 @@
 """Domain entities for the Trips service."""
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from typing import Self
@@ -7,6 +8,14 @@ from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
 
 from trips.domain.errors import NotTripDriverError, TripNotCancellableError
+from trips.domain.trip_execution import (
+    PassengersNotMarkedError,
+    PassengerStatus,
+    TooEarlyToStartError,
+    TripNotInProgressError,
+    TripNotStartableError,
+    TripPassenger,
+)
 from trips.domain.values import Direction, Location, TripStatus, trip_ends
 
 
@@ -25,6 +34,33 @@ class Trip:
     seats_available: int
     status: TripStatus
     series_id: UUID | None = None
+    started_at: datetime | None = None
+    completed_at: datetime | None = None
+
+    def require_driver(self, driver_id: UUID) -> None:
+        if self.driver_id != driver_id:
+            raise NotTripDriverError("Only the trip's driver can perform this action")
+
+    def start(self, driver_id: UUID, now: datetime) -> None:
+        self.require_driver(driver_id)
+        if self.status is not TripStatus.SCHEDULED:
+            raise TripNotStartableError()
+        if now < self.departure_at - timedelta(minutes=30):
+            raise TooEarlyToStartError()
+        self.status = TripStatus.IN_PROGRESS
+        self.started_at = now
+
+    def require_in_progress(self) -> None:
+        if self.status is not TripStatus.IN_PROGRESS:
+            raise TripNotInProgressError()
+
+    def complete(self, driver_id: UUID, passengers: Sequence[TripPassenger], now: datetime) -> None:
+        self.require_driver(driver_id)
+        self.require_in_progress()
+        if any(p.status is PassengerStatus.WAITING for p in passengers):
+            raise PassengersNotMarkedError()
+        self.status = TripStatus.COMPLETED
+        self.completed_at = now
 
     def __post_init__(self) -> None:
         """Validate the trip's business rules."""
