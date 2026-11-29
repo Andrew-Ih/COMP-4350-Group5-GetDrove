@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     hold_processing_enabled: bool = False
     rate_cents_per_km: int = Field(default=45, ge=0)
     minimum_fare_cents: int = Field(default=200, ge=0)
+    no_show_percentage: int = Field(default=100, ge=0, le=100)
     # The current term, for drivers' earnings with period=term (#164). Inclusive dates.
     term_label: str = "Fall term 2026"
     term_starts_on: date = date(2026, 9, 2)

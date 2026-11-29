@@ -1,6 +1,6 @@
 """The Sprint 3 Payments contract: earnings (#164) and removing a card (#464). The endpoints
-exist, need a login and validate their input; removing a card returns 501 until #464.
-The earnings endpoints are built: see test_earnings_api.py."""
+exist, need a login and validate their input. Both are built: see test_earnings_api.py and
+test_cards.py."""
 
 import pytest
 from httpx import ASGITransport, AsyncClient
@@ -41,16 +41,6 @@ def test_spec_documents_earnings_and_removing_a_card() -> None:
 @pytest.mark.parametrize(("method", "path"), ENDPOINTS)
 async def test_a_login_is_needed(client: AsyncClient, method: str, path: str) -> None:
     assert (await client.request(method, path)).status_code == 401
-
-
-@pytest.mark.parametrize(("method", "path"), [e for e in ENDPOINTS if e[0] == "DELETE"])
-async def test_not_implemented_yet(
-    client: AsyncClient, auth: TestAuth, method: str, path: str
-) -> None:
-    response = await client.request(method, path, headers=auth.headers())
-
-    assert response.status_code == 501
-    assert response.json()["code"] == "not_implemented"
 
 
 @pytest.mark.parametrize("query", ["?period=week", "/trips?limit=0", "/trips?limit=51"])

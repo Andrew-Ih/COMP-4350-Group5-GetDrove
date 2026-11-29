@@ -6,7 +6,7 @@ from enum import StrEnum
 from typing import Protocol
 from uuid import UUID
 
-from payments.domain.cards import Customer, SavedCard
+from payments.domain.cards import Customer, HoldsNeedingCards, SavedCard
 from payments.domain.earnings import EarnedCharge, EarningsEntry
 from payments.domain.holds import FailureReason, PaymentHold, SavedPaymentCard
 
@@ -47,6 +47,9 @@ class SetupIntentResult:
 class PaymentIntentResult:
     id: str
     status: PaymentIntentStatus
+    amount_received: int | None = None
+    currency: str | None = None
+    captured_at: datetime | None = None
 
 
 class PaymentGatewayPort(Protocol):
@@ -67,13 +70,17 @@ class PaymentGatewayPort(Protocol):
         idempotency_key: str,
     ) -> PaymentIntentResult: ...
     async def capture(
-        self, *, payment_intent_id: str, idempotency_key: str
+        self, *, payment_intent_id: str, idempotency_key: str, amount_cents: int | None = None
     ) -> PaymentIntentResult: ...
     async def retrieve_payment_intent(self, *, payment_intent_id: str) -> PaymentIntentResult: ...
 
     async def cancel(
         self, *, payment_intent_id: str, idempotency_key: str
     ) -> PaymentIntentResult: ...
+
+    async def detach_card(self, *, payment_method_id: str, idempotency_key: str) -> None:
+        """Remove the card from its customer in the provider, not just hide it (#464)."""
+        ...
 
 
 class CustomerRepository(Protocol):
@@ -94,6 +101,17 @@ class SavedCardLookup(Protocol):
 
         Database/provider failures must propagate, never be reported as no_card.
         """
+        ...
+
+
+class CardUsage(Protocol):
+    """Which cards active holds need (#464). Active: scheduled or authorized, not being
+    released."""
+
+    async def needs(self, rider_id: UUID, customer_id: str, now: datetime) -> HoldsNeedingCards:
+        """The customer's cards an active hold is placed (or being placed) on; whether the
+        rider has an active hold that hasn't taken a card yet; and whether one of those is
+        due to be placed by ``now + PLACING_SOON``."""
         ...
 
 

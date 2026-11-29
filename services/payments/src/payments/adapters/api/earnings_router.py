@@ -1,11 +1,11 @@
-"""Payments API, Sprint 3 contract: driver earnings (#164) and removing a card (#464).
-Removing a card returns 501 until #464 implements it."""
+"""Payments API, Sprint 3: driver earnings (#164) and removing a card (#464)."""
 
-from typing import Annotated, Any, Literal, NoReturn
+from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, HTTPException, Path, Query
+from fastapi import APIRouter, Path, Query
 
 from common_security.dependencies import AuthenticatedUser
+from payments.adapters.api.cards import CardService
 from payments.adapters.api.earnings import EarningsService
 from payments.adapters.api.schemas import (
     Earnings,
@@ -22,12 +22,6 @@ cards_contract_router = APIRouter(tags=["cards"])
 
 def _problem(description: str, code: str) -> dict[str, Any]:
     return {"model": Problem, "description": f"{description} (code `{code}`)"}
-
-
-def _not_implemented(issue: str) -> NoReturn:
-    raise HTTPException(
-        status_code=501, detail=f"Not implemented yet: this is a contract ({issue})."
-    )
 
 
 Responses = dict[int | str, dict[str, Any]]
@@ -121,6 +115,7 @@ async def my_earnings_trips(
 )
 async def remove_card(
     user: AuthenticatedUser,
+    service: CardService,
     payment_method_id: Annotated[str, Path(min_length=1, max_length=100)],
 ) -> None:
-    _not_implemented("#464")
+    await service.remove(user.id, payment_method_id)

@@ -24,7 +24,7 @@ from payments.adapters.api import earnings_router, health, payments_router
 from payments.adapters.api.payments_router import PricingConfig, get_pricing_config
 from payments.adapters.completion_events import register_completion_handler
 from payments.adapters.earnings_events import register_earnings_handlers
-from payments.adapters.hold_events import register_hold_handlers
+from payments.adapters.hold_events import register_hold_handlers, register_no_show_handler
 from payments.adapters.persistence.tables import consumer as consumer_tables
 from payments.adapters.persistence.tables import outbox
 from payments.adapters.saved_cards import CustomerSavedCardLookup
@@ -66,6 +66,7 @@ def create_app(saved_cards: SavedCardLookup | None = None) -> FastAPI:
                     tables=consumer_tables,
                 )
                 register_hold_handlers(consumer)
+                register_no_show_handler(consumer, gateway, settings.no_show_percentage)
                 register_earnings_handlers(consumer)
                 register_completion_handler(consumer, gateway, sessions)
                 relay = OutboxRelay(

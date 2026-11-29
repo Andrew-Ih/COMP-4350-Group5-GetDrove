@@ -183,6 +183,19 @@ async def test_leaving_campus_the_rider_hears_where_they_are_dropped_off(world: 
     assert "Pickup" not in note.body
 
 
+async def test_no_show_charge_explains_amount_and_policy(world: World) -> None:
+    await world.events.no_show_charged(
+        request_id=uuid4(), trip_id=TRIP, rider_id=RIDER, amount_cents=625
+    )
+    notification = next(iter(world.store.notifications.values()))
+    assert notification.user_id == RIDER
+    assert notification.type is NotificationType.NO_SHOW_CHARGED
+    assert "$6.25" in notification.body
+    assert "no-show" in notification.body
+    assert "cancellation policy" in notification.body
+    assert len(world.sender.sent) == 1
+
+
 async def test_started_only_notifies_event_riders_once_without_membership_changes(
     world: World,
 ) -> None:
@@ -214,7 +227,7 @@ async def test_picked_up_is_bell_only_even_with_accounts_and_smtp_down(world: Wo
     assert world.contacts.asked == [] and world.sender.sent == []
 
 
-async def test_no_show_warns_only_that_rider_and_emails_them(world: World) -> None:
+async def test_no_show_is_bell_only_without_payment_claim(world: World) -> None:
     await world.events.rider_no_show(
         trip_id=TRIP,
         request_id=uuid4(),
@@ -224,11 +237,10 @@ async def test_no_show_warns_only_that_rider_and_emails_them(world: World) -> No
     assert world.told() == [(RIDER, NotificationType.RIDER_NO_SHOW)]
     [note] = world.store.notifications.values()
     assert note.body == (
-        "Your driver marked you as a no-show for your trip on Mon, Jul 6 at 7:45 AM. "
-        "No-shows are charged their full share."
+        "Your driver marked you as a no-show for your trip on Mon, Jul 6 at 7:45 AM."
     )
-    assert len(world.sender.sent) == 1 and world.sender.sent[0].to == "ada@myumanitoba.ca"
-    assert note.body in world.sender.sent[0].text
+    assert world.sender.sent == []
+    assert world.contacts.asked == []
 
 
 async def test_completion_is_one_prompt_per_person_and_preserves_membership(world: World) -> None:

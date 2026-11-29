@@ -49,6 +49,18 @@ import-linter enforces that inner layers never import outer ones, and that `doma
 
 _To be filled in as endpoints are added: link to the OpenAPI spec in `contracts/openapi/payments.yaml`._
 
+### Removing and replacing a card ([#464](https://github.com/Andrew-Ih/COMP-4350-Group5-GetDrove/issues/464))
+
+The newest card is the default, and the one holds use.
+
+- **`DELETE /methods/{paymentMethodId}`** removes the card from the rider's Stripe customer (detached, not just hidden), so asking for a seat needs a card again. `404 card_not_found` if it isn't one of their cards; `503 payments_unavailable` if Stripe can't be reached.
+- **Refused with `409 card_in_use`** while an active hold (scheduled or placed, not being released) needs it:
+  - a hold is placed, or being placed, on that card;
+  - a hold still has to be placed (e.g. a ride booked a week ahead) and it's the rider's last card;
+  - a hold is due to be placed within 5 minutes (`PLACING_SOON`): the hold worker may be saving the rider's newest card on it right now, so no card goes until it's placed (within seconds).
+- **One removal per rider at a time:** the rider's `customers` row stays locked from reading what the holds need until the card is detached, Stripe calls included. Otherwise two removals at once could each see "another card is left".
+- **Replacing a card:** the web app adds the new card, then removes the old one with `DELETE`, with the same checks: if a payment is held on the old card, it gets `409` and the card stays until that hold is charged or released. `GET /methods` only reads, so refetching it never changes anything.
+
 ## Events
 
 _Published and consumed events, linking to `contracts/events/`._
@@ -160,6 +172,30 @@ Compose enables it and requires the existing Stripe test secret. See
 [hold flow](../../docs/api/payment-holds.md) and
 [rollout](../../docs/deployment/deployment.md#saved-card-payment-holds-428).
 
+
+### No-show charges (#155)
+
+When hold processing is enabled, `RiderNoShow` captures the saved authorization,
+using `PAYMENTS_NO_SHOW_PERCENTAGE` (integer 0-100, default 100; ADR 0012).
+Amounts round to the nearest cent, half up. Zero releases the hold instead.
+Partial capture releases the unused authorization. No new payment intent is created.
+The hold row lock and request-based Stripe key prevent duplicate captures; the
+captured state and `PaymentCaptured(reason="no_show")` outbox event commit together.
+Notifications consumes that event to explain the amount and cancellation policy to
+the rider in the bell and by email. Local and production Compose both forward the
+percentage setting. Keep it unchanged while a capture request is still unresolved:
+Stripe rejects changed parameters for the same operation key.
+
+Before charging, Payments retrieves the saved PaymentIntent. If it already succeeded,
+it restores the captured state and event from Stripe's actual received amount, CAD
+currency and capture balance-transaction time. This remains safe after idempotency
+keys expire or the policy changes. Missing or inconsistent provider evidence requires
+reconciliation; it is never replaced with a new charge or an invented capture time.
+A zero policy also recovers an already-canceled authorization without canceling twice.
+Missing or not-yet-authorized holds raise for consumer retry rather than silently
+acknowledging an unpaid no-show. Exhausted retries require the normal DLQ replay.
+
+Run the real no-show sandbox checks with `RUN_STRIPE_SANDBOX_HOLD=1 uv run pytest services/payments/tests/test_stripe_sandbox_hold.py -k no_show`.
 
 ### Capture after trip completion (#71)
 
