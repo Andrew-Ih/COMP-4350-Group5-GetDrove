@@ -34,8 +34,13 @@ committed. Emails are `getdrove.demo.<first name>@myumanitoba.ca`, for example
 
 Times are Winnipeg time. "A series" is posted as one recurring series (#15) running four
 weeks, so cancelling one occurrence or the whole series can be shown. The test card is
-Stripe's `4242 4242 4242 4242`; accepting a request puts a test-mode hold on it, nothing
-real is charged.
+Stripe's Canadian test Visa `4000 0012 4000 0000`; accepting a request puts a test-mode hold
+on it, nothing real is charged.
+
+To add a card yourself (for example as Owen), use the same `4000 0012 4000 0000`, any future
+expiry date, any CVC and a Canadian postal code such as `R3T 2N2`. Stripe's US test card
+`4242 4242 4242 4242` works too, but its postal code box only takes a 5-digit ZIP, because
+Stripe sets the box from the card's country.
 
 To change any of this, edit [`demo.json`](demo.json); the tests check it (emails, places
 inside Winnipeg, weekdays, seats 1–6, cars, that a requesting rider has a card and the

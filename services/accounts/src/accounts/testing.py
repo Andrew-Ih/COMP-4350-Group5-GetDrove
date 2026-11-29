@@ -88,6 +88,9 @@ class FakeUsers:
     async def save(self, user: User) -> None:
         self.rows[user.id] = replace(user)
 
+    async def admin_ids(self, *, for_update: bool = False) -> list[UUID]:
+        return sorted(user.id for user in self.rows.values() if user.is_admin)
+
 
 class FakeVerificationTokens:
     def __init__(self) -> None:

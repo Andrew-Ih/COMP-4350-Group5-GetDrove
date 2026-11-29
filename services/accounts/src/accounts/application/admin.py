@@ -1,4 +1,5 @@
-"""Admin use cases (#127): reviewing applications to drive, and making an admin.
+"""Admin use cases (#127): reviewing applications to drive, and making or removing an
+admin (#468).
 
 Approving or rejecting publishes DriverApproved or DriverRejected through the outbox, in
 the same transaction as the decision. Trips uses them to allow posting (#11) and
@@ -11,7 +12,7 @@ from uuid import UUID
 from accounts.application.ports import Clock, UnitOfWork
 from accounts.domain.driver import DriverProfile, DriverStatus
 from accounts.domain.email import Email
-from accounts.domain.errors import DriverNotFoundError, UserNotFoundError
+from accounts.domain.errors import DriverNotFoundError, LastAdminError, UserNotFoundError
 from accounts.domain.user import User
 from events.catalog import DriverApproved, DriverRejected
 
@@ -106,3 +107,39 @@ class MakeAdmin:
                 await uow.users.save(user)
                 await uow.commit()
             return user
+
+
+@dataclass(frozen=True)
+class RemovedAdmin:
+    """The account, and whether it was an admin until now (False: nothing changed)."""
+
+    user: User
+    removed: bool
+
+
+class RemoveAdmin:
+    """Takes the admin role away (#468), for the one-off remove_admin command. It's gone at
+    their next token refresh. 404 user_not_found; 409 last_admin, so the site always keeps
+    one. Not an admin: nothing changes."""
+
+    def __init__(self, uow: UnitOfWork) -> None:
+        self._uow = uow
+
+    async def __call__(self, email: str) -> RemovedAdmin:
+        parsed = Email.parse(email)
+        async with self._uow as uow:
+            user = await uow.users.get_by_email(parsed)
+            if user is None:
+                raise UserNotFoundError(f"No account uses {parsed.value}.")
+            if not user.is_admin:
+                return RemovedAdmin(user, removed=False)
+            # Locked, so two removals at the same moment can't leave no admin at all.
+            admins = await uow.users.admin_ids(for_update=True)
+            if admins == [user.id]:
+                raise LastAdminError(
+                    f"{parsed.value} is the only admin. Make someone else an admin first."
+                )
+            user.is_admin = False
+            await uow.users.save(user)
+            await uow.commit()
+            return RemovedAdmin(user, removed=True)
