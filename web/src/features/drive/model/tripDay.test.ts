@@ -10,6 +10,7 @@ import {
   startHint,
   statusLabel,
   type TripDay,
+  tripDayLink,
   type TripDayPassenger,
   waitingCount,
 } from "./tripDay";
@@ -98,5 +99,22 @@ describe("trip day", () => {
     expect(actionError("trip_not_in_progress", day())).toMatch(/Start it first/);
     expect(actionError("too_early_to_start", day())).toMatch(/^You can start from/);
     expect(actionError("not_implemented", day())).toBe("Something went wrong. Please try again.");
+  });
+});
+
+describe("tripDayLink", () => {
+  const now = new Date(2026, 11, 2, 7, 0);
+  const at = (hours: number) => new Date(now.getTime() + hours * 3_600_000).toISOString();
+
+  it("offers the trip day from 12 hours before departure", () => {
+    expect(tripDayLink({ status: "scheduled", departureAt: at(0.5) }, now)).toBe("Start your trip");
+    expect(tripDayLink({ status: "scheduled", departureAt: at(12) }, now)).toBe("Start your trip");
+    expect(tripDayLink({ status: "scheduled", departureAt: at(13) }, now)).toBeUndefined();
+  });
+
+  it("keeps it while the trip is under way and for the summary, never for a cancelled trip", () => {
+    expect(tripDayLink({ status: "in_progress", departureAt: at(-0.2) }, now)).toBe("Continue your trip");
+    expect(tripDayLink({ status: "completed", departureAt: at(-3) }, now)).toBe("Trip summary");
+    expect(tripDayLink({ status: "cancelled", departureAt: at(1) }, now)).toBeUndefined();
   });
 });

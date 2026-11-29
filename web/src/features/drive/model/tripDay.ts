@@ -1,6 +1,6 @@
 import type { components } from "@/shared/api/generated/trips";
 
-import { formatClock, formatDay } from "./postTrip";
+import { formatClock, formatDay, type Trip } from "./postTrip";
 
 /** The trip on its day (#156): GET /api/trips/{id}/day and every trip-day action. */
 export type TripDay = components["schemas"]["TripDay"];
@@ -10,6 +10,21 @@ export type PassengerAction = "picked_up" | "no_show";
 /** The driver's in-trip page for one of their trips (#157). */
 export function tripDayHref(tripId: string): string {
   return `/drive/trips/${tripId}/day`;
+}
+
+/** How long before departure the trip's page offers the trip day. */
+export const TRIP_DAY_LINK_HOURS = 12;
+
+/**
+ * The link from the trip's page to its trip day: from 12 hours before departure, while it's
+ * under way, and afterwards for the summary. None for a cancelled trip or one further off.
+ */
+export function tripDayLink(trip: Pick<Trip, "status" | "departureAt">, now: Date): string | undefined {
+  if (trip.status === "in_progress") return "Continue your trip";
+  if (trip.status === "completed") return "Trip summary";
+  if (trip.status !== "scheduled") return undefined;
+  const hoursAway = (new Date(trip.departureAt).getTime() - now.getTime()) / 3_600_000;
+  return hoursAway <= TRIP_DAY_LINK_HOURS ? "Start your trip" : undefined;
 }
 
 /** "Not started", "Under way" or "Completed". */

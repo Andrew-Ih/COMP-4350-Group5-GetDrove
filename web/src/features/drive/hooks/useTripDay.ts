@@ -40,6 +40,9 @@ export function useTripDayAction(tripId: string) {
       if (action.kind === "complete") return completeTrip(tripId);
       return markPassenger(tripId, action.requestId, action.action);
     },
+    // A poll still on its way would otherwise land after the action's answer and put the
+    // old trip day back on screen until the next poll.
+    onMutate: () => queryClient.cancelQueries({ queryKey: dayKey(tripId) }),
     onSuccess: (day) => queryClient.setQueryData(dayKey(tripId), day),
     onError: () => void queryClient.invalidateQueries({ queryKey: dayKey(tripId) }),
   });

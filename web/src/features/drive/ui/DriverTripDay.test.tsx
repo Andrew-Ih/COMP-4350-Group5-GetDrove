@@ -143,6 +143,27 @@ describe("DriverTripDay", () => {
     expect(screen.getByText(/Mark the last rider first/)).toBeInTheDocument();
   });
 
+  it("asks before completing, since it charges the riders", async () => {
+    const user = userEvent.setup();
+    const marked = day({ status: "in_progress", passengers: [passenger("Liam", "picked_up", 1), passenger("Noor", "no_show", 2)] });
+    const fetchSpy = api({ day: { status: 200, body: marked }, complete: { status: 200, body: { ...marked, status: "completed" } } });
+    renderWithProviders(<DriverTripDay tripId={TRIP_ID} />);
+    const completeCalls = () => fetchSpy.mock.calls.filter(([input]) => String(input instanceof Request ? input.url : input).endsWith("/complete"));
+
+    await user.click(await screen.findByRole("button", { name: /Complete trip/ }));
+    const confirm = screen.getByRole("group", { name: "Complete the trip?" });
+    expect(within(confirm).getByText(/charged their share, and no-shows their full share/)).toBeInTheDocument();
+    expect(completeCalls()).toHaveLength(0);
+
+    await user.click(within(confirm).getByRole("button", { name: "Not yet" }));
+    expect(screen.queryByRole("group", { name: "Complete the trip?" })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /Complete trip/ }));
+    await user.click(within(screen.getByRole("group", { name: "Complete the trip?" })).getByRole("button", { name: "Yes, complete" }));
+    expect(await screen.findByText(/^Trip complete/)).toBeInTheDocument();
+    expect(completeCalls()).toHaveLength(1);
+  });
+
   it("shows the finished trip", async () => {
     const marked = day({ status: "in_progress", passengers: [passenger("Liam", "picked_up", 1), passenger("Noor", "no_show", 2)] });
     api({

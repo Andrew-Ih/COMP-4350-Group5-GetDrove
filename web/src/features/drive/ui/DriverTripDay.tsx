@@ -132,6 +132,7 @@ type DayPanelProps = {
 };
 
 function DayPanel({ day, now, busy, pendingAction, error, onAction }: DayPanelProps) {
+  const [confirmComplete, setConfirmComplete] = useState(false);
   const startable = canStart(day, now);
   const left = waitingCount(day);
   return (
@@ -187,9 +188,33 @@ function DayPanel({ day, now, busy, pendingAction, error, onAction }: DayPanelPr
 
       {day.status === "in_progress" && (
         <div className="mt-6 space-y-2">
-          <Button fullWidth variant="dark" disabled={!allMarked(day) || busy} loading={pendingAction === "complete"} onClick={() => onAction("complete", { kind: "complete" })}>
-            <Flag aria-hidden="true" className="size-5" /> Complete trip
-          </Button>
+          {confirmComplete ? (
+            // Completing charges the riders (#71, #155) and can't be undone, so it asks first.
+            <div role="group" aria-label="Complete the trip?" className="space-y-3 rounded-lg border-2 border-ink p-4">
+              <p className="font-semibold">
+                Complete the trip? Riders you picked up are charged their share, and no-shows their full share. This can&apos;t
+                be undone.
+              </p>
+              <div className="grid grid-cols-2 gap-3">
+                <Button variant="secondary" size="md" disabled={busy} onClick={() => setConfirmComplete(false)}>
+                  Not yet
+                </Button>
+                <Button
+                  variant="dark"
+                  size="md"
+                  disabled={busy}
+                  loading={pendingAction === "complete"}
+                  onClick={() => onAction("complete", { kind: "complete" })}
+                >
+                  Yes, complete
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <Button fullWidth variant="dark" disabled={!allMarked(day) || busy} onClick={() => setConfirmComplete(true)}>
+              <Flag aria-hidden="true" className="size-5" /> Complete trip
+            </Button>
+          )}
           {left > 0 && (
             <p className="text-sm text-ink-soft">
               Mark {left === 1 ? "the last rider" : `the ${left} riders still waiting`} first. Completing charges the riders who came.
