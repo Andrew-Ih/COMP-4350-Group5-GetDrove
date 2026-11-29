@@ -7,6 +7,21 @@ export function riderTripDayHref(tripId: string): string {
   return `/ride/trip/${tripId}/day`;
 }
 
+/** How long before departure an accepted rider's trip page offers the trip day. */
+export const TRIP_DAY_LINK_HOURS = 12;
+
+/**
+ * The link from an accepted rider's trip page to the trip day: from 12 hours before
+ * departure, while it's under way, and afterwards. None for a cancelled trip or one further off.
+ */
+export function riderTripDayLink(trip: { status: string; departureAt: string }, now: Date): string | undefined {
+  if (trip.status === "in_progress") return "Follow your trip";
+  if (trip.status === "completed") return "Trip summary";
+  if (trip.status !== "scheduled") return undefined;
+  const hoursAway = (new Date(trip.departureAt).getTime() - now.getTime()) / 3_600_000;
+  return hoursAway <= TRIP_DAY_LINK_HOURS ? "Your trip today" : undefined;
+}
+
 /** The rider's own entry: a rider's trip day only carries theirs. None for the driver's view. */
 export function myEntry(day: TripDay): TripDayPassenger | undefined {
   return day.viewerRole === "rider" ? day.passengers[0] : undefined;

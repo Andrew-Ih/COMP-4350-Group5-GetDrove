@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { TripDay, TripDayPassenger } from "@/features/drive";
 
-import { carLine, headline, myEntry, riderStatusLabel, riderTripDayHref, stops } from "./riderTripDay";
+import { carLine, headline, myEntry, riderStatusLabel, riderTripDayHref, riderTripDayLink, stops } from "./riderTripDay";
 
 const at = (hhmm: string) => {
   const [h, m] = hhmm.split(":").map(Number);
@@ -97,5 +97,22 @@ describe("rider trip day", () => {
   it("describes the car", () => {
     expect(carLine(day())).toBe("Black Mazda 3");
     expect(carLine(day({ driver: { id: "d1", firstName: "Andrew", rating: null, vehicle: null } }))).toBeUndefined();
+  });
+});
+
+describe("riderTripDayLink", () => {
+  const now = new Date(2026, 11, 2, 7, 0);
+  const at = (hours: number) => new Date(now.getTime() + hours * 3_600_000).toISOString();
+
+  it("offers the trip day from 12 hours before departure, also once departure has passed", () => {
+    expect(riderTripDayLink({ status: "scheduled", departureAt: at(12) }, now)).toBe("Your trip today");
+    expect(riderTripDayLink({ status: "scheduled", departureAt: at(-0.1) }, now)).toBe("Your trip today");
+    expect(riderTripDayLink({ status: "scheduled", departureAt: at(13) }, now)).toBeUndefined();
+  });
+
+  it("follows the trip while it's under way and afterwards, never a cancelled one", () => {
+    expect(riderTripDayLink({ status: "in_progress", departureAt: at(-0.2) }, now)).toBe("Follow your trip");
+    expect(riderTripDayLink({ status: "completed", departureAt: at(-3) }, now)).toBe("Trip summary");
+    expect(riderTripDayLink({ status: "cancelled", departureAt: at(1) }, now)).toBeUndefined();
   });
 });
