@@ -10,14 +10,14 @@ from redis.asyncio import Redis
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from accounts.adapters.persistence.tables import outbox
+from accounts.adapters.persistence.tables import outbox, refresh_tokens
 from accounts.adapters.persistence.user_repository import SqlUserRepository
 from accounts.adapters.persistence.verification_token_repository import (
     SqlVerificationTokenRepository,
 )
 from accounts.domain.email import Email
 from accounts.domain.user import User
-from accounts.domain.verification import VerificationToken
+from accounts.domain.verification import VerificationToken, hash_token
 from accounts.infrastructure.main import create_app
 from events import EventEnvelope, stream_name
 from events.streams import ENVELOPE_FIELD
@@ -60,15 +60,37 @@ def assert_problem(response: Response, status: int, code: str) -> None:
 # ---------------------------------------------------------------- POST /auth/verify
 
 
-async def test_a_valid_link_verifies_the_email(api: AsyncClient, session: AsyncSession) -> None:
+async def test_a_valid_link_verifies_the_email_and_logs_in(
+    api: AsyncClient, session: AsyncSession
+) -> None:
     user = await signed_up(session)
     token = await link_token(session, user)
 
     response = await api.post("/auth/verify", json={"token": token})
 
-    assert response.status_code == 204
-    assert response.content == b""
+    assert response.status_code == 200
+    body = response.json()
+    assert body["tokenType"] == "Bearer"
+    assert body["expiresIn"] == 900
     assert (await reload(session, user)).email_verified
+    # Logged in, as after /auth/login: the same locked-down refresh cookie, and it works.
+    [cookie] = response.headers.get_list("set-cookie")
+    assert cookie.startswith("refresh_token=")
+    assert all(part in cookie.lower() for part in ("httponly", "secure", "samesite=strict"))
+    value = cookie.split(";")[0].removeprefix("refresh_token=")
+    assert value not in response.text  # never in the body
+    session.expire_all()
+    [row] = (await session.execute(select(refresh_tokens))).all()
+    assert (row.user_id, row.token_hash) == (user.id, hash_token(value))
+    me = await api.get("/me", headers={"Authorization": f"Bearer {body['accessToken']}"})
+    assert me.json()["emailVerified"] is True
+
+
+async def test_a_refused_link_logs_nobody_in(api: AsyncClient) -> None:
+    response = await api.post("/auth/verify", json={"token": "not-a-real-token"})
+
+    assert response.status_code == 400
+    assert "set-cookie" not in response.headers
 
 
 async def test_a_link_can_only_be_used_once(api: AsyncClient, session: AsyncSession) -> None:
@@ -128,7 +150,7 @@ async def test_resend_sends_a_new_link_that_replaces_the_old_one(
     old = await api.post("/auth/verify", json={"token": old_token})
     assert_problem(old, 400, "invalid_token")
     new = await api.post("/auth/verify", json={"token": payload["verificationToken"]})
-    assert new.status_code == 204
+    assert new.status_code == 200
 
 
 @pytest.mark.parametrize("email", ["nobody@myumanitoba.ca", "ada@gmail.com"])
