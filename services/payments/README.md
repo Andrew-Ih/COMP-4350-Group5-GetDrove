@@ -156,16 +156,41 @@ Compose enables it and requires the existing Stripe test secret. See
 ### No-show charges (#155)
 
 When hold processing is enabled, `RiderNoShow` captures the saved authorization,
-using `PAYMENTS_NO_SHOW_PERCENTAGE` (integer 0?100, default 100; ADR 0012).
+using `PAYMENTS_NO_SHOW_PERCENTAGE` (integer 0-100, default 100; ADR 0012).
 Amounts round to the nearest cent, half up. Zero releases the hold instead.
 Partial capture releases the unused authorization. No new payment intent is created.
 The hold row lock and request-based Stripe key prevent duplicate captures; the
 captured state and `PaymentCaptured(reason="no_show")` outbox event commit together.
 Notifications consumes that event to explain the amount and cancellation policy to
-the rider in the bell and by email. Keep the percentage unchanged while retrying
-an uncertain capture: Stripe rejects changed parameters for the same operation key.
+the rider in the bell and by email. Local and production Compose both forward the
+percentage setting. Keep it unchanged while a capture request is still unresolved:
+Stripe rejects changed parameters for the same operation key.
+
+Before charging, Payments retrieves the saved PaymentIntent. If it already succeeded,
+it restores the captured state and event from Stripe's actual received amount, CAD
+currency and capture balance-transaction time. This remains safe after idempotency
+keys expire or the policy changes. Missing or inconsistent provider evidence requires
+reconciliation; it is never replaced with a new charge or an invented capture time.
+A zero policy also recovers an already-canceled authorization without canceling twice.
 Missing or not-yet-authorized holds raise for consumer retry rather than silently
 acknowledging an unpaid no-show. Exhausted retries require the normal DLQ replay.
+
+No-show verification on 2026-11-29 passed against the real Stripe test API. Both
+cases forced a database rollback after capture, replayed the event, and verified
+one capture event with the original Stripe amount and transaction time:
+
+| Policy | Captured | Stripe test dashboard |
+| --- | --- | --- |
+| 100% | CAD 6.25 | [PaymentIntent pi_3UhEf5IQXqskkTT223Wb3Ni3](https://dashboard.stripe.com/test/payments/pi_3UhEf5IQXqskkTT223Wb3Ni3) |
+| 50% | CAD 3.13 | [PaymentIntent pi_3UhEfDIQXqskkTT20Tn3MCNN](https://dashboard.stripe.com/test/payments/pi_3UhEfDIQXqskkTT20Tn3MCNN) |
+
+These records were verified through Stripe's API; visual dashboard inspection
+requires a signed-in browser. Run the two cases with:
+
+```powershell
+$env:RUN_STRIPE_SANDBOX_HOLD='1'
+uv run pytest services/payments/tests/test_stripe_sandbox_hold.py -k no_show -q -s
+```
 
 ### Capture after trip completion (#71)
 
