@@ -1,10 +1,17 @@
-"""Drivers' earnings entries in PostgreSQL (#163)."""
+"""Drivers' earnings entries in PostgreSQL: recorded (#163) and read for the page (#164)."""
 
+from datetime import datetime
+from uuid import UUID
+
+from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from payments.adapters.persistence.tables import earnings_entries
-from payments.domain.earnings import EarningsEntry
+from payments.adapters.persistence.tables import earnings_entries, payment_holds
+from payments.domain.earnings import EarnedCharge, EarningsEntry, EarningsStatus
+
+entries = earnings_entries.c
+holds = payment_holds.c
 
 
 class SQLAlchemyEarnings:
@@ -33,3 +40,42 @@ class SQLAlchemyEarnings:
             .returning(earnings_entries.c.payment_id)
         )
         return result.first() is not None
+
+    async def charges_for_driver(
+        self, driver_id: UUID, start: datetime | None, end: datetime | None
+    ) -> list[EarnedCharge]:
+        query = (
+            select(
+                entries.trip_id,
+                entries.amount_cents,
+                entries.status,
+                entries.settles_on,
+                entries.captured_at,
+                holds.departure_at,
+                holds.direction,
+            )
+            # Every charge comes from a hold; outer join so an entry still counts if not.
+            .select_from(
+                earnings_entries.outerjoin(payment_holds, holds.request_id == entries.request_id)
+            )
+            .where(entries.driver_id == driver_id)
+        )
+        if start is not None:
+            query = query.where(entries.captured_at >= start)
+        if end is not None:
+            query = query.where(entries.captured_at < end)
+        rows = await self.session.execute(query)
+        return [
+            EarnedCharge(
+                trip_id=row.trip_id,
+                amount_cents=row.amount_cents,
+                status=EarningsStatus(row.status),
+                settles_on=row.settles_on,
+                captured_at=row.captured_at,
+                # Without a hold, the charge time is the closest thing to the departure.
+                departure_at=row.departure_at or row.captured_at,
+                # Holds saved before Payments kept the direction don't know it (#164).
+                direction=row.direction or "to_campus",
+            )
+            for row in rows
+        ]
