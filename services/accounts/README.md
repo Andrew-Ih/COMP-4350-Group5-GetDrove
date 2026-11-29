@@ -68,6 +68,17 @@ On the live server, the same command from `/opt/getdrove` with
 already, and gets the admin role at their next login (or within 15 minutes, when their
 access token is refreshed).
 
+### Removing an admin
+
+```bash
+docker compose exec accounts python -m accounts.infrastructure.remove_admin ada@myumanitoba.ca
+```
+
+The opposite of `make_admin` (#468), run the same way. It refuses to remove the last
+admin, so the site always keeps one: make someone else an admin first. The role is gone
+at their next token refresh, but a session they already have open keeps it until its
+access token expires (up to 15 minutes). Someone who isn't an admin is left as they are.
+
 ## Layout
 
 | Folder | What goes there |

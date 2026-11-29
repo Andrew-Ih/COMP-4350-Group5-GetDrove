@@ -724,7 +724,7 @@ async def test_no_show_capture_and_outbox_commit_once(setup) -> None:
     envelope = accepted()
     data = envelope.payload_as(RequestAccepted)
     await schedule(sessions, envelope)
-    await worker.process(data.request_id, now=NOW)
+    await worker.process(data.request_id, now=envelope.occurred_at)
     intent = provider.intents[f"hold:{data.request_id}"]
     provider.gateway.capture.return_value = PaymentIntentResult(
         intent.id, PaymentIntentStatus.SUCCEEDED

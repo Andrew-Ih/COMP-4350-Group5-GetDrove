@@ -5,21 +5,99 @@ from uuid import UUID
 
 from events.catalog import (
     DriverLateCancellation,
+    PassengerOutcome,
     RequestAccepted,
     RequestCancelled,
     RequestDeclined,
+    RequestExpired,
+    RiderNoShow,
+    RiderPickedUp,
     SeatRequested,
     TripCancelled,
+    TripCompleted,
     TripPosted,
+    TripStarted,
 )
 from events.outbox import OutboxPublisher
 from trips.domain.entities import Trip
 from trips.domain.seat_request import SeatRequest
+from trips.domain.trip_execution import PassengerStatus, TripPassenger
 
 
 class OutboxTripEvents:
     def __init__(self, publisher: OutboxPublisher) -> None:
         self.publisher = publisher
+
+    async def trip_started(self, trip: Trip, passengers: list[TripPassenger]) -> None:
+        if trip.started_at is None:
+            raise ValueError("A started trip needs its start time")
+        await self.publisher.publish(
+            TripStarted(
+                trip_id=trip.id,
+                driver_id=trip.driver_id,
+                started_at=trip.started_at,
+                rider_ids=[p.rider_id for p in passengers],
+            )
+        )
+
+    async def passenger_marked(self, trip: Trip, passenger: TripPassenger) -> None:
+        if passenger.marked_at is None:
+            raise ValueError("A marked passenger needs its marking time")
+        if passenger.status is PassengerStatus.PICKED_UP:
+            await self.publisher.publish(
+                RiderPickedUp(
+                    trip_id=trip.id,
+                    driver_id=trip.driver_id,
+                    request_id=passenger.request_id,
+                    rider_id=passenger.rider_id,
+                    picked_up_at=passenger.marked_at,
+                )
+            )
+        else:
+            await self.publisher.publish(
+                RiderNoShow(
+                    trip_id=trip.id,
+                    driver_id=trip.driver_id,
+                    request_id=passenger.request_id,
+                    rider_id=passenger.rider_id,
+                    departure_at=trip.departure_at,
+                    marked_at=passenger.marked_at,
+                )
+            )
+
+    async def request_expired(
+        self, trip: Trip, request_id: UUID, rider_id: UUID, now: datetime
+    ) -> None:
+        await self.publisher.publish(
+            RequestExpired(
+                request_id=request_id,
+                trip_id=trip.id,
+                rider_id=rider_id,
+                driver_id=trip.driver_id,
+                reason="trip_started",
+                expired_at=now,
+            )
+        )
+
+    async def trip_completed(self, trip: Trip, passengers: list[TripPassenger]) -> None:
+        if trip.completed_at is None:
+            raise ValueError("A completed trip needs its completion time")
+        await self.publisher.publish(
+            TripCompleted(
+                trip_id=trip.id,
+                driver_id=trip.driver_id,
+                departure_at=trip.departure_at,
+                completed_at=trip.completed_at,
+                passengers=[
+                    PassengerOutcome(
+                        request_id=p.request_id,
+                        rider_id=p.rider_id,
+                        status="picked_up" if p.status is PassengerStatus.PICKED_UP else "no_show",
+                    )
+                    for p in passengers
+                ],
+            )
+        )
 
     async def trip_posted(self, trip_id: UUID) -> None:
         await self.publisher.publish(TripPosted(trip_id=trip_id))

@@ -73,6 +73,12 @@ class SqlUserRepository:
             )
         )
 
+    async def admin_ids(self, *, for_update: bool = False) -> list[UUID]:
+        query = select(users.c.id).where(users.c.is_admin.is_(True)).order_by(users.c.id)
+        if for_update:
+            query = query.with_for_update()
+        return list((await self._session.scalars(query)).all())
+
 
 def _constraint_name(exc: IntegrityError) -> str | None:
     """The name of the constraint Postgres says was violated.

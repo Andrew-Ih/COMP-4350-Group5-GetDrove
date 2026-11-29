@@ -16,6 +16,8 @@ dependencies = [
     "events",
     "redis>=6.0",
     "stripe[async]>=14,<15",
+    # Earnings weeks are in Winnipeg time (#163); Windows and slim images have no zone files.
+    "tzdata>=2026.5",
 ]
 
 [build-system]

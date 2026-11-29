@@ -6,7 +6,7 @@ from datetime import datetime
 from uuid import UUID
 
 from notifications.application.notify import Notify
-from notifications.application.ports import TripMembers
+from notifications.application.ports import ContactDirectory, TripMembers
 from notifications.domain import messages
 from notifications.domain.directions import TripDirection
 from notifications.domain.messages import PaymentFailureReason
@@ -14,9 +14,80 @@ from notifications.domain.notifications import NotificationType
 
 
 class TripEventNotifications:
-    def __init__(self, notify: Notify, members: TripMembers) -> None:
+    def __init__(self, notify: Notify, members: TripMembers, contacts: ContactDirectory) -> None:
         self._notify = notify
         self._members = members
+        self._contacts = contacts
+
+    async def trip_started(
+        self, *, trip_id: UUID, driver_id: UUID, rider_ids: Sequence[UUID]
+    ) -> None:
+        await self._notify(
+            [
+                messages.trip_started(rider_id=rider_id, trip_id=trip_id)
+                for rider_id in dict.fromkeys(rider_ids)
+                if rider_id != driver_id
+            ]
+        )
+
+    async def rider_picked_up(self, *, trip_id: UUID, request_id: UUID, rider_id: UUID) -> None:
+        await self._notify(
+            [
+                messages.rider_picked_up(
+                    rider_id=rider_id,
+                    trip_id=trip_id,
+                    request_id=request_id,
+                )
+            ],
+            email=False,
+        )
+
+    async def rider_no_show(
+        self, *, trip_id: UUID, request_id: UUID, rider_id: UUID, departure_at: datetime
+    ) -> None:
+        await self._notify(
+            [
+                messages.rider_no_show(
+                    rider_id=rider_id,
+                    trip_id=trip_id,
+                    request_id=request_id,
+                    departure_at=departure_at,
+                )
+            ]
+        )
+
+    async def trip_completed(
+        self,
+        *,
+        trip_id: UUID,
+        driver_id: UUID,
+        picked_up_rider_ids: Sequence[UUID],
+    ) -> None:
+        riders = [
+            rider_id for rider_id in dict.fromkeys(picked_up_rider_ids) if rider_id != driver_id
+        ]
+        if not riders:
+            return
+        told = [messages.trip_completed(user_id=driver_id, trip_id=trip_id)]
+        contacts = await self._contacts.contacts([driver_id])
+        driver = contacts.get(driver_id)
+        name = driver.first_name if driver and driver.first_name.strip() else "your driver"
+        told.extend(
+            messages.trip_completed(user_id=rider_id, trip_id=trip_id, driver_name=name)
+            for rider_id in riders
+        )
+        await self._notify(told)
+
+    async def request_expired(self, *, trip_id: UUID, request_id: UUID, rider_id: UUID) -> None:
+        await self._notify(
+            [
+                messages.request_expired(
+                    rider_id=rider_id,
+                    trip_id=trip_id,
+                    request_id=request_id,
+                )
+            ]
+        )
 
     async def seat_requested(
         self, *, request_id: UUID, trip_id: UUID, driver_id: UUID, departure_at: datetime
@@ -110,8 +181,8 @@ class TripEventNotifications:
         self, *, trip_id: UUID, rider_ids: Sequence[UUID], departure_at: datetime
     ) -> None:
         # Trips lists every rider with a pending or accepted request: they all need to know,
-        # including those still waiting, who aren't trip members yet.
-        await self._members.end_trip(trip_id)
+        # including those still waiting, who aren't trip members yet. The members stay
+        # members, so they can still read the trip's (now read-only) chat (#61).
         await self._notify(
             messages.trip_cancelled(rider_ids=rider_ids, trip_id=trip_id, departure_at=departure_at)
         )
