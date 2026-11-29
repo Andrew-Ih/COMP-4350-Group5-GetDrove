@@ -23,6 +23,13 @@ class NotificationType(StrEnum):
     DRIVER_REJECTED = "driver_rejected"
     PAYMENT_FAILED = "payment_failed"
     TRIP_REMINDER = "trip_reminder"
+    # The trip day (#158): the driver started it (to its riders), a rider was picked up or
+    # marked a no-show (to that rider), and the trip is complete with a prompt to rate
+    # (to the driver and the riders who were picked up).
+    TRIP_STARTED = "trip_started"
+    RIDER_PICKED_UP = "rider_picked_up"
+    RIDER_NO_SHOW = "rider_no_show"
+    TRIP_COMPLETED = "trip_completed"
 
 
 @dataclass(frozen=True)
