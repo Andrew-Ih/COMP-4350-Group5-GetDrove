@@ -7,7 +7,7 @@ from typing import Protocol
 from uuid import UUID
 
 from payments.domain.cards import Customer, SavedCard
-from payments.domain.earnings import EarningsEntry
+from payments.domain.earnings import EarnedCharge, EarningsEntry
 from payments.domain.holds import FailureReason, PaymentHold, SavedPaymentCard
 
 
@@ -116,6 +116,15 @@ class HoldRepository(Protocol):
     async def release_trip(
         self, trip_id: UUID, driver_id: UUID, correlation_id: str | None, now: datetime
     ) -> None: ...
+
+
+class EarningsReader(Protocol):
+    async def charges_for_driver(
+        self, driver_id: UUID, start: datetime | None, end: datetime | None
+    ) -> list[EarnedCharge]:
+        """The driver's earnings entries charged in ``[start, end)`` (None: no limit on that
+        side), each with its trip's departure and direction."""
+        ...
 
 
 class EarningsRepository(Protocol):

@@ -73,6 +73,7 @@ async def schedule_accepted(event: EventEnvelope, session: AsyncSession) -> None
             authorize_at=authorize_at,
             retry_at=authorize_at,
             correlation_id=event.correlation_id,
+            direction=data.direction,
         )
     )
 

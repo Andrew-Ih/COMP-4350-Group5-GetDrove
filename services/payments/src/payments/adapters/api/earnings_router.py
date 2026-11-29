@@ -1,12 +1,20 @@
 """Payments API, Sprint 3 contract: driver earnings (#164) and removing a card (#464).
-These return 501 until those tasks implement them."""
+Removing a card returns 501 until #464 implements it."""
 
 from typing import Annotated, Any, Literal, NoReturn
 
 from fastapi import APIRouter, HTTPException, Path, Query
 
 from common_security.dependencies import AuthenticatedUser
-from payments.adapters.api.schemas import Earnings, EarningsTrips, Problem
+from payments.adapters.api.earnings import EarningsService
+from payments.adapters.api.schemas import (
+    Earnings,
+    EarningsPeriod,
+    EarningsTrip,
+    EarningsTrips,
+    EarningsWeek,
+    Problem,
+)
 
 earnings_router = APIRouter(prefix="/earnings", tags=["earnings"])
 cards_contract_router = APIRouter(tags=["cards"])
@@ -41,8 +49,26 @@ Period = Annotated[
     "has never driven gets zeros.",
     responses={**UNAUTHORIZED, **INVALID},
 )
-async def my_earnings(user: AuthenticatedUser, period: Period = "term") -> Earnings:
-    _not_implemented("#164")
+async def my_earnings(
+    user: AuthenticatedUser, service: EarningsService, period: Period = "term"
+) -> Earnings:
+    summary = await service.summary(user.id, period)
+    return Earnings(
+        period=EarningsPeriod(
+            kind=summary.period.kind,
+            label=summary.period.label,
+            starts_on=summary.period.starts_on,
+            ends_on=summary.period.ends_on,
+        ),
+        total_cents=summary.total_cents,
+        pending_cents=summary.pending_cents,
+        settled_cents=summary.settled_cents,
+        trip_count=summary.trip_count,
+        seat_count=summary.seat_count,
+        pending_trip_count=summary.pending_trip_count,
+        next_payout_on=summary.next_payout_on,
+        weeks=[EarningsWeek(week_start=week, amount_cents=cents) for week, cents in summary.weeks],
+    )
 
 
 @earnings_router.get(
@@ -53,11 +79,27 @@ async def my_earnings(user: AuthenticatedUser, period: Period = "term") -> Earni
 )
 async def my_earnings_trips(
     user: AuthenticatedUser,
+    service: EarningsService,
     period: Period = "term",
     limit: Annotated[int, Query(ge=1, le=50)] = 20,
     cursor: Annotated[str | None, Query(max_length=200)] = None,
 ) -> EarningsTrips:
-    _not_implemented("#164")
+    trips, next_cursor = await service.trips(user.id, period, limit, cursor)
+    return EarningsTrips(
+        items=[
+            EarningsTrip(
+                trip_id=trip.trip_id,
+                departure_at=trip.departure_at,
+                direction=trip.direction,
+                rider_count=trip.rider_count,
+                amount_cents=trip.amount_cents,
+                status=trip.status,
+                settles_on=trip.settles_on,
+            )
+            for trip in trips
+        ],
+        next_cursor=next_cursor,
+    )
 
 
 @cards_contract_router.delete(

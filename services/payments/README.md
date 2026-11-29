@@ -64,7 +64,15 @@ Payments consumes its **own** `events.payments` stream (as the `payments` group,
 - **One entry per charge.** `payment_id` is the table's key, so the same charge published twice (even with a new event ID) is recorded once; `processed_events` already skips repeat deliveries. A charge of $0 records nothing.
 - Recorded from the event rather than inside the charge, so every kind of charge is recorded the same way.
 - An entry starts `PENDING` and is paid out (`SETTLED`, with `settled_at`) by the weekly settlement (#165) on `settles_on`: **the Monday after the week it was charged in**, weeks running Monday to Sunday in Winnipeg time. Payouts are simulated; no real money moves.
-- The earnings page reads them through `GET /earnings` and `GET /earnings/trips` (#164).
+- The earnings page reads them through `GET /earnings` and `GET /earnings/trips` (#164, below).
+
+### The earnings page's endpoints ([#164](https://github.com/Andrew-Ih/COMP-4350-Group5-GetDrove/issues/164))
+
+Both need a login and only ever read the logged-in driver's own entries. `period=term` (the default) counts charges made during the current term, whole days in Winnipeg time, set by `PAYMENTS_TERM_LABEL`, `PAYMENTS_TERM_STARTS_ON` and `PAYMENTS_TERM_ENDS_ON` (default Fall term 2026, Sep 2 to Dec 18). `period=all` counts everything.
+
+- **`GET /earnings`**: pending, settled and total amounts; `tripCount` (trips with at least one charge), `seatCount` (charges, no-shows included) and `pendingTripCount`; `nextPayoutOn` (the earliest pending payout); and `weeks` for the chart, every week from the term's first (or, for all time, the first charge's) to this one, with 0 where nothing was earned. A student who has never driven gets zeros.
+- **`GET /earnings/trips`**: one row per trip, most recent departure first: riders charged, amount, `pending` while any of its charges is (with `settlesOn`, the last of their payout days) or `settled`. Paged with `limit` (1 to 50, default 20) and `cursor`: pass `nextCursor` back to get the next page; null at the end. A cursor we didn't give out is `422 invalid_input`.
+- **Departure and direction** come from the rider's hold. The hold saves the direction from `RequestAccepted` (#164); holds saved before that show as `to_campus`.
 
 ## Stripe test mode
 

@@ -36,6 +36,7 @@ def from_row(row: RowMapping) -> PaymentHold:
         first_attempt_at=row["first_attempt_at"],
         retry_at=row["retry_at"],
         correlation_id=row["correlation_id"],
+        direction=row["direction"],
     )
 
 
@@ -97,6 +98,7 @@ class SQLAlchemyHolds:
                 status=hold.status.value,
                 retry_at=hold.retry_at,
                 correlation_id=hold.correlation_id,
+                direction=hold.direction,
             )
             .on_conflict_do_nothing(index_elements=[payment_holds.c.request_id])
         )
