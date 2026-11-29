@@ -16,6 +16,8 @@ export const DRIVER_APPROVAL_HREF = "/account/driver";
  */
 export function notificationHref(n: Notification): string | undefined {
   switch (n.type) {
+    case "request_expired":
+      return "/ride";
     case "seat_requested":
     case "request_cancelled":
       return n.tripId ? `/drive/trips/${n.tripId}` : undefined;
