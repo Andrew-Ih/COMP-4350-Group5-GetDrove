@@ -30,6 +30,8 @@ async def test_gateway_requests() -> None:
             data = {"id": "cus_test", "object": "customer"}
         elif request.url.path == "/v1/setup_intents":
             data = {"id": "seti_test", "object": "setup_intent", "client_secret": "test_secret"}
+        elif request.url.path.startswith("/v1/payment_methods"):
+            data = {"id": "pm_test", "object": "payment_method", "customer": None}
         else:
             data = {"id": "pi_test", "object": "payment_intent", "status": "requires_capture"}
         return httpx.Response(200, content=json.dumps(data))
@@ -57,6 +59,7 @@ async def test_gateway_requests() -> None:
         assert hold.status is PaymentIntentStatus.REQUIRES_CAPTURE
         await gateway.capture(payment_intent_id=hold.id, idempotency_key="capture-1")
         await gateway.cancel(payment_intent_id=hold.id, idempotency_key="cancel-1")
+        await gateway.detach_card(payment_method_id="pm_test", idempotency_key="detach-1")
         with pytest.raises(ValueError, match="positive"):
             await gateway.authorize(
                 customer_id="cus_test",
@@ -72,6 +75,7 @@ async def test_gateway_requests() -> None:
         "/v1/payment_intents",
         "/v1/payment_intents/pi_test/capture",
         "/v1/payment_intents/pi_test/cancel",
+        "/v1/payment_methods/pm_test/detach",
     ]
     assert [r.headers["Idempotency-Key"] for r in requests] == [
         "customer-1",
@@ -79,6 +83,7 @@ async def test_gateway_requests() -> None:
         "hold-1",
         "capture-1",
         "cancel-1",
+        "detach-1",
     ]
     params = parse_qs(requests[2].content.decode())
     assert params["capture_method"] == ["manual"]
