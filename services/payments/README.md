@@ -49,9 +49,34 @@ import-linter enforces that inner layers never import outer ones, and that `doma
 
 _To be filled in as endpoints are added: link to the OpenAPI spec in `contracts/openapi/payments.yaml`._
 
+### Removing and replacing a card ([#464](https://github.com/Andrew-Ih/COMP-4350-Group5-GetDrove/issues/464))
+
+The newest card is the default, and the one holds use.
+
+- **`DELETE /methods/{paymentMethodId}`** removes the card from the rider's Stripe customer (detached, not just hidden), so asking for a seat needs a card again. `404 card_not_found` if it isn't one of their cards; `503 payments_unavailable` if Stripe can't be reached.
+- **Refused with `409 card_in_use`** while an active hold (scheduled or placed, not being released) needs it:
+  - a hold is placed, or being placed, on that card;
+  - a hold still has to be placed (e.g. a ride booked a week ahead) and it's the rider's last card;
+  - a hold is due to be placed within 5 minutes (`PLACING_SOON`): the hold worker may be saving the rider's newest card on it right now, so no card goes until it's placed (within seconds).
+- **One removal per rider at a time:** the rider's `customers` row stays locked from reading what the holds need until the card is detached, Stripe calls included. Otherwise two removals at once could each see "another card is left".
+- **Replacing a card:** the web app adds the new card, then removes the old one with `DELETE`, with the same checks: if a payment is held on the old card, it gets `409` and the card stays until that hold is charged or released. `GET /methods` only reads, so refetching it never changes anything.
+
 ## Events
 
 _Published and consumed events, linking to `contracts/events/`._
+
+### Driver earnings ([#163](https://github.com/Andrew-Ih/COMP-4350-Group5-GetDrove/issues/163))
+
+Payments consumes its **own** `events.payments` stream (as the `payments` group, alongside `events.trips`) for one event:
+
+| Event | What Payments does |
+|---|---|
+| [`PaymentCaptured`](../../contracts/events/payment-captured.v1.json) | Records what the driver earned: one row in `earnings_entries` per charge, after the trip (#71) or for a no-show (#155) |
+
+- **One entry per charge.** `payment_id` is the table's key, so the same charge published twice (even with a new event ID) is recorded once; `processed_events` already skips repeat deliveries. A charge of $0 records nothing.
+- Recorded from the event rather than inside the charge, so every kind of charge is recorded the same way.
+- An entry starts `PENDING` and is paid out (`SETTLED`, with `settled_at`) by the weekly settlement (#165) on `settles_on`: **the Monday after the week it was charged in**, weeks running Monday to Sunday in Winnipeg time. Payouts are simulated; no real money moves.
+- The earnings page reads them through `GET /earnings` and `GET /earnings/trips` (#164).
 
 ## Stripe test mode
 
@@ -138,3 +163,48 @@ Local processing remains opt-in with `PAYMENTS_HOLD_PROCESSING_ENABLED=true`. Pr
 Compose enables it and requires the existing Stripe test secret. See
 [hold flow](../../docs/api/payment-holds.md) and
 [rollout](../../docs/deployment/deployment.md#saved-card-payment-holds-428).
+
+
+### Capture after trip completion (#71)
+
+With `PAYMENTS_HOLD_PROCESSING_ENABLED=true`, Payments consumes `TripCompleted`
+from Trips (#156). Only `picked_up` passengers are captured; no-shows are handled
+separately by #155. Each capture uses the saved authorization and quoted CAD amount,
+without recalculating the fare or creating another payment intent.
+
+Hold row locks and `capture:<request_id>` Stripe keys protect duplicate and concurrent
+deliveries. The captured state and `PaymentCaptured(reason="trip_completed")` outbox
+event commit together. The stable payment ID is the request ID. The event supplies
+#163 with the rider, driver, trip, amount and capture time for recording earnings;
+the earnings ledger itself belongs to #163.
+
+Each picked-up rider is processed in an independent database transaction. A failed
+rider cannot roll back committed captures or stop attempts for later riders. If any
+riders fail, the completion event is retried and eventually parked by the existing
+consumer DLQ mechanism; successful riders are skipped on replay. Recover the failed
+rider's provider/hold state and replay the parked completion envelope.
+
+Before every outstanding capture, Payments retrieves the saved PaymentIntent. A
+`succeeded` intent restores the local captured state and outbox event without another
+capture request, even after Stripe's idempotency-key retention window. Only
+`requires_capture` is sent to capture; canceled, uncertain, missing or mismatched
+intents fail for reconciliation instead of reporting an unpaid ride as captured.
+
+Tests in `test_completed_trips.py` cover saved amounts, no-shows, invalid identities,
+provider failures and repeat delivery. `test_completion_pipeline.py` checks database
+rollback and concurrent delivery using disposable infrastructure. For Stripe dashboard
+verification, run the opt-in sandbox test's `complete` case with
+`RUN_STRIPE_SANDBOX_HOLD=1`; it captures CAD 6.25 on a disposable test customer and
+checks duplicate completions produce one payment and one capture event.
+
+
+Sandbox verification completed on 2026-11-29 with the real Stripe test API:
+
+- Completion test: `1 passed`; duplicate completion deliveries produced one outbox event.
+- Captured amount: CAD 6.25; PaymentIntent status: `succeeded`.
+- Charge: `ch_3UhDnnIQXqskkTT200XXqitH`; `paid=true`, `captured=true`, `livemode=false`.
+- [Stripe test dashboard record](https://dashboard.stripe.com/test/payments/pi_3UhDnnIQXqskkTT20ZiGoFzk)
+  (PaymentIntent `pi_3UhDnnIQXqskkTT20ZiGoFzk`).
+
+The record and charge were verified through Stripe's API. Visual dashboard inspection
+requires a signed-in browser and has not been performed by the automated test.

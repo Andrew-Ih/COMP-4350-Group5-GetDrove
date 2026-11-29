@@ -95,7 +95,7 @@ Each event is handled once: it's recorded in `processed_events` in the same tran
 
 ### Request, trip, driver and payment notifications ([#146](https://github.com/Andrew-Ih/COMP-4350-Group5-GetDrove/issues/146))
 
-Also consumed, from `events.trips`, `events.accounts` and `events.payments`. Each one is an in-app notification (in the bell) **and** an email:
+Also consumed, from `events.trips`, `events.accounts` and `events.payments`. Each one is an in-app notification (in the bell) **and** an email, except `RiderPickedUp`, which is bell only:
 
 | Event | Who is told |
 |---|---|
@@ -104,6 +104,11 @@ Also consumed, from `events.trips`, `events.accounts` and `events.payments`. Eac
 | [`RequestDeclined`](../../contracts/events/request-declined.v1.json) | The rider: declined, or removed if they had a seat |
 | [`RequestCancelled`](../../contracts/events/request-cancelled.v1.json) | The driver: a rider cancelled (and the seat is free, if they had one) |
 | [`TripCancelled`](../../contracts/events/trip-cancelled.v1.json) | Every rider with a pending or accepted request |
+| [`TripStarted`](../../contracts/events/trip-started.v1.json) | Accepted riders listed in the event, not the driver |
+| [`RiderPickedUp`](../../contracts/events/rider-picked-up.v1.json) | That rider, bell only; needs neither Accounts nor SMTP |
+| [`RiderNoShow`](../../contracts/events/rider-no-show.v1.json) | That rider: marked as a no-show and will be charged their full share |
+| [`TripCompleted`](../../contracts/events/trip-completed.v1.json) | One prompt each: the driver ("Rate your riders") and picked-up riders ("Trip complete. Rate {driver}"). No-shows get nothing. If nobody was picked up, nobody is notified. Links go to My trips until #169 |
+| [`RequestExpired`](../../contracts/events/request-expired.v1.json) | The expired rider: the driver started before answering; they weren't charged. Bell and email link to Find a ride |
 | [`DriverApproved`](../../contracts/events/driver-approved.v1.json) / [`DriverRejected`](../../contracts/events/driver-rejected.v1.json) | The driver, with the reason if rejected (linking to their driver application, `/account/driver`, to upload new documents) |
 | [`PaymentFailed`](../../contracts/events/payment-failed.v1.json) | The rider: why, and that their seat isn't confirmed |
 

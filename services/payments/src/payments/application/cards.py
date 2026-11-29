@@ -1,4 +1,4 @@
-"""Card setup and discovery through provider references, not card data."""
+"""Card setup, discovery and removal through provider references, not card data."""
 
 from dataclasses import replace
 from uuid import UUID, uuid4
@@ -10,13 +10,32 @@ from payments.application.ports import (
     PaymentGatewayPort,
     SetupIntentResult,
 )
-from payments.domain.cards import CardView, Customer
+from payments.domain.cards import (
+    CardView,
+    Customer,
+    HoldsNeedingCards,
+    SavedCard,
+    newest,
+    removable,
+)
 
 
 class PaymentsUnavailableError(DomainError):
     status = 503
     code = "payments_unavailable"
     title = "Payments are temporarily unavailable"
+
+
+class CardNotFoundError(DomainError):
+    status = 404
+    code = "card_not_found"
+    title = "No card with this ID on your account"
+
+
+class CardInUseError(DomainError):
+    status = 409
+    code = "card_in_use"
+    title = "You have an upcoming accepted ride; add a new card to replace this one instead"
 
 
 class Cards:
@@ -49,11 +68,39 @@ class Cards:
         """Fetch display data from a detached snapshot, without database work."""
         if customer is None or customer.stripe_customer_id is None:
             return []
-        try:
-            cards = await self.gateway.list_cards(customer_id=customer.stripe_customer_id)
-        except PaymentGatewayError:
-            raise PaymentsUnavailableError() from None
+        cards = await self._list(customer.stripe_customer_id)
         # Stripe timestamps have second precision; IDs break ties consistently.
         cards.sort(key=lambda card: (card.created, card.id), reverse=True)
-        default_id = cards[0].id if cards else None
-        return [CardView(card=card, is_default=card.id == default_id) for card in cards]
+        current = newest(cards)
+        return [CardView(card=card, is_default=card == current) for card in cards]
+
+    async def remove(
+        self, customer: Customer | None, card_id: str, holds: HoldsNeedingCards
+    ) -> str | None:
+        """Remove one of the rider's cards in Stripe (#464); return the new default.
+
+        Refused while an active hold needs it (``holds``, from ``CardUsage``). Another
+        rider's card, or one already removed, is not found. To replace a card, the web app
+        adds the new one, then removes the old one with this.
+        """
+        if customer is None or customer.stripe_customer_id is None:
+            raise CardNotFoundError()
+        cards = await self._list(customer.stripe_customer_id)
+        if not any(card.id == card_id for card in cards):
+            raise CardNotFoundError()
+        if not removable(card_id, cards, holds):
+            raise CardInUseError()
+        try:
+            await self.gateway.detach_card(
+                payment_method_id=card_id, idempotency_key=f"detach:{card_id}"
+            )
+        except PaymentGatewayError:
+            raise PaymentsUnavailableError() from None
+        remaining = newest([card for card in cards if card.id != card_id])
+        return remaining.id if remaining else None
+
+    async def _list(self, customer_id: str) -> list[SavedCard]:
+        try:
+            return await self.gateway.list_cards(customer_id=customer_id)
+        except PaymentGatewayError:
+            raise PaymentsUnavailableError() from None

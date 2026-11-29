@@ -8,7 +8,10 @@ export function signup(values: SignupValues) {
   return unwrap(accountsApi.POST("/auth/signup", { body: values }));
 }
 
-/** POST /auth/verify: marks the email as verified. Fails with invalid_token or token_expired. */
+/**
+ * POST /auth/verify: marks the email as verified and logs the student in (ADR 0028): returns
+ * an access token and sets the refresh-token cookie. Fails with invalid_token or token_expired.
+ */
 export function verifyEmail(token: string) {
   return unwrap(accountsApi.POST("/auth/verify", { body: { token } }));
 }

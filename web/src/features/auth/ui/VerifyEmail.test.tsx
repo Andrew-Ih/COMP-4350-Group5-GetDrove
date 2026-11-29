@@ -2,25 +2,38 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { endSession, getAccessToken } from "@/shared/api";
 import { mockFetch, OFFLINE, problem, renderWithProviders } from "@/shared/testing/render";
 
 import { VerifyEmail } from "./VerifyEmail";
 
-afterEach(() => vi.restoreAllMocks());
+const replace = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace, push: vi.fn() }) }));
+
+/** POST /auth/verify logs the student in (ADR 0028): the same body as /auth/login. */
+const LOGGED_IN = { status: 200, body: { accessToken: "verified-token", tokenType: "Bearer", expiresIn: 900 } };
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  replace.mockReset();
+  endSession();
+});
 
 describe("VerifyEmail", () => {
-  it("sends the token once and confirms the account", async () => {
-    const fetchSpy = mockFetch({ status: 204 });
+  it("sends the token once, logs the student in and takes them to the rider home", async () => {
+    const fetchSpy = mockFetch(LOGGED_IN);
     renderWithProviders(<VerifyEmail token="abc123" />);
 
     expect(await screen.findByRole("heading", { name: "You're verified" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Log in" })).toHaveAttribute("href", "/login");
+    expect(getAccessToken()).toBe("verified-token");
+    expect(replace).toHaveBeenCalledWith("/ride");
+    expect(screen.getByRole("link", { name: "Continue" })).toHaveAttribute("href", "/ride");
     expect(fetchSpy).toHaveBeenCalledTimes(1);
     expect(await (fetchSpy.mock.calls[0]?.[0] as Request).json()).toEqual({ token: "abc123" });
   });
 
   it("asks to check the connection when offline, and can try again", async () => {
-    const fetchSpy = mockFetch(OFFLINE, { status: 204 });
+    const fetchSpy = mockFetch(OFFLINE, LOGGED_IN);
     renderWithProviders(<VerifyEmail token="abc123" />);
 
     expect(await screen.findByRole("heading", { name: "We couldn't verify your email" })).toBeInTheDocument();
@@ -53,6 +66,8 @@ describe("VerifyEmail", () => {
 
     expect(await screen.findByRole("heading", { name: "This link doesn't work" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Log in" })).toBeInTheDocument();
+    expect(getAccessToken()).toBeUndefined();
+    expect(replace).not.toHaveBeenCalled();
   });
 
   it("asks for a new link when there's no token, without calling the API", () => {

@@ -103,3 +103,23 @@ async def test_nothing_to_say_asks_nobody(
     await notify(store, contacts, sender)([])
 
     assert contacts.asked == []
+
+
+async def test_bell_only_does_not_need_contacts_or_smtp(
+    store: InMemoryNotificationStore,
+    contacts: FakeContactDirectory,
+    sender: FakeEmailSender,
+) -> None:
+    contacts.unavailable = True
+    sender.fail_with = ConnectionError("SMTP down")
+    await notify(store, contacts, sender)([messages.driver_approved(driver_id=ADA)], email=False)
+    assert len(store.notifications) == 1 and contacts.asked == [] and sender.sent == []
+
+
+async def test_empty_bell_only_batch_does_nothing(
+    store: InMemoryNotificationStore,
+    contacts: FakeContactDirectory,
+    sender: FakeEmailSender,
+) -> None:
+    await notify(store, contacts, sender)([], email=False)
+    assert store.notifications == {} and contacts.asked == [] and sender.sent == []
