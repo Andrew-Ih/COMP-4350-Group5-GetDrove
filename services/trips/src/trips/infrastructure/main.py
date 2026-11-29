@@ -19,7 +19,7 @@ from events import stream_name
 from events.consumer import StreamConsumer
 from events.outbox import OutboxRelay
 from trips.adapters.account_events import register_handlers
-from trips.adapters.api import health, trips_router
+from trips.adapters.api import health, share_router, trips_router
 from trips.adapters.payment_events import register_payment_handlers
 from trips.adapters.persistence.tables import consumer as consumer_tables
 from trips.adapters.persistence.tables import outbox
@@ -124,6 +124,7 @@ def create_app() -> FastAPI:
     install_security(app)
 
     app.include_router(health.router)
+    app.include_router(share_router.share_router)
     app.include_router(trips_router.router)
 
     return app

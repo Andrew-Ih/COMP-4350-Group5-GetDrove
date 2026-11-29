@@ -1,5 +1,6 @@
 """Events published by the Accounts service."""
 
+from datetime import datetime
 from typing import ClassVar
 from uuid import UUID
 
@@ -72,3 +73,15 @@ class DriverRejected(EventPayload):
 
     user_id: UUID
     reason: str = Field(description="Shown to the driver, so they know what to fix.")
+
+
+class UserBlocked(EventPayload):
+    """A user blocked another (#173). Consumers: none yet (Trips asks Accounts directly, #174);
+    published so blocks can be audited and other services can react later."""
+
+    event_type: ClassVar[str] = "UserBlocked"
+    event_version: ClassVar[int] = 1
+
+    blocker_id: UUID
+    blocked_id: UUID
+    blocked_at: datetime

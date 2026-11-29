@@ -18,6 +18,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/earnings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My earnings
+         * @description Totals for the logged-in driver: pending and settled amounts, trip and seat counts, the next payout and earnings per week. Only your own earnings; a student who has never driven gets zeros.
+         */
+        get: operations["my_earnings_earnings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/earnings/trips": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My earnings per trip
+         * @description One row per completed trip with charges, most recent first, paged with `cursor`.
+         */
+        get: operations["my_earnings_trips_earnings_trips_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/methods/{payment_method_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a card
+         * @description Detaches the card from the rider's Stripe customer. Refused while the rider has an upcoming accepted ride, since its hold needs a card: add a new card to replace it instead (#464).
+         */
+        delete: operations["remove_card_methods__payment_method_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/internal/quotes": {
         parameters: {
             query?: never;
@@ -112,6 +172,139 @@ export interface components {
             /** Hascard */
             hasCard: boolean;
         };
+        /**
+         * Earnings
+         * @description A driver's earnings for the earnings page (#166). Simulated payouts (#165): no real
+         *     money moves. Refunded trips are left out.
+         */
+        Earnings: {
+            period: components["schemas"]["EarningsPeriod"];
+            /**
+             * Currency
+             * @default CAD
+             * @constant
+             */
+            currency: "CAD";
+            /**
+             * Totalcents
+             * @description Pending plus settled.
+             */
+            totalCents: number;
+            /**
+             * Pendingcents
+             * @description Captured, not paid out yet.
+             */
+            pendingCents: number;
+            /**
+             * Settledcents
+             * @description Paid out by the weekly settlement (#165).
+             */
+            settledCents: number;
+            /**
+             * Tripcount
+             * @description Completed trips with at least one charge.
+             */
+            tripCount: number;
+            /**
+             * Seatcount
+             * @description Rider seats charged on those trips.
+             */
+            seatCount: number;
+            /** Pendingtripcount */
+            pendingTripCount: number;
+            /**
+             * Nextpayouton
+             * @description When the pending amount is paid out; null if nothing is pending.
+             */
+            nextPayoutOn: string | null;
+            /**
+             * Weeks
+             * @description Earnings per week in the period, oldest first, for the chart. Weeks with nothing earned are included as 0.
+             */
+            weeks: components["schemas"]["EarningsWeek"][];
+        };
+        /** EarningsPeriod */
+        EarningsPeriod: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "term" | "all";
+            /**
+             * Label
+             * @example Fall term 2026
+             */
+            label: string;
+            /**
+             * Startson
+             * @description Null for all time.
+             */
+            startsOn: string | null;
+            /**
+             * Endson
+             * @description Null for all time.
+             */
+            endsOn: string | null;
+        };
+        /** EarningsTrip */
+        EarningsTrip: {
+            /**
+             * Tripid
+             * Format: uuid
+             */
+            tripId: string;
+            /**
+             * Departureat
+             * Format: date-time
+             */
+            departureAt: string;
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "to_campus" | "from_campus";
+            /**
+             * Ridercount
+             * @description Riders charged on this trip, no-shows included.
+             */
+            riderCount: number;
+            /** Amountcents */
+            amountCents: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "settled";
+            /**
+             * Settleson
+             * @description Pending trips only.
+             */
+            settlesOn: string | null;
+        };
+        /** EarningsTrips */
+        EarningsTrips: {
+            /**
+             * Items
+             * @description Most recent first.
+             */
+            items: components["schemas"]["EarningsTrip"][];
+            /**
+             * Nextcursor
+             * @description Pass as `cursor` for the next page; null at the end.
+             */
+            nextCursor: string | null;
+        };
+        /** EarningsWeek */
+        EarningsWeek: {
+            /**
+             * Weekstart
+             * Format: date
+             * @description The Monday the week starts on (Winnipeg time).
+             */
+            weekStart: string;
+            /** Amountcents */
+            amountCents: number;
+        };
         /** HealthOut */
         HealthOut: {
             /**
@@ -162,7 +355,7 @@ export interface components {
             expYear: number;
             /**
              * Isdefault
-             * @description The card holds are placed on: the most recently added one. Removing cards and choosing the default aren't part of Sprint 2.
+             * @description The card holds are placed on: the most recently added one. Adding a card replaces the old one; a card can be removed with `DELETE /methods/{id}` (#464).
              */
             isDefault: boolean;
         };
@@ -258,6 +451,272 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthOut"];
+                };
+            };
+        };
+    };
+    my_earnings_earnings_get: {
+        parameters: {
+            query?: {
+                /** @description This term (Fall 2026, from Payments' settings) or all time. */
+                period?: "term" | "all";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Earnings"];
+                };
+            };
+            /** @description Missing or invalid access token (code `unauthorized`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Unauthorized",
+                     *       "status": 401,
+                     *       "detail": "Missing or invalid access token",
+                     *       "instance": "/earnings",
+                     *       "code": "unauthorized",
+                     *       "requestId": "b1e2c3d4e5f6"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Invalid input; `errors` lists the fields (code `invalid_input`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Unprocessable Content",
+                     *       "status": 422,
+                     *       "detail": "Invalid input",
+                     *       "instance": "/earnings",
+                     *       "code": "invalid_input",
+                     *       "requestId": "b1e2c3d4e5f6",
+                     *       "errors": [
+                     *         {
+                     *           "field": "fieldName",
+                     *           "message": "Field required"
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    my_earnings_trips_earnings_trips_get: {
+        parameters: {
+            query?: {
+                /** @description This term (Fall 2026, from Payments' settings) or all time. */
+                period?: "term" | "all";
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EarningsTrips"];
+                };
+            };
+            /** @description Missing or invalid access token (code `unauthorized`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Unauthorized",
+                     *       "status": 401,
+                     *       "detail": "Missing or invalid access token",
+                     *       "instance": "/earnings/trips",
+                     *       "code": "unauthorized",
+                     *       "requestId": "b1e2c3d4e5f6"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Invalid input; `errors` lists the fields (code `invalid_input`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Unprocessable Content",
+                     *       "status": 422,
+                     *       "detail": "Invalid input",
+                     *       "instance": "/earnings/trips",
+                     *       "code": "invalid_input",
+                     *       "requestId": "b1e2c3d4e5f6",
+                     *       "errors": [
+                     *         {
+                     *           "field": "fieldName",
+                     *           "message": "Field required"
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    remove_card_methods__payment_method_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payment_method_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing or invalid access token (code `unauthorized`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Unauthorized",
+                     *       "status": 401,
+                     *       "detail": "Missing or invalid access token",
+                     *       "instance": "/methods/{payment_method_id}",
+                     *       "code": "unauthorized",
+                     *       "requestId": "b1e2c3d4e5f6"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No card with this ID on your account (code `card_not_found`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Not Found",
+                     *       "status": 404,
+                     *       "detail": "No card with this ID on your account",
+                     *       "instance": "/methods/{payment_method_id}",
+                     *       "code": "card_not_found",
+                     *       "requestId": "b1e2c3d4e5f6"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description You have an upcoming accepted ride; add a new card to replace this one instead (code `card_in_use`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Conflict",
+                     *       "status": 409,
+                     *       "detail": "You have an upcoming accepted ride; add a new card to replace this one instead",
+                     *       "instance": "/methods/{payment_method_id}",
+                     *       "code": "card_in_use",
+                     *       "requestId": "b1e2c3d4e5f6"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Invalid input; `errors` lists the fields (code `invalid_input`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Unprocessable Content",
+                     *       "status": 422,
+                     *       "detail": "Invalid input",
+                     *       "instance": "/methods/{payment_method_id}",
+                     *       "code": "invalid_input",
+                     *       "requestId": "b1e2c3d4e5f6",
+                     *       "errors": [
+                     *         {
+                     *           "field": "fieldName",
+                     *           "message": "Field required"
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Stripe can't be reached right now (code `payments_unavailable`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Service Unavailable",
+                     *       "status": 503,
+                     *       "detail": "Stripe can't be reached right now",
+                     *       "instance": "/methods/{payment_method_id}",
+                     *       "code": "payments_unavailable",
+                     *       "requestId": "b1e2c3d4e5f6"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
         };
