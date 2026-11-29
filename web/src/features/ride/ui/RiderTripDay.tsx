@@ -169,7 +169,7 @@ function LoadError({ error, onRetry }: { error: ApiError | null; onRetry: () => 
   if (code === "trip_cancelled") {
     return (
       <Message title="This trip was cancelled">
-        <p>The driver cancelled it. You weren&apos;t charged, and your card hold was released.</p>
+        <p>The driver cancelled it. You won&apos;t be charged, and any hold on your card will be released.</p>
         <Link href="/ride" className={buttonStyles({ size: "md", fullWidth: true })}>
           Find another ride
         </Link>

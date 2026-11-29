@@ -44,6 +44,7 @@ describe("rider trip day", () => {
     expect(riderTripDayHref("t1")).toBe("/ride/trip/t1/day");
     expect(myEntry(day())?.requestId).toBe("q1");
     expect(myEntry(day({ passengers: [] }))).toBeUndefined();
+    expect(myEntry(day({ viewerRole: "driver" }))).toBeUndefined();
   });
 
   it("labels the status for a rider", () => {
@@ -78,7 +79,7 @@ describe("rider trip day", () => {
     expect(headline(day({ status: "completed" }), me({ status: "no_show" })).title).toBe("You were marked as a no-show");
     expect(headline(day({ status: "completed", completedAt: at("08:15") }), me({ status: "picked_up" }))).toEqual({
       title: "Trip complete",
-      text: "Finished at 8:15 AM. Thanks for riding with Andrew. Your share is charged now.",
+      text: "Finished at 8:15 AM. Thanks for riding with Andrew. Your share will be charged to your card.",
     });
   });
 

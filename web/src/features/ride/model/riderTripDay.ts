@@ -7,9 +7,9 @@ export function riderTripDayHref(tripId: string): string {
   return `/ride/trip/${tripId}/day`;
 }
 
-/** The rider's own entry. A rider's trip day only carries theirs. */
+/** The rider's own entry: a rider's trip day only carries theirs. None for the driver's view. */
 export function myEntry(day: TripDay): TripDayPassenger | undefined {
-  return day.passengers[0];
+  return day.viewerRole === "rider" ? day.passengers[0] : undefined;
 }
 
 /** "Scheduled", "Under way" or "Completed". */
@@ -39,7 +39,7 @@ export function headline(day: TripDay, me: TripDayPassenger | undefined): Headli
   if (day.status === "completed") {
     return {
       title: "Trip complete",
-      text: `${day.completedAt ? `Finished at ${formatClock(day.completedAt)}. ` : ""}Thanks for riding with ${driver}. Your share is charged now.`,
+      text: `${day.completedAt ? `Finished at ${formatClock(day.completedAt)}. ` : ""}Thanks for riding with ${driver}. Your share will be charged to your card.`,
     };
   }
   if (day.status === "in_progress" && me?.status === "picked_up") {

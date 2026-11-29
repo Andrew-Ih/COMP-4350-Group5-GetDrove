@@ -75,10 +75,12 @@ const request: SeatRequest = {
   decidedAt: minutes(-590),
 };
 
-function api(answer: { status: number; body?: unknown }) {
+type Answer = { status: number; body?: unknown };
+
+function api(answer: Answer | (() => Answer)) {
   return mockApi({
     "/accounts/me": { status: 200, body: maya },
-    [`/trips/${TRIP_ID}/day`]: answer,
+    [`/trips/${TRIP_ID}/day`]: typeof answer === "function" ? () => answer() : answer,
     "/trips/requests/q1": { status: 200, body: request },
     "/geometry": { status: 404, body: problem(404, "route_not_found", "no") },
   });
@@ -134,14 +136,40 @@ describe("RiderTripDay", () => {
     renderWithProviders(<RiderTripDay tripId={TRIP_ID} />);
 
     expect(await screen.findByRole("heading", { name: "Trip complete" })).toBeInTheDocument();
-    expect(screen.getByText(/Your share is charged now/)).toBeInTheDocument();
+    expect(screen.getByText(/Your share will be charged to your card/)).toBeInTheDocument();
   });
 
   it("sends the driver to their own page", async () => {
-    api({ status: 200, body: day({ viewerRole: "driver" }) });
+    const fetchSpy = api({ status: 200, body: day({ viewerRole: "driver" }) });
     renderWithProviders(<RiderTripDay tripId={TRIP_ID} />);
+    await screen.findByRole("link", { name: "Open the driver's page" });
+    // The driver's view lists every rider: none of their requests is looked up here.
+    const asked = fetchSpy.mock.calls.map(([input]) => new URL(input instanceof Request ? input.url : String(input)).pathname);
+    expect(asked.some((path) => path.includes("/trips/requests/"))).toBe(false);
 
     expect(await screen.findByRole("link", { name: "Open the driver's page" })).toHaveAttribute("href", "/drive/trips/t1/day");
+  });
+
+  it("follows the trip on its own while the page is open", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const steps = [
+        day(),
+        day({ status: "in_progress", startedAt: minutes(0) }),
+        day({ status: "in_progress", startedAt: minutes(0), passengers: [mine({ status: "picked_up", markedAt: minutes(0) })] }),
+      ];
+      let polls = 0;
+      api(() => ({ status: 200, body: steps[Math.min(polls++, steps.length - 1)] }));
+      renderWithProviders(<RiderTripDay tripId={TRIP_ID} />);
+
+      expect(await screen.findByRole("heading", { name: /^Pickup at / })).toBeInTheDocument();
+      await vi.advanceTimersByTimeAsync(15_000);
+      expect(await screen.findByRole("heading", { name: "Andrew is on the way" })).toBeInTheDocument();
+      await vi.advanceTimersByTimeAsync(15_000);
+      expect(await screen.findByRole("heading", { name: "On your way" })).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("tells someone without a seat that it isn't their trip", async () => {
