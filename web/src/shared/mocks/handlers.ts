@@ -8,6 +8,7 @@ import { chatHandlers } from "./chat";
 import { adminUser, driverProfile, maya, myTrips, searchResultsFor, tripDetailFor } from "./data";
 import { driveHandlers } from "./drive";
 import { driverHandlers } from "./driver";
+import { earningsHandlers } from "./earnings";
 import { myRidesHandlers } from "./myRides";
 import { notificationHandlers } from "./notifications";
 import { paymentHandlers } from "./payments";
@@ -67,6 +68,7 @@ export const handlers = [
   ...myRidesHandlers, // the rider's side of My trips (#131): see myRides.ts
   ...notificationHandlers, // the notification bell (#147): see notifications.ts
   ...requestHandlers, // the driver's requests on a trip (#142), with a demo trip: see requests.ts
+  ...earningsHandlers, // the driver's earnings (#166): see earnings.ts
   ...paymentHandlers, // saving a payment card (#152): see payments.ts
   ...placeHandlers, // typing an address to choose your area (#257): see places.ts
   ...sessionHandlers, // staying logged in and logging out (#225): see session.ts
