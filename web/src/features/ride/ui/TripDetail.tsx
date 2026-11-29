@@ -14,6 +14,7 @@ import { AppHeader, Avatar, Button, buttonStyles, Eyebrow, MapLayout, PrivacyNot
 
 import { useCancelSeatRequest, useProfile, useRequestSeat, useRoute, useSeatRequest, useTripDetail } from "../hooks/useTripDetail";
 import { formatClock, formatMoney, formatWalk, routeCoordinates } from "../model/results";
+import { riderTripDayHref, riderTripDayLink } from "../model/riderTripDay";
 import { AREA_RADIUS_METERS, type SearchQuery, toQueryString } from "../model/search";
 import {
   afterRejecting,
@@ -229,6 +230,22 @@ function Trip({
   const [choosing, setChoosing] = useState(false);
   const state = availability(trip);
   const name = profile?.firstName;
+  // An accepted rider's way to the trip day (#162), from 12 hours before departure.
+  const dayLink = request?.status === "accepted" ? riderTripDayLink(trip, new Date()) : undefined;
+
+  // Departed, for a rider on it, isn't "look for another trip": it's their trip.
+  if (state === "departed" && dayLink) {
+    return (
+      <Message
+        title={trip.status === "completed" ? "This trip is over" : trip.status === "in_progress" ? "Your trip is under way" : "It's time for your trip"}
+      >
+        <p>Your pickup, your driver and the trip&apos;s progress are on its trip-day page.</p>
+        <Link href={riderTripDayHref(tripId)} className={buttonStyles({ size: "md", fullWidth: true })}>
+          {dayLink}
+        </Link>
+      </Message>
+    );
+  }
 
   if (state === "cancelled" || state === "departed") {
     return (
@@ -323,6 +340,7 @@ function Trip({
             back={back}
             excluded={excluded}
             disabled={finding}
+            dayLink={dayLink}
           />
         </>
       ) : excluded.length > 0 && rider ? (
@@ -456,6 +474,7 @@ function RequestArea({
   back,
   excluded,
   disabled,
+  dayLink,
 }: {
   tripId: string;
   state: "open" | "full";
@@ -468,6 +487,7 @@ function RequestArea({
   back: Back;
   excluded: string[];
   disabled: boolean;
+  dayLink: string | undefined;
 }) {
   const send = useRequestSeat(tripId, onSent);
   const cancel = useCancelSeatRequest(tripId);
@@ -486,6 +506,11 @@ function RequestArea({
           Be at {request.pickup.label} a few minutes early.
           {vehicle ? ` Look for a ${vehicle.colour} ${vehicle.make} ${vehicle.model}, plate ${vehicle.plate}.` : ""}
         </Notice>
+        {dayLink && (
+          <Link href={riderTripDayHref(tripId)} className={buttonStyles({ size: "md", fullWidth: true })}>
+            {dayLink}
+          </Link>
+        )}
         {confirming ? (
           <div role="group" aria-label="Cancel your seat?" className="space-y-3 rounded-lg border-2 border-line p-4">
             <p className="font-semibold">Cancel your seat? {driver} will be told, and the seat goes back to other riders.</p>
