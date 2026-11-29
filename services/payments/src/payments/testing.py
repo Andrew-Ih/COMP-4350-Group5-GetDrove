@@ -1,11 +1,12 @@
 """Stateful test doubles for card setup; no Stripe or database calls."""
 
 from dataclasses import replace
+from datetime import UTC, datetime
 from uuid import UUID
 
 from payments.application.cards import Cards
 from payments.application.ports import PaymentGatewayError, SetupIntentResult
-from payments.domain.cards import CardView, Customer, SavedCard
+from payments.domain.cards import CardView, Customer, HoldsNeedingCards, SavedCard
 
 
 class MemoryCustomers:
@@ -73,14 +74,10 @@ class MemoryCardUsage:
     """What active holds need, set directly by tests."""
 
     def __init__(self) -> None:
-        self.held: set[str] = set()
-        self.unplaced: set[UUID] = set()
+        self.holds = HoldsNeedingCards()
 
-    async def held_cards(self, customer_id: str) -> set[str]:
-        return set(self.held)
-
-    async def has_unplaced_hold(self, rider_id: UUID) -> bool:
-        return rider_id in self.unplaced
+    async def needs(self, rider_id: UUID, customer_id: str, now: datetime) -> HoldsNeedingCards:
+        return self.holds
 
 
 class FakeOperations:
@@ -94,12 +91,9 @@ class FakeOperations:
         customer_id = await self.cards.ensure_customer(user_id)
         return await self.cards.setup(customer_id)
 
-    async def methods(self, user_id: UUID, *, retire_replaced: bool = False) -> list[CardView]:
+    async def methods(self, user_id: UUID) -> list[CardView]:
         customer = await self.cards.customers.get(user_id)
         methods = await self.cards.methods(customer)
-        if retire_replaced and customer is not None and customer.stripe_customer_id is not None:
-            held = await self.usage.held_cards(customer.stripe_customer_id)
-            methods = await self.cards.retire_replaced(methods, held)
         default_id = next((item.card.id for item in methods if item.is_default), None)
         if customer is not None and customer.default_payment_method_id != default_id:
             await self.cards.customers.update_default(customer, default_id)
@@ -107,16 +101,7 @@ class FakeOperations:
 
     async def remove(self, user_id: UUID, card_id: str) -> None:
         customer = await self.cards.customers.get(user_id)
-        held = (
-            await self.usage.held_cards(customer.stripe_customer_id)
-            if customer is not None and customer.stripe_customer_id is not None
-            else set()
-        )
-        default_id = await self.cards.remove(
-            customer,
-            card_id,
-            held=held,
-            unplaced_hold=await self.usage.has_unplaced_hold(user_id),
-        )
+        holds = await self.usage.needs(user_id, "", datetime.now(UTC))
+        default_id = await self.cards.remove(customer, card_id, holds)
         if customer is not None and customer.default_payment_method_id != default_id:
             await self.cards.customers.update_default(customer, default_id)

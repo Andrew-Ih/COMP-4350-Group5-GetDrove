@@ -1,6 +1,7 @@
 """Customer references and safe card display information; never raw card details."""
 
 from dataclasses import dataclass
+from datetime import timedelta
 from uuid import UUID
 
 
@@ -27,10 +28,15 @@ class CardView:
     is_default: bool
 
 
-# ---------------------------------------------------------------- one card per rider (#464)
+# ---------------------------------------------------------------- removing a card (#464)
 #
 # The newest card is the one holds use. A card stays attached while an active hold is
 # placed on it (or being placed): that payment must still be charged or released.
+
+# A hold due to be placed this soon may already be taking the rider's newest card: the
+# worker looks the card up, then saves it on the hold. While one is, no card is removed, so
+# the worker can't save a card that's just been removed. It's placed within seconds.
+PLACING_SOON = timedelta(minutes=5)
 
 
 def newest(cards: list[SavedCard]) -> SavedCard | None:
@@ -39,18 +45,17 @@ def newest(cards: list[SavedCard]) -> SavedCard | None:
     return max(cards, key=lambda card: (card.created, card.id), default=None)
 
 
-def replaced(cards: list[SavedCard], held: set[str]) -> list[str]:
-    """Older cards a newer one has replaced, except any a hold is placed on."""
-    current = newest(cards)
-    return [card.id for card in cards if card != current and card.id not in held]
+@dataclass(frozen=True)
+class HoldsNeedingCards:
+    """What the rider's active holds need from their cards (see ``CardUsage``)."""
+
+    held: frozenset[str] = frozenset()  # cards a hold is placed on, or being placed on
+    unplaced: bool = False  # a hold will take their newest card when it's placed
+    placing_soon: bool = False  # ...and is due within PLACING_SOON
 
 
-def removable(card_id: str, cards: list[SavedCard], held: set[str], unplaced_hold: bool) -> bool:
-    """Whether removing the card leaves every active hold a card to use.
-
-    ``held``: cards a hold is placed on (or being placed on). ``unplaced_hold``: the rider
-    has a hold that will take their newest card when it's placed, so their last card stays.
-    """
-    if card_id in held:
+def removable(card_id: str, cards: list[SavedCard], holds: HoldsNeedingCards) -> bool:
+    """Whether removing the card leaves every active hold a card to use."""
+    if card_id in holds.held or holds.placing_soon:
         return False
-    return not unplaced_hold or any(card.id != card_id for card in cards)
+    return not holds.unplaced or any(card.id != card_id for card in cards)

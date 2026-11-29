@@ -51,11 +51,15 @@ _To be filled in as endpoints are added: link to the OpenAPI spec in `contracts/
 
 ### Removing and replacing a card ([#464](https://github.com/Andrew-Ih/COMP-4350-Group5-GetDrove/issues/464))
 
-A rider keeps one card. The newest is the default, and the one holds use.
+The newest card is the default, and the one holds use.
 
 - **`DELETE /methods/{paymentMethodId}`** removes the card from the rider's Stripe customer (detached, not just hidden), so asking for a seat needs a card again. `404 card_not_found` if it isn't one of their cards; `503 payments_unavailable` if Stripe can't be reached.
-- **Refused with `409 card_in_use`** while an active hold (scheduled or placed, not being released) needs it: a hold is placed, or being placed, on that card; or a hold still has to be placed (e.g. a ride booked a week ahead) and it's the rider's last card. Adding a new card is the way to replace it.
-- **Replacing:** adding a card through Stripe Elements doesn't tell us, but the web app refetches `GET /methods` right after, and that removes the older cards in Stripe. A card a hold is placed on stays until that hold is charged or released, and is removed on a later visit; so does one Stripe won't remove right now. Trips' card check and the hold worker only read cards, never remove them.
+- **Refused with `409 card_in_use`** while an active hold (scheduled or placed, not being released) needs it:
+  - a hold is placed, or being placed, on that card;
+  - a hold still has to be placed (e.g. a ride booked a week ahead) and it's the rider's last card;
+  - a hold is due to be placed within 5 minutes (`PLACING_SOON`): the hold worker may be saving the rider's newest card on it right now, so no card goes until it's placed (within seconds).
+- **One removal per rider at a time:** the rider's `customers` row stays locked from reading what the holds need until the card is detached, Stripe calls included. Otherwise two removals at once could each see "another card is left".
+- **Replacing a card:** the web app adds the new card, then removes the old one with `DELETE`, with the same checks: if a payment is held on the old card, it gets `409` and the card stays until that hold is charged or released. `GET /methods` only reads, so refetching it never changes anything.
 
 ## Events
 

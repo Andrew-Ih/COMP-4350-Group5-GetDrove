@@ -6,7 +6,7 @@ from enum import StrEnum
 from typing import Protocol
 from uuid import UUID
 
-from payments.domain.cards import Customer, SavedCard
+from payments.domain.cards import Customer, HoldsNeedingCards, SavedCard
 from payments.domain.holds import FailureReason, PaymentHold, SavedPaymentCard
 
 
@@ -104,14 +104,10 @@ class CardUsage(Protocol):
     """Which cards active holds need (#464). Active: scheduled or authorized, not being
     released."""
 
-    async def held_cards(self, customer_id: str) -> set[str]:
-        """Payment method IDs of the customer's that an active hold is placed on, or is
-        being placed on."""
-        ...
-
-    async def has_unplaced_hold(self, rider_id: UUID) -> bool:
-        """Whether the rider has an active hold that hasn't taken a card yet: it will use
-        their newest card when it's placed."""
+    async def needs(self, rider_id: UUID, customer_id: str, now: datetime) -> HoldsNeedingCards:
+        """The customer's cards an active hold is placed (or being placed) on; whether the
+        rider has an active hold that hasn't taken a card yet; and whether one of those is
+        due to be placed by ``now + PLACING_SOON``."""
         ...
 
 

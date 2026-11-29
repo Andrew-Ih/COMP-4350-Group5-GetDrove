@@ -1,6 +1,5 @@
 """Card setup, discovery and removal through provider references, not card data."""
 
-import logging
 from dataclasses import replace
 from uuid import UUID, uuid4
 
@@ -11,9 +10,14 @@ from payments.application.ports import (
     PaymentGatewayPort,
     SetupIntentResult,
 )
-from payments.domain.cards import CardView, Customer, SavedCard, newest, removable, replaced
-
-logger = logging.getLogger(__name__)
+from payments.domain.cards import (
+    CardView,
+    Customer,
+    HoldsNeedingCards,
+    SavedCard,
+    newest,
+    removable,
+)
 
 
 class PaymentsUnavailableError(DomainError):
@@ -71,19 +75,20 @@ class Cards:
         return [CardView(card=card, is_default=card == current) for card in cards]
 
     async def remove(
-        self, customer: Customer | None, card_id: str, *, held: set[str], unplaced_hold: bool
+        self, customer: Customer | None, card_id: str, holds: HoldsNeedingCards
     ) -> str | None:
         """Remove one of the rider's cards in Stripe (#464); return the new default.
 
-        Refused while an active hold needs it: ``held`` and ``unplaced_hold`` come from
-        ``CardUsage``. Another rider's card, or one already removed, is not found.
+        Refused while an active hold needs it (``holds``, from ``CardUsage``). Another
+        rider's card, or one already removed, is not found. To replace a card, the web app
+        adds the new one, then removes the old one with this.
         """
         if customer is None or customer.stripe_customer_id is None:
             raise CardNotFoundError()
         cards = await self._list(customer.stripe_customer_id)
         if not any(card.id == card_id for card in cards):
             raise CardNotFoundError()
-        if not removable(card_id, cards, held, unplaced_hold):
+        if not removable(card_id, cards, holds):
             raise CardInUseError()
         try:
             await self.gateway.detach_card(
@@ -93,24 +98,6 @@ class Cards:
             raise PaymentsUnavailableError() from None
         remaining = newest([card for card in cards if card.id != card_id])
         return remaining.id if remaining else None
-
-    async def retire_replaced(self, methods: list[CardView], held: set[str]) -> list[CardView]:
-        """After a new card is added, remove the older ones in Stripe, so only one card
-        stays saved (#464). A card a hold is placed on stays until that hold is done.
-
-        Best effort: a card Stripe won't remove now stays listed and is tried next time.
-        """
-        retired: set[str] = set()
-        for card_id in replaced([item.card for item in methods], held):
-            try:
-                await self.gateway.detach_card(
-                    payment_method_id=card_id, idempotency_key=f"detach:{card_id}"
-                )
-            except PaymentGatewayError:
-                logger.warning("Could not remove a replaced card", extra={"card_id": card_id})
-                continue
-            retired.add(card_id)
-        return [item for item in methods if item.card.id not in retired]
 
     async def _list(self, customer_id: str) -> list[SavedCard]:
         try:
