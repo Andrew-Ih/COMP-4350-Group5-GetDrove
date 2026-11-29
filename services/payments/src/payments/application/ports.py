@@ -7,6 +7,7 @@ from typing import Protocol
 from uuid import UUID
 
 from payments.domain.cards import Customer, SavedCard
+from payments.domain.earnings import EarningsEntry
 from payments.domain.holds import FailureReason, PaymentHold, SavedPaymentCard
 
 
@@ -115,6 +116,13 @@ class HoldRepository(Protocol):
     async def release_trip(
         self, trip_id: UUID, driver_id: UUID, correlation_id: str | None, now: datetime
     ) -> None: ...
+
+
+class EarningsRepository(Protocol):
+    async def add(self, entry: EarningsEntry) -> bool:
+        """Save the entry unless one already exists for its ``payment_id``; return whether
+        it was added. A charge is never recorded twice."""
+        ...
 
 
 class HoldEvents(Protocol):
