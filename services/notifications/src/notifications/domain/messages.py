@@ -54,7 +54,7 @@ def trip_started(*, rider_id: UUID, trip_id: UUID) -> Message:
         rider_id,
         NotificationType.TRIP_STARTED,
         "Trip started",
-        "Your driver has started the trip.",
+        "Your driver has started the trip. Head to your pickup point now.",
         f"/ride/trip/{trip_id}",
         trip_id=trip_id,
     )
@@ -72,12 +72,15 @@ def rider_picked_up(*, rider_id: UUID, trip_id: UUID, request_id: UUID) -> Messa
     )
 
 
-def rider_no_show(*, rider_id: UUID, trip_id: UUID, request_id: UUID) -> Message:
+def rider_no_show(
+    *, rider_id: UUID, trip_id: UUID, request_id: UUID, departure_at: datetime
+) -> Message:
     return Message(
         rider_id,
         NotificationType.RIDER_NO_SHOW,
         "Marked as a no-show",
-        "Your driver marked you as a no-show. You will be charged your full share.",
+        f"Your driver marked you as a no-show for your trip on {when(departure_at)}. "
+        "No-shows are charged their full share.",
         f"/ride/trip/{trip_id}",
         trip_id=trip_id,
         request_id=request_id,
@@ -96,7 +99,7 @@ def request_expired(*, rider_id: UUID, trip_id: UUID, request_id: UUID) -> Messa
         rider_id,
         NotificationType.REQUEST_EXPIRED,
         "Request expired",
-        "Request expired. The driver started the trip before answering your request. "
+        "The driver started the trip before answering your request. "
         "You weren't charged. Search for another ride.",
         FIND_A_RIDE,
         trip_id=trip_id,

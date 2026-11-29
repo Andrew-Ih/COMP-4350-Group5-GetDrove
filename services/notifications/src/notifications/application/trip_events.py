@@ -41,13 +41,16 @@ class TripEventNotifications:
             email=False,
         )
 
-    async def rider_no_show(self, *, trip_id: UUID, request_id: UUID, rider_id: UUID) -> None:
+    async def rider_no_show(
+        self, *, trip_id: UUID, request_id: UUID, rider_id: UUID, departure_at: datetime
+    ) -> None:
         await self._notify(
             [
                 messages.rider_no_show(
                     rider_id=rider_id,
                     trip_id=trip_id,
                     request_id=request_id,
+                    departure_at=departure_at,
                 )
             ]
         )
@@ -177,8 +180,8 @@ class TripEventNotifications:
         self, *, trip_id: UUID, rider_ids: Sequence[UUID], departure_at: datetime
     ) -> None:
         # Trips lists every rider with a pending or accepted request: they all need to know,
-        # including those still waiting, who aren't trip members yet.
-        await self._members.end_trip(trip_id)
+        # including those still waiting, who aren't trip members yet. The members stay
+        # members, so they can still read the trip's (now read-only) chat (#61).
         await self._notify(
             messages.trip_cancelled(rider_ids=rider_ids, trip_id=trip_id, departure_at=departure_at)
         )

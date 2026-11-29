@@ -83,7 +83,10 @@ def notification_handlers(
     async def on_rider_no_show(event: EventEnvelope, session: AsyncSession) -> None:
         data = event.payload_as(RiderNoShow)
         await use_case(session).rider_no_show(
-            trip_id=data.trip_id, request_id=data.request_id, rider_id=data.rider_id
+            trip_id=data.trip_id,
+            request_id=data.request_id,
+            rider_id=data.rider_id,
+            departure_at=data.departure_at,
         )
 
     async def on_trip_completed(event: EventEnvelope, session: AsyncSession) -> None:

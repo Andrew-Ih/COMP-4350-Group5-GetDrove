@@ -1,6 +1,6 @@
 """Admins reviewing applications to drive (#127) over HTTP, against a real PostgreSQL:
 the list, approving and rejecting (with their events in the outbox), and the make_admin
-command."""
+and remove_admin commands."""
 
 import asyncio
 from collections.abc import Awaitable, Callable
@@ -8,12 +8,18 @@ from typing import Any
 
 import pytest
 from httpx import AsyncClient, Response
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select, update
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from accounts.adapters.persistence.tables import outbox, users
+from accounts.adapters.persistence.unit_of_work import SqlUnitOfWork
+from accounts.adapters.persistence.user_repository import SqlUserRepository
+from accounts.application.admin import RemoveAdmin
+from accounts.domain.email import Email
+from accounts.domain.errors import LastAdminError
 from accounts.domain.user import User
 from accounts.infrastructure.make_admin import main as make_admin
+from accounts.infrastructure.remove_admin import main as remove_admin
 
 # The log_in fixture (conftest.py): creates a verified student and logs them in.
 LogIn = Callable[..., Awaitable[tuple[User, dict[str, str]]]]
@@ -254,3 +260,94 @@ async def test_make_admin_for_an_unknown_email_fails(
 def test_make_admin_needs_exactly_one_email(capsys: pytest.CaptureFixture[str]) -> None:
     assert make_admin([]) == 2
     assert "Usage" in capsys.readouterr().err
+
+
+# ---------------------------------------------------------------- remove_admin (#468)
+
+
+async def test_remove_admin_takes_the_role_at_the_next_login(
+    api: AsyncClient, session: AsyncSession, log_in: LogIn, capsys: pytest.CaptureFixture[str]
+) -> None:
+    ada, _ = await log_in("ada")
+    await log_in("bob")
+    for email in ("ada@myumanitoba.ca", "bob@myumanitoba.ca"):
+        assert await asyncio.to_thread(make_admin, [email]) == 0
+
+    code = await asyncio.to_thread(remove_admin, ["ada@myumanitoba.ca"])
+
+    assert code == 0
+    assert "is no longer an admin" in capsys.readouterr().out
+    is_admin = await session.scalar(select(users.c.is_admin).where(users.c.id == ada.id))
+    assert is_admin is False
+    login = await api.post(
+        "/auth/login", json={"email": "ada@myumanitoba.ca", "password": "correct horse battery"}
+    )
+    new_headers = {"Authorization": f"Bearer {login.json()['accessToken']}"}
+    assert_problem(await api.get("/admin/drivers", headers=new_headers), 403, "forbidden")
+
+
+async def test_remove_admin_keeps_the_last_admin(
+    session: AsyncSession, log_in: LogIn, capsys: pytest.CaptureFixture[str]
+) -> None:
+    ada, _ = await log_in("ada")
+    assert await asyncio.to_thread(make_admin, ["ada@myumanitoba.ca"]) == 0
+
+    code = await asyncio.to_thread(remove_admin, ["ada@myumanitoba.ca"])
+
+    assert code == 1
+    assert "only admin" in capsys.readouterr().err
+    is_admin = await session.scalar(select(users.c.is_admin).where(users.c.id == ada.id))
+    assert is_admin is True
+
+
+async def test_remove_admin_explains_each_refusal(
+    session: AsyncSession, log_in: LogIn, capsys: pytest.CaptureFixture[str]
+) -> None:
+    await log_in("ada")
+
+    assert await asyncio.to_thread(remove_admin, ["ada@myumanitoba.ca"]) == 0
+    assert "isn't an admin" in capsys.readouterr().out
+    assert await asyncio.to_thread(remove_admin, ["nobody@myumanitoba.ca"]) == 1
+    assert "No admin role was removed" in capsys.readouterr().err
+    assert await asyncio.to_thread(remove_admin, ["someone@gmail.com"]) == 1
+    assert remove_admin([]) == 2
+    assert "Usage" in capsys.readouterr().err
+
+
+async def test_two_removals_at_once_keep_one_admin(
+    database_url: str, session: AsyncSession
+) -> None:
+    """Two admins removed at the same moment: the second removal waits for the first's lock
+    on the admin rows, then sees it would remove the last admin and refuses."""
+    accounts = SqlUserRepository(session)
+    for name in ("ada", "bob"):
+        user = User.register(Email.parse(f"{name}@myumanitoba.ca"), "hash", name.title(), "Test")
+        user.is_admin = True
+        await accounts.add(user)
+    await session.commit()
+
+    engine = create_async_engine(database_url)
+    try:
+        async with engine.connect() as first:
+            # The first removal, part way through: it holds the admin rows' lock.
+            transaction = await first.begin()
+            await first.execute(
+                select(users.c.id).where(users.c.is_admin.is_(True)).with_for_update()
+            )
+            uow = SqlUnitOfWork(async_sessionmaker(engine, expire_on_commit=False))
+            second = asyncio.create_task(RemoveAdmin(uow)("bob@myumanitoba.ca"))
+            await asyncio.sleep(0.3)
+            assert not second.done()  # waiting for the lock, not deciding on stale rows
+
+            await first.execute(
+                update(users).where(users.c.email == "ada@myumanitoba.ca").values(is_admin=False)
+            )
+            await transaction.commit()
+
+            with pytest.raises(LastAdminError):
+                await second
+    finally:
+        await engine.dispose()
+
+    admins = await session.scalars(select(users.c.email).where(users.c.is_admin.is_(True)))
+    assert list(admins) == ["bob@myumanitoba.ca"]

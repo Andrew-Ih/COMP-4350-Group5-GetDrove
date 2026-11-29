@@ -132,7 +132,7 @@ def lifecycle_event(kind: str) -> EventPayload:
             **identity,
             request_id=uuid4(),
             rider_id=RIDER,
-            departure_at=DEPARTURE,
+            departure_at=datetime(2026, 7, 6, 12, 45, tzinfo=UTC),
             marked_at=DEPARTURE,
         )
     if kind == "request_expired":
@@ -178,13 +178,23 @@ async def test_lifecycle_recipients_channels_and_duplicate_delivery(
         assert {r["body"] for r in rows} == {"Rate your riders.", "Trip complete. Rate Maya."}
         assert all("https://getdrove.example/trips" in email.text for email in sender.sent)
     if kind == "request_expired":
+        assert rows[0]["title"] == "Request expired"
         assert rows[0]["body"] == (
-            "Request expired. The driver started the trip before answering your request. "
+            "The driver started the trip before answering your request. "
             "You weren't charged. Search for another ride."
         )
         assert "https://getdrove.example/ride" in sender.sent[0].text
     if kind == "rider_no_show":
-        assert "will be charged your full share" in rows[0]["body"]
+        assert rows[0]["body"] == (
+            "Your driver marked you as a no-show for your trip on Mon, Jul 6 at 7:45 AM. "
+            "No-shows are charged their full share."
+        )
+    if kind == "trip_started":
+        assert rows[0]["body"] == (
+            "Your driver has started the trip. Head to your pickup point now."
+        )
+    if kind in {"request_expired", "rider_no_show", "trip_started"}:
+        assert rows[0]["body"] in sender.sent[0].text
     email_count = len(sender.sent)
     await redis.xadd(
         stream_name("trips"), {ENVELOPE_FIELD: envelope.to_json(), "type": envelope.type}
@@ -482,4 +492,5 @@ async def test_trip_members_follow_the_trip(
         ),
     )
     await handle_new_events(new_consumer())
-    assert await active_members(session) == set()
+    # A cancelled trip keeps its members, so they can still read its chat (#61).
+    assert await active_members(session) == {DRIVER}

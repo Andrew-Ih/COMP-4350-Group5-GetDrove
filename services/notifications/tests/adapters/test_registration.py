@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from events import EventEnvelope
 from events.catalog import RequestAccepted, SeatRequested
 from events.consumer import Handler, StreamConsumer
+from notifications.adapters.events.chat_handlers import chat_handlers
 from notifications.adapters.events.notification_handlers import notification_handlers
 from notifications.adapters.events.registration import combine, register_event_handlers
 from notifications.adapters.events.reminder_handlers import reminder_handlers
@@ -37,14 +38,15 @@ def recording(ran: list[str], name: str) -> Handler:
 
 
 def test_the_services_handlers_all_register_on_one_consumer() -> None:
-    """Notifications and reminders both handle RequestAccepted, RequestCancelled,
-    RequestDeclined and TripCancelled; this is how main.py registers them."""
+    """Notifications, reminders and the trip chat share RequestAccepted, RequestCancelled,
+    RequestDeclined, PaymentFailed and TripCancelled; this is how main.py registers them."""
     register_event_handlers(
         consumer(),
         notification_handlers(
             contacts=FakeContactDirectory(), sender=FakeEmailSender(), web_base_url="https://x"
         ),
         reminder_handlers(timedelta(minutes=30)),
+        chat_handlers(),
     )
 
 

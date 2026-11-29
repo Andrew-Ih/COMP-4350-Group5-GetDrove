@@ -52,8 +52,9 @@ REQUEST_LEAD = timedelta(hours=2)
 # Accounts tells Trips a driver is approved through an event (DriverApproved); when Trips
 # hasn't heard yet, wait and try again.
 EVENT_TRIES, EVENT_WAIT_SECONDS = 15, 2.0
-# Stripe's test Visa (4242 4242 4242 4242), as the card form would send it.
-TEST_CARD = "pm_card_visa"
+# Stripe's Canadian test Visa (4000 0012 4000 0000), as the card form would send it. Canadian,
+# like our riders' cards, so its postal code is a Canadian one (#480).
+TEST_CARD = "pm_card_ca"
 
 Wait = Callable[[float], None]
 

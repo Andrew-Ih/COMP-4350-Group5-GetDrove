@@ -126,7 +126,7 @@ async def test_a_cancellation_tells_the_driver_and_takes_the_rider_off(world: Wo
     assert await world.active() == [(DRIVER, TripRole.DRIVER)]
 
 
-async def test_a_cancelled_trip_tells_every_rider_including_ones_still_waiting(
+async def test_a_cancelled_trip_tells_every_rider_and_keeps_its_members_for_the_chat(
     world: World,
 ) -> None:
     waiting = uuid4()  # requested but not accepted yet, so not a trip member
@@ -140,7 +140,8 @@ async def test_a_cancelled_trip_tells_every_rider_including_ones_still_waiting(
         (RIDER, NotificationType.TRIP_CANCELLED),
         (waiting, NotificationType.TRIP_CANCELLED),
     ]
-    assert await world.active() == []
+    # They can still read the read-only chat (#61).
+    assert await world.active() == [(DRIVER, TripRole.DRIVER), (RIDER, TripRole.RIDER)]
 
 
 async def test_drivers_hear_about_approval(world: World) -> None:
@@ -189,6 +190,9 @@ async def test_started_only_notifies_event_riders_once_without_membership_change
         trip_id=TRIP, driver_id=DRIVER, rider_ids=[RIDER, RIDER, DRIVER]
     )
     assert world.told() == [(RIDER, NotificationType.TRIP_STARTED)]
+    [note] = world.store.notifications.values()
+    assert note.body == "Your driver has started the trip. Head to your pickup point now."
+    assert note.body in world.sender.sent[0].text
     assert [m.to for m in world.sender.sent] == ["ada@myumanitoba.ca"]
     assert await world.active() == []
 
@@ -211,11 +215,20 @@ async def test_picked_up_is_bell_only_even_with_accounts_and_smtp_down(world: Wo
 
 
 async def test_no_show_warns_only_that_rider_and_emails_them(world: World) -> None:
-    await world.events.rider_no_show(trip_id=TRIP, request_id=uuid4(), rider_id=RIDER)
+    await world.events.rider_no_show(
+        trip_id=TRIP,
+        request_id=uuid4(),
+        rider_id=RIDER,
+        departure_at=datetime(2026, 7, 6, 12, 45, tzinfo=UTC),
+    )
     assert world.told() == [(RIDER, NotificationType.RIDER_NO_SHOW)]
     [note] = world.store.notifications.values()
-    assert "marked you as a no-show" in note.body and "will be charged your full share" in note.body
+    assert note.body == (
+        "Your driver marked you as a no-show for your trip on Mon, Jul 6 at 7:45 AM. "
+        "No-shows are charged their full share."
+    )
     assert len(world.sender.sent) == 1 and world.sender.sent[0].to == "ada@myumanitoba.ca"
+    assert note.body in world.sender.sent[0].text
 
 
 async def test_completion_is_one_prompt_per_person_and_preserves_membership(world: World) -> None:
@@ -259,8 +272,9 @@ async def test_expiry_exact_wording_and_search_link(world: World) -> None:
     await world.events.request_expired(trip_id=TRIP, request_id=request, rider_id=RIDER)
     [note] = world.store.notifications.values()
     assert note.type is NotificationType.REQUEST_EXPIRED and note.request_id == request
+    assert note.title == "Request expired"
     assert note.body == (
-        "Request expired. The driver started the trip before answering your request. "
+        "The driver started the trip before answering your request. "
         "You weren't charged. Search for another ride."
     )
     [email] = world.sender.sent
