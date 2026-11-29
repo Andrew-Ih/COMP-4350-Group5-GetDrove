@@ -29,7 +29,7 @@ Each feature links to its GitHub issue, which contains its user stories and acce
 | Name | GitHub | Team role |
 |---|---|---|
 | Chimdindu Iwuchukwu (Chimdi) | [@chimd111](https://github.com/chimd111) | Project Coordinator |
-| Andrew Ihenacho | [@Andrew-Ih](https://github.com/Andrew-Ih) | GitHub Manager |
+| Andrew Iheanacho | [@Andrew-Ih](https://github.com/Andrew-Ih) | GitHub Manager |
 | Daniel Nwogo | [@nigerianpickle](https://github.com/nigerianpickle) | Documentation Lead |
 | Farouk Amusat (Fola) | [@Folariin](https://github.com/Folariin) | Task Leader |
 | Kelvin Enobie | [@KelzIv](https://github.com/KelzIv) | Quality Checker |
