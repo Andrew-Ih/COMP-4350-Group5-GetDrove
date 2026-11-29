@@ -151,3 +151,48 @@ Local processing remains opt-in with `PAYMENTS_HOLD_PROCESSING_ENABLED=true`. Pr
 Compose enables it and requires the existing Stripe test secret. See
 [hold flow](../../docs/api/payment-holds.md) and
 [rollout](../../docs/deployment/deployment.md#saved-card-payment-holds-428).
+
+
+### Capture after trip completion (#71)
+
+With `PAYMENTS_HOLD_PROCESSING_ENABLED=true`, Payments consumes `TripCompleted`
+from Trips (#156). Only `picked_up` passengers are captured; no-shows are handled
+separately by #155. Each capture uses the saved authorization and quoted CAD amount,
+without recalculating the fare or creating another payment intent.
+
+Hold row locks and `capture:<request_id>` Stripe keys protect duplicate and concurrent
+deliveries. The captured state and `PaymentCaptured(reason="trip_completed")` outbox
+event commit together. The stable payment ID is the request ID. The event supplies
+#163 with the rider, driver, trip, amount and capture time for recording earnings;
+the earnings ledger itself belongs to #163.
+
+Each picked-up rider is processed in an independent database transaction. A failed
+rider cannot roll back committed captures or stop attempts for later riders. If any
+riders fail, the completion event is retried and eventually parked by the existing
+consumer DLQ mechanism; successful riders are skipped on replay. Recover the failed
+rider's provider/hold state and replay the parked completion envelope.
+
+Before every outstanding capture, Payments retrieves the saved PaymentIntent. A
+`succeeded` intent restores the local captured state and outbox event without another
+capture request, even after Stripe's idempotency-key retention window. Only
+`requires_capture` is sent to capture; canceled, uncertain, missing or mismatched
+intents fail for reconciliation instead of reporting an unpaid ride as captured.
+
+Tests in `test_completed_trips.py` cover saved amounts, no-shows, invalid identities,
+provider failures and repeat delivery. `test_completion_pipeline.py` checks database
+rollback and concurrent delivery using disposable infrastructure. For Stripe dashboard
+verification, run the opt-in sandbox test's `complete` case with
+`RUN_STRIPE_SANDBOX_HOLD=1`; it captures CAD 6.25 on a disposable test customer and
+checks duplicate completions produce one payment and one capture event.
+
+
+Sandbox verification completed on 2026-11-29 with the real Stripe test API:
+
+- Completion test: `1 passed`; duplicate completion deliveries produced one outbox event.
+- Captured amount: CAD 6.25; PaymentIntent status: `succeeded`.
+- Charge: `ch_3UhDnnIQXqskkTT200XXqitH`; `paid=true`, `captured=true`, `livemode=false`.
+- [Stripe test dashboard record](https://dashboard.stripe.com/test/payments/pi_3UhDnnIQXqskkTT20ZiGoFzk)
+  (PaymentIntent `pi_3UhDnnIQXqskkTT20ZiGoFzk`).
+
+The record and charge were verified through Stripe's API. Visual dashboard inspection
+requires a signed-in browser and has not been performed by the automated test.
