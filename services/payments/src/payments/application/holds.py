@@ -114,7 +114,7 @@ class HoldPayments:
         await self.events.failed(failed, reason)
 
     async def capture(self, request_id: UUID) -> PaymentHold:
-        """Built for #70, deliberately not connected to trip completion until #71."""
+        """Capture the saved authorization with a stable request-based provider key."""
         hold = await self.holds.lock(request_id)
         if hold is None:
             raise ValueError("Unknown payment hold")
