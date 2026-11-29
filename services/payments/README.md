@@ -53,6 +53,19 @@ _To be filled in as endpoints are added: link to the OpenAPI spec in `contracts/
 
 _Published and consumed events, linking to `contracts/events/`._
 
+### Driver earnings ([#163](https://github.com/Andrew-Ih/COMP-4350-Group5-GetDrove/issues/163))
+
+Payments consumes its **own** `events.payments` stream (as the `payments` group, alongside `events.trips`) for one event:
+
+| Event | What Payments does |
+|---|---|
+| [`PaymentCaptured`](../../contracts/events/payment-captured.v1.json) | Records what the driver earned: one row in `earnings_entries` per charge, after the trip (#71) or for a no-show (#155) |
+
+- **One entry per charge.** `payment_id` is the table's key, so the same charge published twice (even with a new event ID) is recorded once; `processed_events` already skips repeat deliveries. A charge of $0 records nothing.
+- Recorded from the event rather than inside the charge, so every kind of charge is recorded the same way.
+- An entry starts `PENDING` and is paid out (`SETTLED`, with `settled_at`) by the weekly settlement (#165) on `settles_on`: **the Monday after the week it was charged in**, weeks running Monday to Sunday in Winnipeg time. Payouts are simulated; no real money moves.
+- The earnings page reads them through `GET /earnings` and `GET /earnings/trips` (#164).
+
 ## Stripe test mode
 
 The official async Stripe Python SDK lives in `adapters/stripe_gateway.py`, behind
