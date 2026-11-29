@@ -855,6 +855,7 @@
           "request_accepted",
           "request_declined",
           "request_cancelled",
+          "request_expired",
           "trip_cancelled",
           "driver_approved",
           "driver_rejected",

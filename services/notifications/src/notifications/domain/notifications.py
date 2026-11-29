@@ -17,6 +17,7 @@ class NotificationType(StrEnum):
     REQUEST_ACCEPTED = "request_accepted"
     REQUEST_DECLINED = "request_declined"
     REQUEST_CANCELLED = "request_cancelled"
+    REQUEST_EXPIRED = "request_expired"
     TRIP_CANCELLED = "trip_cancelled"
     DRIVER_APPROVED = "driver_approved"
     DRIVER_REJECTED = "driver_rejected"
