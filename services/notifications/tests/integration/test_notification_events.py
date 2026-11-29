@@ -299,4 +299,5 @@ async def test_trip_members_follow_the_trip(
         ),
     )
     await handle_new_events(new_consumer())
-    assert await active_members(session) == set()
+    # A cancelled trip keeps its members, so they can still read its chat (#61).
+    assert await active_members(session) == {DRIVER}
