@@ -303,6 +303,21 @@ async def test_mutations_require_driver(api: DayAPI, suffix: str) -> None:
 
 
 async def test_exact_boundary_and_invalid_transition_codes(api: DayAPI) -> None:
+    # Move departure, rather than moving the application clock before saved requests.
+    api.trip = replace(
+        api.trip,
+        departure_at=api.now + timedelta(minutes=30),
+        estimated_arrival_at=api.now + timedelta(minutes=45),
+    )
+    async with api.sessions.begin() as session:
+        await session.execute(
+            update(trips)
+            .where(trips.c.id == api.trip.id)
+            .values(
+                departure_at=api.trip.departure_at,
+                estimated_arrival_at=api.trip.estimated_arrival_at,
+            )
+        )
     api.now = api.trip.departure_at - timedelta(minutes=30, microseconds=1)
     response = await api.action("start")
     assert response.status_code == 409 and response.json()["code"] == "too_early_to_start"
@@ -329,31 +344,50 @@ async def test_exact_boundary_and_invalid_transition_codes(api: DayAPI) -> None:
 
 
 @pytest.mark.parametrize("failure", ["profiles_fail", "missing_profiles", "vehicle_fail"])
-async def test_accounts_failure_rolls_back_trip_roster_expiry_and_event(
-    api: DayAPI, failure: str
+@pytest.mark.parametrize("action", ["start", "picked-up", "no-show", "complete"])
+async def test_enrichment_failure_preserves_action_without_duplicate_events(
+    api: DayAPI,
+    failure: str,
+    action: str,
 ) -> None:
+    if action != "start":
+        assert_day(await api.action("start"))
+    if action == "complete":
+        for request in api.requests[:2]:
+            assert_day(await api.action(f"passengers/{request.id}/picked-up"))
+    previous_events = len(await api.events())
+    suffix = (
+        action if action in ("start", "complete") else f"passengers/{api.requests[0].id}/{action}"
+    )
     setattr(api, failure, True)
-    response = await api.action("start")
+    response = await api.action(suffix)
     assert response.status_code == 503 and response.json()["code"] == "accounts_unavailable"
     async with api.sessions() as session:
         trip = await SQLAlchemyTripRepository(session).get(api.trip.id)
-        assert trip is not None and trip.status is TripStatus.SCHEDULED and trip.started_at is None
-        assert (
-            list(
-                await session.scalars(
-                    select(trip_passengers.c.request_id).where(
-                        trip_passengers.c.trip_id == api.trip.id
-                    )
-                )
-            )
-            == []
+        assert trip is not None and trip.started_at == api.now
+        assert trip.status is (
+            TripStatus.COMPLETED if action == "complete" else TripStatus.IN_PROGRESS
         )
+        passengers = list(
+            await session.execute(
+                select(trip_passengers).where(trip_passengers.c.trip_id == api.trip.id)
+            )
+        )
+        assert len(passengers) == 2
+        if action in ("picked-up", "no-show"):
+            assert next(
+                p for p in passengers if p.request_id == api.requests[0].id
+            ).status == action.replace("-", "_")
         pending = await SQLAlchemySeatRequestRepository(session).get(api.requests[2].id)
-        assert pending is not None and pending.status is RequestStatus.PENDING
-    assert await api.events() == []
+        assert pending is not None and pending.status is RequestStatus.EXPIRED
+        assert pending.decided_at == api.now
+    assert len(await api.events()) == previous_events + 1
+    # Retrying even while Accounts is unavailable must reject the already-recorded action.
+    response = await api.action(suffix)
+    assert response.status_code == 409
     setattr(api, failure, False)
-    assert_day(await api.action("start"))
-    assert len(await api.events()) == 1
+    assert_day(await api.day())
+    assert len(await api.events()) == previous_events + 1
 
 
 async def test_empty_trip_can_start_and_complete_and_repeats_conflict(api: DayAPI) -> None:
@@ -440,6 +474,11 @@ async def test_cancelled_trip_and_unknown_trip_errors(api: DayAPI) -> None:
     assert (await api.action("cancel")).status_code == 200
     response = await api.day()
     assert response.status_code == 409 and response.json()["code"] == "trip_cancelled"
+    for rider_id in (api.requests[0].rider_id, uuid4()):
+        response = await api.day(rider_id)
+        assert response.status_code == 409 and response.json()["code"] == "trip_cancelled"
+        assert not {"trip", "driver", "passengers", "vehicle"} & response.json().keys()
+    assert api.calls == []
     response = await api.action("start")
     assert response.status_code == 409 and response.json()["code"] == "trip_not_startable"
     response = await api.client.get(f"/{uuid4()}/day", headers=api.auth.headers())
@@ -588,55 +627,6 @@ async def test_poll_does_not_hold_a_trip_lock_during_accounts_http(api: DayAPI) 
     assert_day(response)
 
 
-@pytest.mark.parametrize("change", ["accept", "decline", "cancel", "payment_failed"])
-async def test_start_revalidates_roster_changed_during_accounts_http(
-    api: DayAPI, change: str
-) -> None:
-    from trips.application.payment_failed import HandlePaymentFailed
-
-    entered, gate = asyncio.Event(), asyncio.Event()
-    api.accounts_entered, api.accounts_gate = entered, gate
-    task = asyncio.create_task(api.action("start"))
-    changed = api.requests[2] if change == "accept" else api.requests[0]
-    try:
-        await asyncio.wait_for(entered.wait(), 3)
-        if change == "payment_failed":
-            async with api.sessions.begin() as session:
-                await HandlePaymentFailed(SQLAlchemySeatRequestRepository(session)).execute(
-                    request_id=changed.id,
-                    trip_id=api.trip.id,
-                    rider_id=changed.rider_id,
-                    now=api.now,
-                )
-        else:
-            response = await asyncio.wait_for(
-                api.client.post(
-                    f"/requests/{changed.id}/{change}",
-                    headers=api.auth.headers(
-                        user_id=changed.rider_id if change == "cancel" else None
-                    ),
-                ),
-                3,
-            )
-            assert response.status_code == 200, response.text
-    finally:
-        gate.set()
-        response = await asyncio.wait_for(task, 3)
-    data = assert_day(response)
-    ids = {p["requestId"] for p in data["passengers"]}
-    expected = {str(r.id) for r in api.requests[:2]}
-    if change == "accept":
-        expected.add(str(changed.id))
-    else:
-        expected.remove(str(changed.id))
-    assert ids == expected
-    started = [e for e in await api.events() if e["type"] == "TripStarted"]
-    assert len(started) == 1
-    assert set(started[0]["payload"]["riderIds"]) == {
-        str(r.rider_id) for r in api.requests if str(r.id) in expected
-    }
-
-
 @pytest.mark.parametrize("operation", ["mark", "complete"])
 async def test_concurrent_payment_failure_after_start_keeps_execution_roster(
     api: DayAPI,
@@ -675,16 +665,16 @@ async def test_concurrent_payment_failure_after_start_keeps_execution_roster(
         assert trip is not None and trip.seats_available == 2
 
 
-async def test_accounts_timeout_is_atomic_and_routing_timeout_degrades(api: DayAPI) -> None:
+async def test_accounts_timeout_preserves_action_and_routing_timeout_degrades(api: DayAPI) -> None:
     api.accounts_timeout = True
     response = await api.action("start")
     assert response.status_code == 503 and response.json()["code"] == "accounts_unavailable"
-    assert await api.events() == []
+    assert len(await api.events()) == 1
     api.accounts_timeout, api.routing_timeout = False, True
-    data = assert_day(await api.action("start"))
+    data = assert_day(await api.action(f"passengers/{api.requests[0].id}/picked-up"))
     assert data["status"] == "in_progress" and data["plannedArrivalAt"] is None
     assert all(p["plannedPickupAt"] is None for p in data["passengers"])
-    assert len(await api.events()) == 1
+    assert len(await api.events()) == 2
 
 
 async def test_concurrent_start_during_enrichment_returns_conflict_without_duplicate_event(
@@ -695,102 +685,18 @@ async def test_concurrent_start_during_enrichment_returns_conflict_without_dupli
     task = asyncio.create_task(api.action("start"))
     try:
         await asyncio.wait_for(entered.wait(), 3)
-        assert_day(await api.action("start"))
+        repeated = await api.action("start")
+        assert repeated.status_code == 409 and repeated.json()["code"] == "trip_not_startable"
     finally:
         gate.set()
         response = await asyncio.wait_for(task, 3)
-    assert response.status_code == 409 and response.json()["code"] == "trip_not_startable"
+    assert_day(response)
     assert len(await api.events()) == 1
 
 
-async def test_legacy_in_progress_cannot_publish_an_unrecorded_completion(api: DayAPI) -> None:
+async def test_get_does_not_wait_for_trip_write_lock(api: DayAPI) -> None:
     async with api.sessions.begin() as session:
-        await session.execute(
-            update(trips).where(trips.c.id == api.trip.id).values(status="in_progress")
-        )
-    response = await api.action("complete")
-    assert response.status_code == 409 and response.json()["code"] == "trip_not_in_progress"
-    assert await api.events() == []
-
-
-async def test_poll_rechecks_rider_access_after_accounts_enrichment(api: DayAPI) -> None:
-    entered, gate = asyncio.Event(), asyncio.Event()
-    api.accounts_entered, api.accounts_gate = entered, gate
-    rider = api.requests[0]
-    task = asyncio.create_task(api.day(rider.rider_id))
-    try:
-        await asyncio.wait_for(entered.wait(), 3)
-        cancelled = await api.client.post(
-            f"/requests/{rider.id}/cancel", headers=api.auth.headers(user_id=rider.rider_id)
-        )
-        assert cancelled.status_code == 200
-    finally:
-        gate.set()
-        response = await asyncio.wait_for(task, 3)
-    assert response.status_code == 403 and response.json()["code"] == "not_on_trip"
-
-
-async def test_historical_completed_trip_is_not_modified_or_republished(api: DayAPI) -> None:
-    async with api.sessions.begin() as session:
-        await session.execute(
-            update(trips).where(trips.c.id == api.trip.id).values(status="completed")
-        )
-    day = assert_day(await api.day())
-    assert day["status"] == "completed"
-    assert day["startedAt"] is None and day["completedAt"] is None and day["passengers"] == []
-    response = await api.action("complete")
-    assert response.status_code == 409 and response.json()["code"] == "trip_not_in_progress"
-    assert await api.events() == []
-
-
-async def test_roster_churn_is_bounded_without_lifecycle_writes(
-    api: DayAPI,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    from trips.adapters.api import dependencies
-
-    enrich = dependencies.enrich_trip_day
-    reads = 0
-
-    async def changed(*args: Any, **kwargs: Any) -> Any:
-        nonlocal reads
-        prepared = await enrich(*args, **kwargs)
-        reads += 1
-        async with api.sessions.begin() as session:
-            await session.execute(
-                update(seat_requests)
-                .where(
-                    seat_requests.c.id == api.requests[0].id,
-                )
-                .values(
-                    status="declined" if reads % 2 else "accepted",
-                    pickup_order=None if reads % 2 else 1,
-                )
-            )
-        return prepared
-
-    monkeypatch.setattr(dependencies, "enrich_trip_day", changed)
-    response = await asyncio.wait_for(api.action("start"), 5)
-    assert response.status_code == 503 and response.json()["code"] == "accounts_unavailable"
-    assert reads == 3
-    assert await api.events() == []
-    async with api.sessions() as session:
-        saved = await SQLAlchemyTripRepository(session).get(api.trip.id)
-        assert saved is not None and saved.status is TripStatus.SCHEDULED
-        pending = await SQLAlchemySeatRequestRepository(session).get(api.requests[2].id)
-        assert pending is not None and pending.status is RequestStatus.PENDING
-
-
-async def test_pending_expiry_tolerates_application_database_clock_skew(api: DayAPI) -> None:
-    future = api.now + timedelta(days=1)
-    async with api.sessions.begin() as session:
-        await session.execute(
-            update(seat_requests)
-            .where(seat_requests.c.id == api.requests[2].id)
-            .values(created_at=future)
-        )
-    assert_day(await api.action("start"))
-    async with api.sessions() as session:
-        pending = await SQLAlchemySeatRequestRepository(session).get(api.requests[2].id)
-        assert pending is not None and pending.status is RequestStatus.EXPIRED
-        assert pending.decided_at is not None and pending.decided_at >= future
+        await session.execute(select(trips).where(trips.c.id == api.trip.id).with_for_update())
+        response = await asyncio.wait_for(api.day(api.requests[0].rider_id), 3)
+    data = assert_day(response)
+    assert [p["requestId"] for p in data["passengers"]] == [str(api.requests[0].id)]

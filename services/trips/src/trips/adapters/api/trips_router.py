@@ -626,26 +626,20 @@ def _trip_day_response(result: TripDayResult) -> TripDay:
     loaded = result.loaded
     trip = loaded.trip
     driver = result.profiles[trip.driver_id]
-    # Ignore a stale plan whose request set differs from the frozen start roster.
     plan = result.plan
-    if plan is not None and {s.request_id for s in plan.stops} != loaded.request_ids:
-        plan = None
-    stops = {} if plan is None else {s.request_id: s for s in plan.stops}
     passengers = [
         TripDayPassenger(
             request_id=p.request_id,
             rider_id=p.rider_id,
             first_name=result.profiles[p.rider_id].first_name,
             pickup_label=p.pickup_label,
-            pickup_order=stops[p.request_id].order if p.request_id in stops else None,
-            planned_pickup_at=stops[p.request_id].planned_at if p.request_id in stops else None,
+            pickup_order=None if stop is None else stop.order,
+            planned_pickup_at=None if stop is None else stop.planned_at,
             status=PassengerStatus(p.status.value),
             marked_at=p.marked_at,
         )
-        for p in loaded.passengers
+        for p, stop in result.passengers
     ]
-    # Stable sort keeps the stored order (then request UUID) if Routing is unavailable.
-    passengers.sort(key=lambda p: (p.pickup_order is None, p.pickup_order or 0))
     vehicle = result.vehicle
     return TripDay(
         trip_id=trip.id,
@@ -679,7 +673,9 @@ def _trip_day_response(result: TripDayResult) -> TripDay:
 
 
 DAY_DEPENDENCIES: Responses = {
-    503: _problem("The trip-day profiles can't be loaded right now", "accounts_unavailable")
+    503: _problem(
+        "Accounts can't be reached right now to show the riders' names", "accounts_unavailable"
+    )
 }
 
 

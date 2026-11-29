@@ -245,7 +245,6 @@ trip_passengers = Table(
         name="valid_marked_at",
     ),
     CheckConstraint("pickup_order IS NULL OR pickup_order >= 1", name="valid_pickup_order"),
-    Index("ix_trip_passengers_trip_id", "trip_id"),
 )
 
 

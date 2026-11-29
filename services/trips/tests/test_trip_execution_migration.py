@@ -25,6 +25,15 @@ async def verify_schema(url: str) -> None:
                 "ck_trip_passengers_valid_marked_at",
                 "ck_trip_passengers_valid_pickup_order",
             }
+            assert "ix_trip_passengers_trip_id" not in {
+                index["name"] for index in inspector.get_indexes("trip_passengers", schema="trips")
+            }
+            assert ["trip_id", "rider_id"] in [
+                constraint["column_names"]
+                for constraint in inspector.get_unique_constraints(
+                    "trip_passengers", schema="trips"
+                )
+            ]
             assert {c["name"] for c in inspector.get_columns("trips", schema="trips")} >= {
                 "started_at",
                 "completed_at",

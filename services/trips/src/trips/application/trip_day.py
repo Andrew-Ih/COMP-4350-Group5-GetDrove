@@ -1,7 +1,6 @@
-"""Read and change one occurrence's execution under the existing trip-row lock."""
+"""Trip-day reads and transactional lifecycle actions for one occurrence."""
 
 from collections.abc import Callable
-from copy import deepcopy
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Literal
@@ -12,10 +11,11 @@ from trips.application.ports import (
     DriverVehicleLookup,
     PickupPlan,
     PickupPlanService,
+    PlannedStop,
     RiderProfile,
     RiderProfileService,
-    TripCancellationRepository,
     TripExecutionEvents,
+    TripExecutionLookup,
     TripExecutionRepository,
 )
 from trips.domain.entities import Trip
@@ -48,12 +48,13 @@ class TripDayResult:
     profiles: dict[UUID, RiderProfile]
     vehicle: DriverVehicle | None
     plan: PickupPlan | None
+    passengers: list[tuple[TripPassenger, PlannedStop | None]]
 
 
 class TripDay:
     def __init__(
         self,
-        trips: TripCancellationRepository,
+        trips: TripExecutionLookup,
         repository: TripExecutionRepository,
         events: TripExecutionEvents,
         clock: Callable[[], datetime],
@@ -64,11 +65,13 @@ class TripDay:
         self.clock = clock
 
     async def load(self, trip_id: UUID, viewer_id: UUID, *, mutation: bool) -> LoadedTripDay:
-        # The same lock as cancellation and request decisions. Reading the roster under
-        # this lock also prevents a GET from combining old trip state with a new roster.
-        trip = await self.trips.get_for_update(trip_id)
+        trip = (
+            await self.trips.get_for_update(trip_id) if mutation else await self.trips.get(trip_id)
+        )
         if trip is None:
             raise TripNotFoundError()
+        if not mutation and trip.status is TripStatus.CANCELLED:
+            raise TripCancelledError()
         driver = trip.driver_id == viewer_id
         if mutation:
             trip.require_driver(viewer_id)
@@ -79,8 +82,6 @@ class TripDay:
         )
         if not driver and not any(p.rider_id == viewer_id for p in passengers):
             raise NotOnTripError()
-        if not mutation and trip.status is TripStatus.CANCELLED:
-            raise TripCancelledError()
         count = len(passengers)
         request_ids = frozenset(p.request_id for p in passengers)
         if not driver:
@@ -95,43 +96,15 @@ class TripDay:
         request_id: UUID | None = None,
     ) -> None:
         trip, passengers = loaded.trip, loaded.passengers
-        passenger = self.transition(loaded, action, driver_id, request_id)
-        if action == "start":
-            await self.repository.add_passengers(passengers)
-            await self.repository.expire_pending(trip.id)
-            await self.events.trip_started(trip, passengers)
-        elif action == "complete":
-            await self.events.trip_completed(trip, passengers)
-        else:
-            if passenger is None:
-                raise PassengerNotFoundError()
-            await self.repository.save_passenger(passenger)
-            await self.events.passenger_marked(trip, passenger)
-        await self.repository.save_trip(trip)
-
-    def validate(
-        self,
-        loaded: LoadedTripDay,
-        action: TripAction,
-        driver_id: UUID,
-        request_id: UUID | None,
-    ) -> None:
-        """Reject invalid actions before remote lookups without changing the snapshot."""
-        self.transition(deepcopy(loaded), action, driver_id, request_id)
-
-    def transition(
-        self,
-        loaded: LoadedTripDay,
-        action: TripAction,
-        driver_id: UUID,
-        request_id: UUID | None,
-    ) -> TripPassenger | None:
-        trip, passengers = loaded.trip, loaded.passengers
         now = self.clock()
         if action == "start":
             trip.start(driver_id, now)
+            await self.repository.add_passengers(passengers)
+            await self.repository.expire_pending(trip.id, now)
+            await self.events.trip_started(trip, passengers)
         elif action == "complete":
             trip.complete(driver_id, passengers, now)
+            await self.events.trip_completed(trip, passengers)
         else:
             trip.require_driver(driver_id)
             trip.require_in_progress()
@@ -139,8 +112,9 @@ class TripDay:
             if passenger is None:
                 raise PassengerNotFoundError()
             passenger.mark(PassengerStatus(action), now)
-            return passenger
-        return None
+            await self.repository.save_passenger(passenger)
+            await self.events.passenger_marked(trip, passenger)
+        await self.repository.save_trip(trip)
 
 
 async def enrich_trip_day(
@@ -155,4 +129,10 @@ async def enrich_trip_day(
         raise AccountsUnavailableError("Accounts did not return everyone needed for the trip day.")
     vehicle = await vehicles.get_vehicle(loaded.trip.driver_id)
     plan = await plans.get_plan(loaded.trip.id)
-    return TripDayResult(loaded, people, vehicle, plan)
+    if plan is not None and {s.request_id for s in plan.stops} != loaded.request_ids:
+        plan = None
+    stops = {} if plan is None else {s.request_id: s for s in plan.stops}
+    passengers = [(p, stops.get(p.request_id)) for p in loaded.passengers]
+    # Stable ordering retains stored pickup order when no plan is available.
+    passengers.sort(key=lambda item: (item[1] is None, 0 if item[1] is None else item[1].order))
+    return TripDayResult(loaded, people, vehicle, plan, passengers)

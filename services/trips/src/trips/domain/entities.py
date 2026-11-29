@@ -53,10 +53,6 @@ class Trip:
     def require_in_progress(self) -> None:
         if self.status is not TripStatus.IN_PROGRESS:
             raise TripNotInProgressError()
-        if self.started_at is None:
-            raise TripNotInProgressError(
-                "This historical trip has no recorded start and needs reconciliation."
-            )
 
     def complete(self, driver_id: UUID, passengers: Sequence[TripPassenger], now: datetime) -> None:
         self.require_driver(driver_id)

@@ -115,12 +115,3 @@ def test_empty_roster_can_complete() -> None:
     t.start(t.driver_id, NOW)
     t.complete(t.driver_id, [], NOW)
     assert t.status is TripStatus.COMPLETED
-
-
-def test_legacy_in_progress_requires_reconciliation() -> None:
-    t = trip()
-    t.status = TripStatus.IN_PROGRESS
-    with pytest.raises(TripNotInProgressError, match="reconciliation"):
-        t.require_in_progress()
-    with pytest.raises(TripNotInProgressError, match="reconciliation"):
-        t.complete(t.driver_id, [], NOW)

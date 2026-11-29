@@ -49,7 +49,6 @@ def upgrade() -> None:
         ),
         schema="trips",
     )
-    op.create_index("ix_trip_passengers_trip_id", "trip_passengers", ["trip_id"], schema="trips")
 
 
 def downgrade() -> None:

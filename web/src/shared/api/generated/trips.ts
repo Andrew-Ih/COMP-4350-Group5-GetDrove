@@ -2998,7 +2998,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The trip-day profiles can't be loaded right now (code `accounts_unavailable`) */
+            /** @description Accounts can't be reached right now to show the riders' names (code `accounts_unavailable`) */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -3009,7 +3009,7 @@ export interface operations {
                      *       "type": "about:blank",
                      *       "title": "Service Unavailable",
                      *       "status": 503,
-                     *       "detail": "The trip-day profiles can't be loaded right now",
+                     *       "detail": "Accounts can't be reached right now to show the riders' names",
                      *       "instance": "/{trip_id}/day",
                      *       "code": "accounts_unavailable",
                      *       "requestId": "b1e2c3d4e5f6"
@@ -3146,7 +3146,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The trip-day profiles can't be loaded right now (code `accounts_unavailable`) */
+            /** @description Accounts can't be reached right now to show the riders' names (code `accounts_unavailable`) */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -3157,7 +3157,7 @@ export interface operations {
                      *       "type": "about:blank",
                      *       "title": "Service Unavailable",
                      *       "status": 503,
-                     *       "detail": "The trip-day profiles can't be loaded right now",
+                     *       "detail": "Accounts can't be reached right now to show the riders' names",
                      *       "instance": "/{trip_id}/start",
                      *       "code": "accounts_unavailable",
                      *       "requestId": "b1e2c3d4e5f6"
@@ -3295,7 +3295,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The trip-day profiles can't be loaded right now (code `accounts_unavailable`) */
+            /** @description Accounts can't be reached right now to show the riders' names (code `accounts_unavailable`) */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -3306,7 +3306,7 @@ export interface operations {
                      *       "type": "about:blank",
                      *       "title": "Service Unavailable",
                      *       "status": 503,
-                     *       "detail": "The trip-day profiles can't be loaded right now",
+                     *       "detail": "Accounts can't be reached right now to show the riders' names",
                      *       "instance": "/{trip_id}/passengers/{request_id}/picked-up",
                      *       "code": "accounts_unavailable",
                      *       "requestId": "b1e2c3d4e5f6"
@@ -3444,7 +3444,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The trip-day profiles can't be loaded right now (code `accounts_unavailable`) */
+            /** @description Accounts can't be reached right now to show the riders' names (code `accounts_unavailable`) */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -3455,7 +3455,7 @@ export interface operations {
                      *       "type": "about:blank",
                      *       "title": "Service Unavailable",
                      *       "status": 503,
-                     *       "detail": "The trip-day profiles can't be loaded right now",
+                     *       "detail": "Accounts can't be reached right now to show the riders' names",
                      *       "instance": "/{trip_id}/passengers/{request_id}/no-show",
                      *       "code": "accounts_unavailable",
                      *       "requestId": "b1e2c3d4e5f6"
@@ -3592,7 +3592,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The trip-day profiles can't be loaded right now (code `accounts_unavailable`) */
+            /** @description Accounts can't be reached right now to show the riders' names (code `accounts_unavailable`) */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -3603,7 +3603,7 @@ export interface operations {
                      *       "type": "about:blank",
                      *       "title": "Service Unavailable",
                      *       "status": 503,
-                     *       "detail": "The trip-day profiles can't be loaded right now",
+                     *       "detail": "Accounts can't be reached right now to show the riders' names",
                      *       "instance": "/{trip_id}/complete",
                      *       "code": "accounts_unavailable",
                      *       "requestId": "b1e2c3d4e5f6"

@@ -1,7 +1,6 @@
 """Dependencies for Trips API handlers."""
 
 from collections.abc import Callable, Sequence
-from dataclasses import replace
 from datetime import UTC, datetime
 from typing import Annotated
 from uuid import UUID
@@ -60,7 +59,6 @@ from trips.domain.auto_accept import AutoAcceptRules
 from trips.domain.entities import Trip, TripSeries
 from trips.domain.errors import PricingUnavailableError
 from trips.domain.request_errors import (
-    AccountsUnavailableError,
     AlreadyRequestedError,
     CardStatusUnavailableError,
     PaymentsUnavailableError,
@@ -536,7 +534,7 @@ AutoAcceptRulesService = Annotated[AutoAcceptRulesRunner, Depends(get_auto_accep
 
 
 class TripDayRunner:
-    """Enrich a snapshot without locks, then revalidate under the trip lock before writing."""
+    """Commit lifecycle changes and events before enriching the response without locks."""
 
     def __init__(
         self,
@@ -559,30 +557,12 @@ class TripDayRunner:
         action: TripAction | None = None,
         request_id: UUID | None = None,
     ) -> TripDayResult:
-        # Bound retries so sustained booking churn cannot keep a request alive indefinitely.
-        for _ in range(3):
-            async with self.session_factory.begin() as session:
-                service = self._service(session)
-                loaded = await service.load(trip_id, viewer_id, mutation=action is not None)
-                if action is not None:
-                    service.validate(loaded, action, viewer_id, request_id)
-            # No connection or row lock is held during Accounts/Routing HTTP calls.
-            prepared = await enrich_trip_day(loaded, self.profiles, self.vehicles, self.plans)
-            async with self.session_factory.begin() as session:
-                service = self._service(session)
-                current = await service.load(trip_id, viewer_id, mutation=action is not None)
-                if action is not None:
-                    service.validate(current, action, viewer_id, request_id)
-                if current.request_ids != loaded.request_ids:
-                    # An accept, cancellation or payment failure changed who needs a
-                    # profile. Release the lock and enrich the new roster before retrying.
-                    continue
-                if action is not None:
-                    await service.act(current, action, viewer_id, request_id)
-                return replace(prepared, loaded=current)
-        raise AccountsUnavailableError(
-            "The passenger roster kept changing while profiles were being loaded. Please retry."
-        )
+        async with self.session_factory.begin() as session:
+            service = self._service(session)
+            loaded = await service.load(trip_id, viewer_id, mutation=action is not None)
+            if action is not None:
+                await service.act(loaded, action, viewer_id, request_id)
+        return await enrich_trip_day(loaded, self.profiles, self.vehicles, self.plans)
 
     def _service(self, session: AsyncSession) -> TripDay:
         return TripDay(

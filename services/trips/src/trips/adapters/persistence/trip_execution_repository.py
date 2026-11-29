@@ -1,8 +1,9 @@
-"""Trip execution persistence. Callers lock the trip before touching its roster."""
+"""Trip execution persistence; roster writes require the trip row lock."""
 
+from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import func, insert, select, update
+from sqlalchemy import insert, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from trips.adapters.persistence.tables import seat_requests, trip_passengers, trips
@@ -89,7 +90,7 @@ class SQLAlchemyTripExecutionRepository:
             .values(status=passenger.status.value, marked_at=passenger.marked_at)
         )
 
-    async def expire_pending(self, trip_id: UUID) -> None:
+    async def expire_pending(self, trip_id: UUID, now: datetime) -> None:
         await self.session.execute(
             update(seat_requests)
             .where(
@@ -99,6 +100,6 @@ class SQLAlchemyTripExecutionRepository:
             .values(
                 status="expired",
                 pickup_order=None,
-                decided_at=func.greatest(func.now(), seat_requests.c.created_at),
+                decided_at=now,
             )
         )
