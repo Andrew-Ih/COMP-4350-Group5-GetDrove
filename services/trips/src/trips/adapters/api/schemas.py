@@ -393,6 +393,84 @@ class RiderTrip(ApiModel):
     request: SeatRequest
 
 
+# ---------------------------------------------------------------- the trip day (#156, #160)
+
+
+class PassengerStatus(StrEnum):
+    """An accepted rider on the day of the trip (#156)."""
+
+    WAITING = "waiting"
+    PICKED_UP = "picked_up"
+    NO_SHOW = "no_show"
+
+
+class TripDayDriver(ApiModel):
+    id: UUID
+    first_name: str = Field(examples=["Andrew"])
+    rating: float | None = Field(
+        ge=1, le=5, description="Average rating; null if they have no ratings yet."
+    )
+    vehicle: TripVehicle | None = Field(
+        description="With its plate, so riders can find the car. Null if the driver has no "
+        "saved vehicle (shouldn't happen for an approved driver)."
+    )
+
+
+class TripDayPassenger(ApiModel):
+    request_id: UUID
+    rider_id: UUID
+    first_name: str = Field(examples=["Priya"])
+    pickup_label: str = Field(
+        examples=["Osborne St & River Ave"],
+        description="Where they're picked up going to campus, or dropped off leaving it. Only "
+        "the pickup point, never where the rider lives.",
+    )
+    pickup_order: int | None = Field(
+        ge=1,
+        description="1 = first. Null until the pickup plan is worked out (#160), or if "
+        "Routing can't answer right now.",
+    )
+    planned_pickup_at: AwareDatetime | None = Field(
+        description="Planned time at their point (#160): a planned estimate, not live "
+        "tracking. Null if it isn't worked out yet."
+    )
+    status: PassengerStatus
+    marked_at: AwareDatetime | None = Field(
+        description="When they were marked picked up or no-show."
+    )
+
+
+class TripDay(ApiModel):
+    """The trip on its day, for the driver's in-trip screen (#157) and the rider's trip-day
+    screen (#162). The driver sees every accepted rider; a rider sees only themselves."""
+
+    trip_id: UUID
+    status: TripStatus = Field(
+        description="scheduled, in_progress (started) or completed. Cancelled trips have no "
+        "trip day (409)."
+    )
+    direction: Direction
+    departure_at: AwareDatetime
+    can_start_from: AwareDatetime = Field(
+        description="The driver can start the trip from this time: 30 minutes before "
+        "departure. Before that, starting returns 409 `too_early_to_start`."
+    )
+    started_at: AwareDatetime | None
+    completed_at: AwareDatetime | None
+    planned_arrival_at: AwareDatetime | None = Field(
+        description="Planned arrival at the end of the trip (#160): campus going to campus, "
+        "the last drop-off leaving it. Null if it isn't worked out yet."
+    )
+    campus_label: str = Field(examples=["University Centre, Fort Garry"])
+    driver: TripDayDriver
+    passengers: list[TripDayPassenger] = Field(
+        description="In pickup order (unplanned ones last). The driver gets every accepted "
+        "rider; a rider gets only their own entry."
+    )
+    passenger_count: int = Field(ge=0, description="Accepted riders on the trip, for everyone.")
+    viewer_role: Literal["driver", "rider"] = Field(description="Which view this is.")
+
+
 # ---------------------------------------------------------------- auto-accept (#41)
 
 
@@ -435,3 +513,41 @@ class Problem(ApiModel):
     errors: list[InvalidFieldOut] | None = Field(
         default=None, description="Only on 422: the fields that were invalid."
     )
+
+
+# ---------------------------------------------------------------- sharing a trip (#79, #80)
+
+
+class ShareLink(ApiModel):
+    url: str = Field(examples=["https://getdrove.duckdns.org/shared/Yk3…"])
+    token: str = Field(description="Signed; part of `url`.")
+    expires_at: AwareDatetime = Field(
+        description="Planned arrival plus 2 hours. The link also stops working as soon as the "
+        "trip is completed or cancelled (#81)."
+    )
+
+
+class SharedTripVehicle(ApiModel):
+    make: str = Field(examples=["Mazda"])
+    model: str = Field(examples=["3"])
+    colour: str = Field(examples=["Black"])
+    plate: str = Field(examples=["GDR418"])
+
+
+class SharedTrip(ApiModel):
+    """What someone outside the app sees from a share link (#80): no contact details, no
+    home addresses, no other riders."""
+
+    status: TripStatus = Field(description="scheduled, in_progress or completed.")
+    direction: Direction
+    departure_at: AwareDatetime
+    driver_first_name: str = Field(examples=["Andrew"])
+    vehicle: SharedTripVehicle | None
+    rider_first_name: str = Field(description="Who shared it.", examples=["Priya"])
+    pickup_label: str = Field(
+        description="The rider's pickup point (going to campus) or drop-off (leaving it).",
+        examples=["Osborne St & River Ave"],
+    )
+    planned_pickup_at: AwareDatetime | None
+    planned_arrival_at: AwareDatetime | None
+    campus_label: str = Field(examples=["University Centre, Fort Garry"])

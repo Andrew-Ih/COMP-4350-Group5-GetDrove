@@ -1,0 +1,74 @@
+{
+  "$defs": {
+    "PassengerOutcome": {
+      "description": "One accepted rider's outcome in ``TripCompleted``. Not an event on its own.",
+      "properties": {
+        "requestId": {
+          "format": "uuid",
+          "title": "Requestid",
+          "type": "string"
+        },
+        "riderId": {
+          "format": "uuid",
+          "title": "Riderid",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "picked_up",
+            "no_show"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "requestId",
+        "riderId",
+        "status"
+      ],
+      "title": "PassengerOutcome",
+      "type": "object"
+    }
+  },
+  "description": "The driver confirmed the trip happened (#156). Every accepted rider is marked by then.\nConsumers: Payments (captures the holds of riders who were picked up, #71), Notifications\n(closes the trip chat, #62; tells the riders, #158), Routing (forgets the plan).",
+  "properties": {
+    "tripId": {
+      "format": "uuid",
+      "title": "Tripid",
+      "type": "string"
+    },
+    "driverId": {
+      "format": "uuid",
+      "title": "Driverid",
+      "type": "string"
+    },
+    "departureAt": {
+      "format": "date-time",
+      "title": "Departureat",
+      "type": "string"
+    },
+    "completedAt": {
+      "format": "date-time",
+      "title": "Completedat",
+      "type": "string"
+    },
+    "passengers": {
+      "items": {
+        "$ref": "#/$defs/PassengerOutcome"
+      },
+      "title": "Passengers",
+      "type": "array"
+    }
+  },
+  "required": [
+    "tripId",
+    "driverId",
+    "departureAt",
+    "completedAt",
+    "passengers"
+  ],
+  "title": "TripCompleted",
+  "type": "object",
+  "x-event-version": 1
+}

@@ -4,10 +4,10 @@ JSON fields are camelCase. Passwords and tokens are never returned or logged.
 """
 
 from enum import StrEnum
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints
 from pydantic.alias_generators import to_camel
 
 
@@ -185,6 +185,14 @@ class PublicProfile(ApiModel):
     trip_count: int = Field(ge=0, description="Completed trips, as a driver or rider.")
     is_driver: bool = Field(description="An approved driver.")
     vehicle: PublicVehicle | None = Field(description="Approved drivers only.")
+    no_show_count: int = Field(
+        default=0, ge=0, description="Times marked a no-show as a rider (#170, #172)."
+    )
+    late_cancellation_count: int = Field(
+        default=0,
+        ge=0,
+        description="Trips cancelled less than an hour before departure, as a driver (#134).",
+    )
 
 
 class InternalUser(ApiModel):
@@ -259,3 +267,84 @@ class Problem(ApiModel):
     errors: list[InvalidFieldOut] | None = Field(
         default=None, description="Only on 422: the invalid fields."
     )
+
+
+# ---------------------------------------------------------------- ratings (#167)
+
+
+RatingComment = Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)]
+
+
+class RateRequest(ApiModel):
+    trip_id: UUID
+    ratee_id: UUID = Field(
+        description="The driver (for a rider) or one of the riders (for the driver)."
+    )
+    stars: int = Field(ge=1, le=5)
+    comment: RatingComment | None = Field(
+        default=None, description="Optional, up to 500 characters."
+    )
+
+
+class Rating(ApiModel):
+    id: UUID
+    trip_id: UUID
+    ratee_id: UUID
+    stars: int = Field(ge=1, le=5)
+    comment: str | None
+    created_at: AwareDatetime
+    visible_from: AwareDatetime | None = Field(
+        description="When the other person can see it: once both have rated, or 72 hours "
+        "after the trip. Null until one of those happens."
+    )
+
+
+class PendingRating(ApiModel):
+    trip_id: UUID
+    departure_at: AwareDatetime
+    direction: Literal["to_campus", "from_campus"]
+    ratee_id: UUID
+    ratee_first_name: str = Field(examples=["Maya"])
+    ratee_role: Literal["driver", "rider"]
+    closes_at: AwareDatetime = Field(description="Rating is possible until then (7 days).")
+
+
+class PendingRatings(ApiModel):
+    items: list[PendingRating] = Field(description="Most recent trip first.")
+
+
+# ---------------------------------------------------------------- blocks and reports (#173)
+
+
+class BlockedUser(ApiModel):
+    user_id: UUID
+    first_name: str = Field(examples=["Sam"])
+    blocked_at: AwareDatetime
+
+
+class BlockedUsers(ApiModel):
+    items: list[BlockedUser] = Field(description="Most recent first.")
+
+
+ReportReason = Literal["unsafe_driving", "no_show", "harassment", "inappropriate", "other"]
+
+
+class ReportRequest(ApiModel):
+    user_id: UUID = Field(description="Who you're reporting.")
+    trip_id: UUID | None = Field(default=None, description="The trip it happened on, if any.")
+    reason: ReportReason
+    details: Annotated[str, StringConstraints(strip_whitespace=True, max_length=1000)] | None = (
+        Field(default=None, description="Optional, up to 1000 characters.")
+    )
+
+
+class ReportReceipt(ApiModel):
+    id: UUID
+    created_at: AwareDatetime
+
+
+class InternalBlocks(ApiModel):
+    """For Trips (#174): everyone this user blocked or was blocked by."""
+
+    user_id: UUID
+    blocked_user_ids: list[UUID] = Field(description="Both directions, without duplicates.")
