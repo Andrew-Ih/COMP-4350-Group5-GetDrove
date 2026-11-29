@@ -153,6 +153,12 @@ class StripePaymentGateway:
             )
         return _intent_result(intent)
 
+    async def detach_card(self, *, payment_method_id: str, idempotency_key: str) -> None:
+        with _translate_errors():
+            await self._client.v1.payment_methods.detach_async(
+                payment_method_id, options={"idempotency_key": idempotency_key}
+            )
+
     async def cancel(self, *, payment_intent_id: str, idempotency_key: str) -> PaymentIntentResult:
         with _translate_errors():
             intent = await self._client.v1.payment_intents.cancel_async(
