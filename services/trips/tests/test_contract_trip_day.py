@@ -1,14 +1,16 @@
-"""The trip-day contract (#156): start, picked up, no-show, complete and GET /day exist, need a
-login, are documented with their errors, and return 501 until #156 implements them."""
+"""The shared trip-day contract (#156): authentication, errors, and API wiring."""
 
 from typing import Any
+from unittest.mock import AsyncMock
 from uuid import uuid4
 
 import pytest
 from httpx import ASGITransport, AsyncClient
 
 from common_security.testing import TestAuth
+from trips.adapters.api.dependencies import get_trip_day
 from trips.adapters.api.schemas import PassengerStatus, TripDay
+from trips.domain.errors import TripNotFoundError
 from trips.infrastructure.main import create_app
 
 TRIP = uuid4()
@@ -31,6 +33,9 @@ def auth() -> TestAuth:
 async def client(auth: TestAuth) -> AsyncClient:
     app = create_app()
     auth.install(app)
+    app.dependency_overrides[get_trip_day] = lambda: AsyncMock(
+        execute=AsyncMock(side_effect=TripNotFoundError())
+    )
     return AsyncClient(transport=ASGITransport(app=app), base_url="http://test")
 
 
@@ -61,13 +66,22 @@ async def test_a_login_is_needed(client: AsyncClient, method: str, path: str) ->
 
 
 @pytest.mark.parametrize(("method", "path"), ENDPOINTS)
-async def test_not_implemented_yet(
+async def test_endpoints_reach_the_implemented_service(
     client: AsyncClient, auth: TestAuth, method: str, path: str
 ) -> None:
     response = await client.request(method.upper(), path, headers=auth.headers())
 
-    assert response.status_code == 501
-    assert response.json()["code"] == "not_implemented"
+    assert response.status_code == 404
+    assert response.json()["code"] == "trip_not_found"
+
+
+@pytest.mark.parametrize(("method", "path"), ENDPOINTS)
+async def test_invalid_path_id(client: AsyncClient, auth: TestAuth, method: str, path: str) -> None:
+    response = await client.request(
+        method, path.replace(str(TRIP), "not-a-uuid"), headers=auth.headers()
+    )
+    assert response.status_code == 422
+    assert response.json()["code"] == "invalid_input"
 
 
 def test_a_trip_day_is_camel_case_with_passenger_statuses() -> None:

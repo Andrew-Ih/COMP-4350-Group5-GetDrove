@@ -32,6 +32,8 @@ def trip_from_row(row: RowMapping) -> Trip:
         seats_available=row[trips.c.seats_available],
         status=TripStatus(row[trips.c.status]),
         series_id=row[trips.c.series_id],
+        started_at=row[trips.c.started_at],
+        completed_at=row[trips.c.completed_at],
     )
 
 
@@ -78,6 +80,8 @@ class SQLAlchemyTripRepository:
                 seats_available=trip.seats_available,
                 status=trip.status.value,
                 series_id=trip.series_id,
+                started_at=trip.started_at,
+                completed_at=trip.completed_at,
             )
         )
 

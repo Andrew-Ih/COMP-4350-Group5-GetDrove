@@ -26,6 +26,8 @@ from trips.adapters.persistence.seat_request_repository import (
     SQLAlchemySeatRequestRepository,
 )
 from trips.adapters.persistence.tables import outbox
+from trips.adapters.persistence.trip_execution_repository import SQLAlchemyTripExecutionRepository
+from trips.adapters.pickup_plan import HTTPPickupPlanService
 from trips.adapters.request_routing import HTTPRequestRoutingService
 from trips.adapters.routing import HTTPRoutingService
 from trips.application.auto_accept import GetAutoAcceptRules, SetAutoAcceptRules
@@ -50,6 +52,7 @@ from trips.application.post_trip import PostTrip
 from trips.application.request_seat import RequestSeat, RequestSeatCommand
 from trips.application.rider_trips import ListRiderTrips
 from trips.application.search_trips import SearchResult, SearchTrips
+from trips.application.trip_day import TripAction, TripDay, TripDayResult, enrich_trip_day
 from trips.application.trip_detail import GetTripDetail, TripDetailResult
 from trips.application.upcoming_trips import ListUpcomingTrips
 from trips.domain.auto_accept import AutoAcceptRules
@@ -528,3 +531,62 @@ def get_auto_accept_rules(request: Request) -> AutoAcceptRulesRunner:
 
 
 AutoAcceptRulesService = Annotated[AutoAcceptRulesRunner, Depends(get_auto_accept_rules)]
+
+
+class TripDayRunner:
+    """Commit lifecycle changes and events before enriching the response without locks."""
+
+    def __init__(
+        self,
+        session_factory: async_sessionmaker[AsyncSession],
+        profiles: HTTPRiderProfileService,
+        vehicles: HTTPDriverVehicleService,
+        plans: HTTPPickupPlanService,
+        clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+    ) -> None:
+        self.session_factory = session_factory
+        self.profiles = profiles
+        self.vehicles = vehicles
+        self.plans = plans
+        self.clock = clock
+
+    async def execute(
+        self,
+        trip_id: UUID,
+        viewer_id: UUID,
+        action: TripAction | None = None,
+        request_id: UUID | None = None,
+    ) -> TripDayResult:
+        async with self.session_factory.begin() as session:
+            service = self._service(session)
+            loaded = await service.load(trip_id, viewer_id, mutation=action is not None)
+            if action is not None:
+                await service.act(loaded, action, viewer_id, request_id)
+        return await enrich_trip_day(loaded, self.profiles, self.vehicles, self.plans)
+
+    def _service(self, session: AsyncSession) -> TripDay:
+        return TripDay(
+            SQLAlchemyTripRepository(session),
+            SQLAlchemyTripExecutionRepository(session),
+            OutboxTripEvents(
+                OutboxPublisher(
+                    session,
+                    outbox,
+                    producer="trips",
+                    correlation_id=current_request_id(),
+                )
+            ),
+            self.clock,
+        )
+
+
+def get_trip_day(request: Request) -> TripDayRunner:
+    return TripDayRunner(
+        request.app.state.session_factory,
+        HTTPRiderProfileService(request.app.state.accounts_client),
+        HTTPDriverVehicleService(request.app.state.accounts_client),
+        HTTPPickupPlanService(request.app.state.routing_client),
+    )
+
+
+TripDayService = Annotated[TripDayRunner, Depends(get_trip_day)]

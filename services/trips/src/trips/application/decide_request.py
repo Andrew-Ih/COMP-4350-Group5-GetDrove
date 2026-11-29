@@ -111,6 +111,9 @@ class AcceptRequest(_RequestAction):
         # still the accepted pickups when this one is placed. Accept, decline and cancel all
         # lock the trip before any request, so they can't deadlock each other.
         await self.requests.lock_trip(trip.id)
+        request, trip = await self._load(command.request_id)
+        if _started(trip, command.now):
+            raise RequestNotPendingError("This trip has already started or been cancelled.")
         position = await self._position_now(request)
 
         accepted = request.accept(command.now)
@@ -153,6 +156,9 @@ class DeclineRequest(_RequestAction):
         # The trip first, as in accepting and cancelling: the same lock order everywhere, so
         # a decline and an accept on one trip can't deadlock over a pickup's place.
         await self.requests.lock_trip(trip.id)
+        request, trip = await self._load(command.request_id)
+        if _started(trip, command.now):
+            raise RequestNotDecidableError()
         was_accepted = request.holds_seat
         declined = request.decline(command.now)
         if not await self.requests.save_decision(declined, expected=request.status):
@@ -175,6 +181,9 @@ class CancelRequest(_RequestAction):
 
         # The trip first, as in accepting and declining (see DeclineRequest).
         await self.requests.lock_trip(trip.id)
+        request, trip = await self._load(command.request_id)
+        if _started(trip, command.now):
+            raise RequestNotCancellableError()
         was_accepted = request.holds_seat
         cancelled = request.cancel(command.now)
         if not await self.requests.save_decision(cancelled, expected=request.status):
