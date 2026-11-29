@@ -250,7 +250,7 @@ export interface components {
          * NotificationType
          * @enum {string}
          */
-        NotificationType: "seat_requested" | "request_accepted" | "request_declined" | "request_cancelled" | "trip_cancelled" | "driver_approved" | "driver_rejected" | "payment_failed" | "trip_reminder";
+        NotificationType: "seat_requested" | "request_accepted" | "request_declined" | "request_cancelled" | "trip_cancelled" | "driver_approved" | "driver_rejected" | "payment_captured" | "payment_failed" | "trip_reminder";
         /** PostChatMessage */
         PostChatMessage: {
             /**

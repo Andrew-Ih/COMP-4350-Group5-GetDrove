@@ -20,6 +20,7 @@ class NotificationType(StrEnum):
     TRIP_CANCELLED = "trip_cancelled"
     DRIVER_APPROVED = "driver_approved"
     DRIVER_REJECTED = "driver_rejected"
+    PAYMENT_CAPTURED = "payment_captured"
     PAYMENT_FAILED = "payment_failed"
     TRIP_REMINDER = "trip_reminder"
 

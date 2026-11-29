@@ -179,3 +179,16 @@ async def test_leaving_campus_the_rider_hears_where_they_are_dropped_off(world: 
     [note] = world.store.notifications.values()
     assert "dropped off at Pembina Hwy at Chancellor Matheson Rd" in note.body
     assert "Pickup" not in note.body
+
+
+async def test_no_show_charge_explains_amount_and_policy(world: World) -> None:
+    await world.events.no_show_charged(
+        request_id=uuid4(), trip_id=TRIP, rider_id=RIDER, amount_cents=625
+    )
+    notification = next(iter(world.store.notifications.values()))
+    assert notification.user_id == RIDER
+    assert notification.type is NotificationType.PAYMENT_CAPTURED
+    assert "CAD 6.25" in notification.body
+    assert "no-show" in notification.body
+    assert "cancellation policy" in notification.body
+    assert len(world.sender.sent) == 1

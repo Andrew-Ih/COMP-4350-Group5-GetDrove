@@ -10,6 +10,7 @@ from notifications.application.ports import TripMembers
 from notifications.domain import messages
 from notifications.domain.directions import TripDirection
 from notifications.domain.messages import PaymentFailureReason
+from notifications.domain.notifications import NotificationType
 
 
 class TripEventNotifications:
@@ -135,6 +136,26 @@ class TripEventNotifications:
             [
                 messages.payment_failed(
                     rider_id=rider_id, trip_id=trip_id, request_id=request_id, reason=reason
+                )
+            ]
+        )
+
+    async def no_show_charged(
+        self, *, request_id: UUID, trip_id: UUID, rider_id: UUID, amount_cents: int
+    ) -> None:
+        await self._notify(
+            [
+                messages.Message(
+                    user_id=rider_id,
+                    type=NotificationType.PAYMENT_CAPTURED,
+                    title="No-show charge",
+                    body=(
+                        f"You were charged CAD {amount_cents // 100}.{amount_cents % 100:02d} "
+                        "because the driver marked you as a no-show, under the cancellation policy."
+                    ),
+                    link_path=messages.MY_TRIPS,
+                    trip_id=trip_id,
+                    request_id=request_id,
                 )
             ]
         )

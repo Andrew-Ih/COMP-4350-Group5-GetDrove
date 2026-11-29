@@ -21,6 +21,7 @@ from events import EventEnvelope
 from events.catalog import (
     DriverApproved,
     DriverRejected,
+    PaymentCaptured,
     PaymentFailed,
     RequestAccepted,
     RequestCancelled,
@@ -121,7 +122,18 @@ def notification_handlers(
             reason=data.reason,
         )
 
+    async def on_payment_captured(event: EventEnvelope, session: AsyncSession) -> None:
+        data = event.payload_as(PaymentCaptured)
+        if data.reason == "no_show":
+            await use_case(session).no_show_charged(
+                request_id=data.request_id,
+                trip_id=data.trip_id,
+                rider_id=data.rider_id,
+                amount_cents=data.amount_cents,
+            )
+
     return {
+        PaymentCaptured: on_payment_captured,
         SeatRequested: on_seat_requested,
         RequestAccepted: on_request_accepted,
         RequestDeclined: on_request_declined,
