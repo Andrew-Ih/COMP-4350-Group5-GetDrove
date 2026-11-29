@@ -55,3 +55,31 @@ class ChatMessage:
     body: str | None = None
     event: ChatEvent | None = None
     subject_id: UUID | None = None
+
+
+def system_sentence(
+    event: ChatEvent,
+    *,
+    reader_id: UUID,
+    driver_id: UUID | None,
+    driver_name: str,
+    subject_id: UUID | None = None,
+    subject_name: str = "A rider",
+) -> str:
+    """A system message in words, for the person reading it (#62): "Maya accepted Noah",
+    "Maya accepted you", or "You accepted Noah" for Maya herself. Why a rider left stays
+    private (cancelled, removed, or a failed card all read the same)."""
+    you_drive = reader_id == driver_id
+    match event:
+        case ChatEvent.RIDER_JOINED:
+            if reader_id == subject_id:
+                return f"{driver_name} accepted you"
+            if you_drive:
+                return f"You accepted {subject_name}"
+            return f"{driver_name} accepted {subject_name}"
+        case ChatEvent.RIDER_LEFT:
+            return f"{subject_name} is no longer on this trip"
+        case ChatEvent.TRIP_COMPLETED:
+            return "The trip is complete, so this chat is now read-only"
+        case ChatEvent.TRIP_CANCELLED:
+            return "You cancelled the trip" if you_drive else f"{driver_name} cancelled the trip"

@@ -93,14 +93,15 @@ def create_app() -> FastAPI:
         settings.email_skip_patterns,
     )
     send_email = SendVerificationEmail(sender, settings.web_base_url)
+    # Accounts, for names and email addresses: the events' notifications and reminders, and
+    # the trip chat's first names (#62). It only connects when first used; closed on shutdown.
+    accounts = httpx.AsyncClient(base_url=settings.accounts_url, timeout=ACCOUNTS_TIMEOUT_SECONDS)
+    contacts = HTTPContactDirectory(accounts)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         # Reads events for as long as the service runs.
         redis = redis_client(settings.redis_url)
-        accounts = httpx.AsyncClient(
-            base_url=settings.accounts_url, timeout=ACCOUNTS_TIMEOUT_SECONDS
-        )
         consumer = StreamConsumer(
             redis=redis,
             session_factory=sessions,
@@ -113,7 +114,7 @@ def create_app() -> FastAPI:
         register_event_handlers(
             consumer,
             notification_handlers(
-                contacts=HTTPContactDirectory(accounts),
+                contacts=contacts,
                 sender=sender,
                 web_base_url=settings.web_base_url,
             ),
@@ -123,7 +124,7 @@ def create_app() -> FastAPI:
         # Sends reminders when they're due (#149), including ones missed while it was down.
         scheduler = ReminderScheduler(
             sessions=sessions,
-            contacts=HTTPContactDirectory(accounts),
+            contacts=contacts,
             sender=sender,
             web_base_url=settings.web_base_url,
         )
@@ -157,6 +158,7 @@ def create_app() -> FastAPI:
     install_security(app)
     app.state.engine = engine
     app.state.sessions = sessions
+    app.state.contacts = contacts
     app.include_router(health.router)
     app.include_router(chat_router.chat_router)
     app.include_router(notifications_router.router)
