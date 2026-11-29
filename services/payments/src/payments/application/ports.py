@@ -74,6 +74,10 @@ class PaymentGatewayPort(Protocol):
         self, *, payment_intent_id: str, idempotency_key: str
     ) -> PaymentIntentResult: ...
 
+    async def detach_card(self, *, payment_method_id: str, idempotency_key: str) -> None:
+        """Remove the card from its customer in the provider, not just hide it (#464)."""
+        ...
+
 
 class CustomerRepository(Protocol):
     async def get(self, user_id: UUID) -> Customer | None: ...
@@ -93,6 +97,21 @@ class SavedCardLookup(Protocol):
 
         Database/provider failures must propagate, never be reported as no_card.
         """
+        ...
+
+
+class CardUsage(Protocol):
+    """Which cards active holds need (#464). Active: scheduled or authorized, not being
+    released."""
+
+    async def held_cards(self, customer_id: str) -> set[str]:
+        """Payment method IDs of the customer's that an active hold is placed on, or is
+        being placed on."""
+        ...
+
+    async def has_unplaced_hold(self, rider_id: UUID) -> bool:
+        """Whether the rider has an active hold that hasn't taken a card yet: it will use
+        their newest card when it's placed."""
         ...
 
 

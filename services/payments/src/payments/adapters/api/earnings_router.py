@@ -1,11 +1,12 @@
 """Payments API, Sprint 3 contract: driver earnings (#164) and removing a card (#464).
-These return 501 until those tasks implement them."""
+The earnings endpoints return 501 until #164 implements them."""
 
 from typing import Annotated, Any, Literal, NoReturn
 
 from fastapi import APIRouter, HTTPException, Path, Query
 
 from common_security.dependencies import AuthenticatedUser
+from payments.adapters.api.cards import CardService
 from payments.adapters.api.schemas import Earnings, EarningsTrips, Problem
 
 earnings_router = APIRouter(prefix="/earnings", tags=["earnings"])
@@ -79,6 +80,7 @@ async def my_earnings_trips(
 )
 async def remove_card(
     user: AuthenticatedUser,
+    service: CardService,
     payment_method_id: Annotated[str, Path(min_length=1, max_length=100)],
 ) -> None:
-    _not_implemented("#464")
+    await service.remove(user.id, payment_method_id)

@@ -116,7 +116,9 @@ async def create_setup_intent(user: AuthenticatedUser, service: CardService) -> 
     responses=CARD_ERRORS,
 )
 async def payment_methods(user: AuthenticatedUser, service: CardService) -> list[PaymentMethod]:
-    methods = await service.methods(user.id)
+    # The web app refetches this right after adding a card, so the card it replaced is
+    # removed here (#464).
+    methods = await service.methods(user.id, retire_replaced=True)
     return [
         PaymentMethod(
             id=item.card.id,

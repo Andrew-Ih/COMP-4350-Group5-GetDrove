@@ -49,6 +49,14 @@ import-linter enforces that inner layers never import outer ones, and that `doma
 
 _To be filled in as endpoints are added: link to the OpenAPI spec in `contracts/openapi/payments.yaml`._
 
+### Removing and replacing a card ([#464](https://github.com/Andrew-Ih/COMP-4350-Group5-GetDrove/issues/464))
+
+A rider keeps one card. The newest is the default, and the one holds use.
+
+- **`DELETE /methods/{paymentMethodId}`** removes the card from the rider's Stripe customer (detached, not just hidden), so asking for a seat needs a card again. `404 card_not_found` if it isn't one of their cards; `503 payments_unavailable` if Stripe can't be reached.
+- **Refused with `409 card_in_use`** while an active hold (scheduled or placed, not being released) needs it: a hold is placed, or being placed, on that card; or a hold still has to be placed (e.g. a ride booked a week ahead) and it's the rider's last card. Adding a new card is the way to replace it.
+- **Replacing:** adding a card through Stripe Elements doesn't tell us, but the web app refetches `GET /methods` right after, and that removes the older cards in Stripe. A card a hold is placed on stays until that hold is charged or released, and is removed on a later visit; so does one Stripe won't remove right now. Trips' card check and the hold worker only read cards, never remove them.
+
 ## Events
 
 _Published and consumed events, linking to `contracts/events/`._
