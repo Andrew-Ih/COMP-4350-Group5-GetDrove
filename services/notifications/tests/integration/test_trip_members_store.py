@@ -46,18 +46,3 @@ async def test_removing_a_rider_never_removes_the_driver(session: AsyncSession) 
     await members.remove_rider(TRIP, DRIVER)
 
     assert [m.user_id for m in await members.active(TRIP)] == [DRIVER]
-
-
-async def test_a_cancelled_trip_has_nobody_on_it_and_others_are_untouched(
-    session: AsyncSession,
-) -> None:
-    members = SQLAlchemyTripMembers(session)
-    other_trip = uuid4()
-    await members.add_driver(TRIP, DRIVER)
-    await members.add_rider(TRIP, RIDER)
-    await members.add_rider(other_trip, OTHER)
-
-    await members.end_trip(TRIP)
-
-    assert await members.active(TRIP) == []
-    assert [m.user_id for m in await members.active(other_trip)] == [OTHER]

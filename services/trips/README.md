@@ -169,3 +169,27 @@ Settings: `TRIPS_PAYMENTS_URL` (default `http://localhost:8004`; Docker Compose 
 - **`vehicle`** and **`myRequest`** are `null` for now: they come with seat requests (#34) and the driver's vehicle from Accounts.
 
 404 `trip_not_found` for an unknown trip, 422 if only one of `lat` and `lng` is sent, 503 `routing_unavailable` if Routing can't work out the pickup points. The rider's location is only passed to Routing, never stored.
+
+## Trip day and execution (#156)
+
+`GET /{tripId}/day` returns status, the driver and car, and passengers with planned
+pickup times. The driver sees the roster; an accepted rider sees only their entry.
+Private home locations, walking time, contact details and fares are not returned.
+
+Only the trip's driver can `POST /{tripId}/start`,
+`POST /{tripId}/passengers/{requestId}/picked-up` or `/no-show`, and
+`POST /{tripId}/complete`. Starting is allowed from 30 minutes before departure:
+accepted requests become waiting passengers and pending requests expire.
+Each expired pending request publishes `RequestExpired` alongside `TripStarted`.
+Passenger outcomes are separate from booking status and cannot be reversed. All passengers
+must be marked before completion; an empty roster is allowed. Invalid or repeated
+actions return 409. Each action affects one occurrence.
+
+Lifecycle writes and their outbox events commit in one transaction under the trip
+row lock. Response enrichment happens after commit: 503 `accounts_unavailable`
+means the names cannot be loaded, but the action is already recorded. Poll `/day`
+to recover its state; repeating the action returns 409 without another event.
+GET does not lock the trip. Routing's pickup plan supplies order and planned times;
+if unavailable or mismatched, these fields are null and stored order is retained.
+On from_campus trips, `plannedPickupAt` is the drop-off time; departure is pickup
+on campus. All paths use the gateway prefix `/api/trips` and require authentication.
