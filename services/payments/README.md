@@ -138,3 +138,28 @@ Local processing remains opt-in with `PAYMENTS_HOLD_PROCESSING_ENABLED=true`. Pr
 Compose enables it and requires the existing Stripe test secret. See
 [hold flow](../../docs/api/payment-holds.md) and
 [rollout](../../docs/deployment/deployment.md#saved-card-payment-holds-428).
+
+
+### Capture after trip completion (#71)
+
+With `PAYMENTS_HOLD_PROCESSING_ENABLED=true`, Payments consumes `TripCompleted`
+from Trips (#156). Only `picked_up` passengers are captured; no-shows are handled
+separately by #155. Each capture uses the saved authorization and quoted CAD amount,
+without recalculating the fare or creating another payment intent.
+
+Hold row locks and `capture:<request_id>` Stripe keys protect duplicate and concurrent
+deliveries. The captured state and `PaymentCaptured(reason="trip_completed")` outbox
+event commit together. The stable payment ID is the request ID. The event supplies
+#163 with the rider, driver, trip, amount and capture time for recording earnings;
+the earnings ledger itself belongs to #163.
+
+Missing, mismatched or unready holds fail the event for retry instead of reporting
+an unpaid ride as captured. Exhausted retries use the existing consumer DLQ/replay
+process. A database rollback after provider success retries the same Stripe operation.
+
+Tests in `test_completed_trips.py` cover saved amounts, no-shows, invalid identities,
+provider failures and repeat delivery. `test_completion_pipeline.py` checks database
+rollback and concurrent delivery using disposable infrastructure. For Stripe dashboard
+verification, run the opt-in sandbox test's `complete` case with
+`RUN_STRIPE_SANDBOX_HOLD=1`; it captures CAD 6.25 on a disposable test customer and
+checks duplicate completions produce one payment and one capture event.
