@@ -859,6 +859,7 @@
           "trip_cancelled",
           "driver_approved",
           "driver_rejected",
+          "no_show_charged",
           "payment_failed",
           "trip_reminder",
           "trip_started",

@@ -18,7 +18,7 @@ const note = (changes: Partial<Notification> = {}): Notification => ({
 
 describe("notificationHref", () => {
   it("takes a rider to the trip", () => {
-    for (const type of ["request_accepted", "request_declined", "trip_cancelled", "trip_reminder", "payment_failed", "trip_started", "rider_picked_up", "rider_no_show"] as const) {
+    for (const type of ["request_accepted", "request_declined", "trip_cancelled", "trip_reminder", "payment_failed", "trip_started", "rider_picked_up", "rider_no_show", "no_show_charged"] as const) {
       expect(notificationHref(note({ type }))).toBe("/ride/trip/t1");
     }
   });
