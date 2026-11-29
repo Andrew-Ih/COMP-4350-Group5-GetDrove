@@ -76,7 +76,24 @@ Payments consumes its **own** `events.payments` stream (as the `payments` group,
 - **One entry per charge.** `payment_id` is the table's key, so the same charge published twice (even with a new event ID) is recorded once; `processed_events` already skips repeat deliveries. A charge of $0 records nothing.
 - Recorded from the event rather than inside the charge, so every kind of charge is recorded the same way.
 - An entry starts `PENDING` and is paid out (`SETTLED`, with `settled_at`) by the weekly settlement (#165) on `settles_on`: **the Monday after the week it was charged in**, weeks running Monday to Sunday in Winnipeg time. Payouts are simulated; no real money moves.
-- The earnings page reads them through `GET /earnings` and `GET /earnings/trips` (#164).
+- The earnings page reads them through `GET /earnings` and `GET /earnings/trips` (#164, below).
+
+### The earnings page's endpoints ([#164](https://github.com/Andrew-Ih/COMP-4350-Group5-GetDrove/issues/164))
+
+Both need a login and only ever read the logged-in driver's own entries. `period=term` (the default) counts charges made during the current term, whole days in Winnipeg time, set by `PAYMENTS_TERM_LABEL`, `PAYMENTS_TERM_STARTS_ON` and `PAYMENTS_TERM_ENDS_ON` (default Fall term 2026, Sep 2 to Dec 18). `period=all` counts everything.
+
+- **`GET /earnings`**: pending, settled and total amounts; `tripCount` (trips with at least one charge), `seatCount` (charges, no-shows included) and `pendingTripCount`; `nextPayoutOn` (the earliest pending payout); and `weeks` for the chart, every week from the term's first (or, for all time, the first charge's) to this one, with 0 where nothing was earned. A student who has never driven gets zeros.
+- **`GET /earnings/trips`**: one row per trip, most recent departure first: riders charged, amount, `pending` while any of its charges is (with `settlesOn`, the last of their payout days) or `settled`. Paged with `limit` (1 to 50, default 20) and `cursor`: pass `nextCursor` back to get the next page; null at the end. A cursor we didn't give out is `422 invalid_input`.
+- **Departure and direction** come from the rider's hold. The hold saves the direction from `RequestAccepted` (#164); holds saved before that show as `to_campus`.
+
+### Weekly settlement ([#165](https://github.com/Andrew-Ih/COMP-4350-Group5-GetDrove/issues/165))
+
+**Simulated: no real money moves.** A driver's earnings are "paid out" by marking them `SETTLED`, with `settled_at`; Stripe transfers to drivers are out of scope (a known limitation).
+
+- While hold processing is on (`PAYMENTS_HOLD_PROCESSING_ENABLED`), `infrastructure/settlement_worker.py` checks every `PAYMENTS_SETTLEMENT_INTERVAL_SECONDS` (default 3600) for pending entries whose `settles_on` is today or earlier in Winnipeg time, and settles them in batches of 500, each in its own transaction.
+- **Two copies of the service at once:** each batch claims its rows with `FOR UPDATE SKIP LOCKED`, so they never wait on each other or settle an entry twice.
+- **After an outage** nothing is missed: the first pass settles everything that came due in the meantime.
+- Uses the `(status, settles_on)` index on `earnings_entries`.
 
 ## Stripe test mode
 
@@ -164,6 +181,30 @@ Compose enables it and requires the existing Stripe test secret. See
 [hold flow](../../docs/api/payment-holds.md) and
 [rollout](../../docs/deployment/deployment.md#saved-card-payment-holds-428).
 
+
+### No-show charges (#155)
+
+When hold processing is enabled, `RiderNoShow` captures the saved authorization,
+using `PAYMENTS_NO_SHOW_PERCENTAGE` (integer 0-100, default 100; ADR 0012).
+Amounts round to the nearest cent, half up. Zero releases the hold instead.
+Partial capture releases the unused authorization. No new payment intent is created.
+The hold row lock and request-based Stripe key prevent duplicate captures; the
+captured state and `PaymentCaptured(reason="no_show")` outbox event commit together.
+Notifications consumes that event to explain the amount and cancellation policy to
+the rider in the bell and by email. Local and production Compose both forward the
+percentage setting. Keep it unchanged while a capture request is still unresolved:
+Stripe rejects changed parameters for the same operation key.
+
+Before charging, Payments retrieves the saved PaymentIntent. If it already succeeded,
+it restores the captured state and event from Stripe's actual received amount, CAD
+currency and capture balance-transaction time. This remains safe after idempotency
+keys expire or the policy changes. Missing or inconsistent provider evidence requires
+reconciliation; it is never replaced with a new charge or an invented capture time.
+A zero policy also recovers an already-canceled authorization without canceling twice.
+Missing or not-yet-authorized holds raise for consumer retry rather than silently
+acknowledging an unpaid no-show. Exhausted retries require the normal DLQ replay.
+
+Run the real no-show sandbox checks with `RUN_STRIPE_SANDBOX_HOLD=1 uv run pytest services/payments/tests/test_stripe_sandbox_hold.py -k no_show`.
 
 ### Capture after trip completion (#71)
 

@@ -1,13 +1,13 @@
 """Framework-free gateway interface; amounts are integer cents."""
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from enum import StrEnum
 from typing import Protocol
 from uuid import UUID
 
 from payments.domain.cards import Customer, HoldsNeedingCards, SavedCard
-from payments.domain.earnings import EarningsEntry
+from payments.domain.earnings import EarnedCharge, EarningsEntry
 from payments.domain.holds import FailureReason, PaymentHold, SavedPaymentCard
 
 
@@ -47,6 +47,9 @@ class SetupIntentResult:
 class PaymentIntentResult:
     id: str
     status: PaymentIntentStatus
+    amount_received: int | None = None
+    currency: str | None = None
+    captured_at: datetime | None = None
 
 
 class PaymentGatewayPort(Protocol):
@@ -67,7 +70,7 @@ class PaymentGatewayPort(Protocol):
         idempotency_key: str,
     ) -> PaymentIntentResult: ...
     async def capture(
-        self, *, payment_intent_id: str, idempotency_key: str
+        self, *, payment_intent_id: str, idempotency_key: str, amount_cents: int | None = None
     ) -> PaymentIntentResult: ...
     async def retrieve_payment_intent(self, *, payment_intent_id: str) -> PaymentIntentResult: ...
 
@@ -131,6 +134,23 @@ class HoldRepository(Protocol):
     async def release_trip(
         self, trip_id: UUID, driver_id: UUID, correlation_id: str | None, now: datetime
     ) -> None: ...
+
+
+class EarningsSettlement(Protocol):
+    async def settle_due(self, payout_day: date, at: datetime, limit: int) -> int:
+        """Mark up to ``limit`` pending entries with ``settles_on`` on or before
+        ``payout_day`` as settled at ``at``; return how many. Rows another worker is
+        settling are skipped, never waited for or settled twice."""
+        ...
+
+
+class EarningsReader(Protocol):
+    async def charges_for_driver(
+        self, driver_id: UUID, start: datetime | None, end: datetime | None
+    ) -> list[EarnedCharge]:
+        """The driver's earnings entries charged in ``[start, end)`` (None: no limit on that
+        side), each with its trip's departure and direction."""
+        ...
 
 
 class EarningsRepository(Protocol):

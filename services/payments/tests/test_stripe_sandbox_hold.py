@@ -17,12 +17,15 @@ from events.catalog import (
     RequestAccepted,
     RequestCancelled,
     RequestDeclined,
+    RiderNoShow,
     TripCancelled,
     TripCompleted,
 )
 from events.streams import ENVELOPE_FIELD
+from payments.adapters.persistence.holds import SQLAlchemyHolds
 from payments.adapters.persistence.tables import consumer as consumer_tables
 from payments.adapters.persistence.tables import outbox, payment_holds
+from payments.domain.holds import HoldStatus
 from payments.infrastructure.settings import Settings
 
 
@@ -30,7 +33,9 @@ from payments.infrastructure.settings import Settings
     os.environ.get("RUN_STRIPE_SANDBOX_HOLD") != "1",
     reason="Opt-in Stripe sandbox test: RUN_STRIPE_SANDBOX_HOLD=1",
 )
-@pytest.mark.parametrize("release_kind", ["cancel", "decline", "trip", "complete"])
+@pytest.mark.parametrize(
+    "release_kind", ["cancel", "decline", "trip", "complete", "no_show", "no_show_half"]
+)
 async def test_real_sandbox_hold_and_duplicate_acceptance(
     payments_database: str, payments_redis: str, monkeypatch, release_kind: str
 ) -> None:
@@ -62,6 +67,7 @@ async def test_real_sandbox_hold_and_duplicate_acceptance(
                 "database_url": payments_database,
                 "redis_url": redis_url,
                 "hold_processing_enabled": True,
+                "no_show_percentage": 50 if release_kind == "no_show_half" else 100,
             }
         )
         monkeypatch.setattr(main, "get_settings", lambda: settings)
@@ -159,19 +165,52 @@ async def test_real_sandbox_hold_and_duplicate_acceptance(
                 assert len(held) == 1
             print(f"Verified sandbox hold {intent.id}: CAD 6.25, requires_capture, no duplicate")
             data = event.payload_as(RequestAccepted)
-            if release_kind == "complete":
-                completion = EventEnvelope.wrap(
-                    TripCompleted(
-                        trip_id=data.trip_id,
-                        driver_id=data.driver_id,
-                        departure_at=data.departure_at,
-                        completed_at=datetime.now(UTC),
-                        passengers=[
-                            PassengerOutcome(request_id=request, rider_id=rider, status="picked_up")
-                        ],
-                    ),
-                    producer="trips",
-                )
+            if release_kind in ("complete", "no_show", "no_show_half"):
+                expected_amount = 313 if release_kind == "no_show_half" else 625
+                expected_reason = "trip_completed" if release_kind == "complete" else "no_show"
+                if release_kind == "complete":
+                    completion = EventEnvelope.wrap(
+                        TripCompleted(
+                            trip_id=data.trip_id,
+                            driver_id=data.driver_id,
+                            departure_at=data.departure_at,
+                            completed_at=datetime.now(UTC),
+                            passengers=[
+                                PassengerOutcome(
+                                    request_id=request, rider_id=rider, status="picked_up"
+                                )
+                            ],
+                        ),
+                        producer="trips",
+                    )
+                else:
+                    completion = EventEnvelope.wrap(
+                        RiderNoShow(
+                            trip_id=data.trip_id,
+                            request_id=request,
+                            rider_id=rider,
+                            driver_id=data.driver_id,
+                            departure_at=data.departure_at,
+                            marked_at=datetime.now(UTC),
+                        ),
+                        producer="trips",
+                    )
+                rolled_back = False
+                if release_kind != "complete":
+                    original_save = SQLAlchemyHolds.save
+
+                    async def fail_once_after_capture(self, hold):
+                        nonlocal rolled_back
+                        await original_save(self, hold)
+                        if (
+                            hold.request_id == request
+                            and hold.status is HoldStatus.CAPTURED
+                            and not rolled_back
+                        ):
+                            rolled_back = True
+                            raise RuntimeError("Sandbox: rollback after successful Stripe capture")
+
+                    monkeypatch.setattr(SQLAlchemyHolds, "save", fail_once_after_capture)
                 replay = completion.model_copy(update={"event_id": uuid4()})
                 for delivery in (completion, completion, replay):
                     await redis.xadd(stream_name("trips"), {ENVELOPE_FIELD: delivery.to_json()})
@@ -192,7 +231,7 @@ async def test_real_sandbox_hold_and_duplicate_acceptance(
                         await asyncio.sleep(0.1)
                 captured = await stripe.v1.payment_intents.retrieve_async(intent.id)
                 assert captured.status == "succeeded"
-                assert captured.amount_received == 625
+                assert captured.amount_received == expected_amount
                 intents = await stripe.v1.payment_intents.list_async({"customer": customer.id})
                 assert len(intents.data) == 1 and not intents.has_more
                 async with sessions() as session:
@@ -210,15 +249,28 @@ async def test_real_sandbox_hold_and_duplicate_acceptance(
                         .all()
                     )
                 assert len(rows) == 1
-                assert rows[0]["envelope"]["payload"]["reason"] == "trip_completed"
+                assert rows[0]["envelope"]["payload"]["reason"] == expected_reason
+                assert rows[0]["envelope"]["payload"]["amountCents"] == expected_amount
                 assert captured.latest_charge is not None
                 charge_id = captured.latest_charge
                 assert isinstance(charge_id, str)
-                charge = await stripe.v1.charges.retrieve_async(charge_id)
-                assert charge.paid and charge.captured and charge.amount == 625
+                charge = await stripe.v1.charges.retrieve_async(
+                    charge_id, params={"expand": ["balance_transaction"]}
+                )
+                assert charge.paid and charge.captured and charge.amount_captured == expected_amount
                 assert charge.currency == "cad" and charge.livemode is False
+                if release_kind != "complete":
+                    assert rolled_back
+                    transaction = charge.balance_transaction
+                    assert transaction is not None and not isinstance(transaction, str)
+                    event_time = datetime.fromisoformat(
+                        rows[0]["envelope"]["payload"]["capturedAt"].replace("Z", "+00:00")
+                    )
+                    assert event_time == datetime.fromtimestamp(transaction.created, UTC)
+
                 print(
-                    f"Verified completion: {intent.id} captured CAD 6.25 once; "
+                    f"Verified {release_kind}: {intent.id}; "
+                    f"captured {expected_amount} CAD cents once; "
                     f"charge={charge.id}; captured={charge.captured}; paid={charge.paid}"
                 )
                 print(f"Stripe dashboard: https://dashboard.stripe.com/test/payments/{intent.id}")

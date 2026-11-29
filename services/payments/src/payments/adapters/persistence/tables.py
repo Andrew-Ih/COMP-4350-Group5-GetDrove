@@ -55,6 +55,9 @@ payment_holds = Table(
     Column("first_attempt_at", DateTime(timezone=True)),
     Column("retry_at", DateTime(timezone=True)),
     Column("correlation_id", String(255)),
+    # Which way the trip goes, from RequestAccepted, for the driver's earnings (#164). Null
+    # for holds saved before it was kept.
+    Column("direction", String(20), nullable=True),
     CheckConstraint("amount_cents > 0 AND currency = 'CAD'", name="valid_saved_amount"),
     CheckConstraint(
         "status IN ('SCHEDULED','AUTHORIZED','CAPTURED','RELEASED','FAILED')",
@@ -62,6 +65,9 @@ payment_holds = Table(
     ),
     CheckConstraint(
         "(customer_id IS NULL) = (payment_method_id IS NULL)", name="complete_card_reference"
+    ),
+    CheckConstraint(
+        "direction IS NULL OR direction IN ('to_campus','from_campus')", name="valid_direction"
     ),
     Index("ix_payment_holds_due", "status", "retry_at"),
 )

@@ -79,8 +79,7 @@ def rider_no_show(
         rider_id,
         NotificationType.RIDER_NO_SHOW,
         "Marked as a no-show",
-        f"Your driver marked you as a no-show for your trip on {when(departure_at)}. "
-        "No-shows are charged their full share.",
+        f"Your driver marked you as a no-show for your trip on {when(departure_at)}.",
         f"/ride/trip/{trip_id}",
         trip_id=trip_id,
         request_id=request_id,
