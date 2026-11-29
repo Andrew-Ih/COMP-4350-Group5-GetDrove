@@ -69,6 +69,21 @@ GATEWAY_PORT=8000
 
 The passwords here are for local development only. The live server sets its own in a `.env` file that is never committed.
 
+## Admins
+
+Admins approve drivers. Give or take away the role with the Accounts commands, run where
+Accounts runs (on the live server, from `/opt/getdrove` with
+`docker compose -f docker-compose.prod.yml exec ...`):
+
+```bash
+docker compose exec accounts python -m accounts.infrastructure.make_admin ada@myumanitoba.ca
+docker compose exec accounts python -m accounts.infrastructure.remove_admin ada@myumanitoba.ca
+```
+
+Both take effect at the account's next token refresh: a session that's already open keeps
+its old role for up to 15 minutes. `remove_admin` won't remove the last admin. More in the
+[Accounts README](../services/accounts/README.md#making-an-admin).
+
 ## Common problems
 
 | Problem | Fix |
