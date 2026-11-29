@@ -206,3 +206,45 @@ def test_user_blocked_round_trips() -> None:
 
     assert set(envelope.payload) == {"blockerId", "blockedId", "blockedAt"}
     assert EventEnvelope.from_json(envelope.to_json()).payload_as(UserBlocked) == event
+
+
+def test_request_expired_round_trips_in_camel_case() -> None:
+    """RequestExpired (#156, #158): the trip started before the driver answered."""
+    from events.catalog import RequestExpired
+
+    event = RequestExpired(
+        request_id=uuid4(),
+        trip_id=uuid4(),
+        rider_id=uuid4(),
+        driver_id=uuid4(),
+        reason="trip_started",
+        expired_at=datetime.now(UTC),
+    )
+    envelope = EventEnvelope.wrap(event, producer="trips")
+
+    assert envelope.type == "RequestExpired"
+    assert envelope.version == 1
+    assert set(envelope.payload) == {
+        "requestId",
+        "tripId",
+        "riderId",
+        "driverId",
+        "reason",
+        "expiredAt",
+    }
+    assert EventEnvelope.from_json(envelope.to_json()).payload_as(RequestExpired) == event
+    assert RequestExpired in ALL_EVENTS
+
+
+def test_request_expired_only_has_known_reasons() -> None:
+    from events.catalog import RequestExpired
+
+    with pytest.raises(ValidationError):
+        RequestExpired(
+            request_id=uuid4(),
+            trip_id=uuid4(),
+            rider_id=uuid4(),
+            driver_id=uuid4(),
+            reason="driver_forgot",
+            expired_at=datetime.now(UTC),
+        )
