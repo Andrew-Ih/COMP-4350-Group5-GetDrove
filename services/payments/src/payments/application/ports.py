@@ -47,6 +47,9 @@ class SetupIntentResult:
 class PaymentIntentResult:
     id: str
     status: PaymentIntentStatus
+    amount_received: int | None = None
+    currency: str | None = None
+    captured_at: datetime | None = None
 
 
 class PaymentGatewayPort(Protocol):

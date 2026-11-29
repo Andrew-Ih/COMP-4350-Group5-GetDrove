@@ -496,8 +496,13 @@ async def test_trip_members_follow_the_trip(
     assert await active_members(session) == {DRIVER}
 
 
+@pytest.mark.parametrize("amount_cents", [625, 313])
 async def test_no_show_charge_notification_survives_combined_migrations(
-    redis: Redis, session: AsyncSession, sender: FakeEmailSender, new_consumer: NewConsumer
+    redis: Redis,
+    session: AsyncSession,
+    sender: FakeEmailSender,
+    new_consumer: NewConsumer,
+    amount_cents: int,
 ) -> None:
     from events.catalog import PaymentCaptured
 
@@ -509,7 +514,7 @@ async def test_no_show_charge_notification_survives_combined_migrations(
             trip_id=TRIP,
             rider_id=RIDER,
             driver_id=DRIVER,
-            amount_cents=625,
+            amount_cents=amount_cents,
             currency="CAD",
             reason="no_show",
             captured_at=DEPARTURE,
@@ -520,5 +525,5 @@ async def test_no_show_charge_notification_survives_combined_migrations(
     await handle_new_events(new_consumer())
     assert await told(session) == [(RIDER, "payment_captured")]
     assert len(sender.sent) == 1
-    assert "CAD 6.25" in sender.sent[0].text
+    assert f"CAD {amount_cents // 100}.{amount_cents % 100:02d}" in sender.sent[0].text
     assert "cancellation policy" in sender.sent[0].text

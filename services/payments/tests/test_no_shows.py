@@ -29,6 +29,9 @@ def event(s):
 async def test_policy_and_distinct_duplicate_events(percentage, amount):
     s = Setup()
     await s.authorize()
+    s.gateway.retrieve_payment_intent.return_value = PaymentIntentResult(
+        "pi_test", PaymentIntentStatus.REQUIRES_CAPTURE
+    )
     publisher = AsyncMock()
     charge = ChargeNoShow(s.holds, s.gateway, publisher, percentage)
     await charge(event(s))
@@ -49,6 +52,9 @@ async def test_policy_and_distinct_duplicate_events(percentage, amount):
 async def test_zero_policy_releases_without_charge():
     s = Setup()
     await s.authorize()
+    s.gateway.retrieve_payment_intent.return_value = PaymentIntentResult(
+        "pi_test", PaymentIntentStatus.REQUIRES_CAPTURE
+    )
     s.gateway.cancel.return_value = PaymentIntentResult("pi_test", PaymentIntentStatus.CANCELED)
     publisher = AsyncMock()
     await ChargeNoShow(s.holds, s.gateway, publisher, 0)(event(s))
@@ -62,6 +68,9 @@ async def test_mismatched_identity_never_charges():
 
     s = Setup()
     await s.authorize()
+    s.gateway.retrieve_payment_intent.return_value = PaymentIntentResult(
+        "pi_test", PaymentIntentStatus.REQUIRES_CAPTURE
+    )
     data = event(s).model_copy(update={"rider_id": uuid4()})
     with pytest.raises(HoldConflictError):
         await ChargeNoShow(s.holds, s.gateway, AsyncMock())(data)
@@ -71,6 +80,9 @@ async def test_mismatched_identity_never_charges():
 async def test_uncertain_capture_does_not_mark_paid_or_publish():
     s = Setup()
     await s.authorize()
+    s.gateway.retrieve_payment_intent.return_value = PaymentIntentResult(
+        "pi_test", PaymentIntentStatus.REQUIRES_CAPTURE
+    )
     s.gateway.capture.return_value = PaymentIntentResult("pi_test", PaymentIntentStatus.PROCESSING)
     publisher = AsyncMock()
     with pytest.raises(HoldNeedsReconciliationError):
@@ -91,3 +103,95 @@ async def test_terminal_holds_never_charge(status):
 def test_invalid_policy(percentage):
     with pytest.raises(ValueError):
         ChargeNoShow(AsyncMock(), AsyncMock(), AsyncMock(), percentage)
+
+
+async def test_successful_capture_is_recovered_with_original_amount_and_time():
+    from datetime import timedelta
+
+    s = Setup()
+    await s.authorize()
+    original_time = NOW - timedelta(days=3)
+    s.gateway.retrieve_payment_intent.return_value = PaymentIntentResult(
+        "pi_test",
+        PaymentIntentStatus.SUCCEEDED,
+        amount_received=313,
+        currency="CAD",
+        captured_at=original_time,
+    )
+    publisher = AsyncMock()
+    # The policy changed since the original 50% capture. Zero must not cancel
+    # an already-paid intent or rewrite its original amount and payout week.
+    charge = ChargeNoShow(s.holds, s.gateway, publisher, 0)
+    await charge(event(s))
+    await charge(event(s))
+    s.gateway.capture.assert_not_awaited()
+    s.gateway.cancel.assert_not_awaited()
+    publisher.publish.assert_awaited_once()
+    captured = publisher.publish.call_args.args[0]
+    assert captured.amount_cents == 313
+    assert captured.captured_at == original_time
+    assert s.stored.status is HoldStatus.CAPTURED
+
+
+@pytest.mark.parametrize(
+    ("amount", "currency", "when"),
+    [
+        (None, "CAD", NOW),
+        (0, "CAD", NOW),
+        (626, "CAD", NOW),
+        (625, "USD", NOW),
+        (625, "CAD", None),
+    ],
+)
+async def test_success_without_complete_matching_evidence_requires_reconciliation(
+    amount, currency, when
+):
+    s = Setup()
+    await s.authorize()
+    s.gateway.retrieve_payment_intent.return_value = PaymentIntentResult(
+        "pi_test",
+        PaymentIntentStatus.SUCCEEDED,
+        amount_received=amount,
+        currency=currency,
+        captured_at=when,
+    )
+    publisher = AsyncMock()
+    with pytest.raises(HoldNeedsReconciliationError):
+        await ChargeNoShow(s.holds, s.gateway, publisher)(event(s))
+    s.gateway.capture.assert_not_awaited()
+    publisher.publish.assert_not_awaited()
+    assert s.stored.status is HoldStatus.AUTHORIZED
+
+
+async def test_zero_policy_recovers_cancel_after_database_rollback():
+    s = Setup()
+    await s.authorize()
+    s.gateway.retrieve_payment_intent.return_value = PaymentIntentResult(
+        "pi_test", PaymentIntentStatus.CANCELED
+    )
+    await ChargeNoShow(s.holds, s.gateway, AsyncMock(), 0)(event(s))
+    s.gateway.cancel.assert_not_awaited()
+    s.gateway.capture.assert_not_awaited()
+    assert s.stored.status is HoldStatus.RELEASED
+
+
+@pytest.mark.parametrize("status", [PaymentIntentStatus.PROCESSING, PaymentIntentStatus.CANCELED])
+async def test_uncapturable_intent_never_charges(status):
+    s = Setup()
+    await s.authorize()
+    s.gateway.retrieve_payment_intent.return_value = PaymentIntentResult("pi_test", status)
+    with pytest.raises(HoldNeedsReconciliationError):
+        await ChargeNoShow(s.holds, s.gateway, AsyncMock())(event(s))
+    s.gateway.capture.assert_not_awaited()
+
+
+async def test_transient_provider_failure_leaves_hold_retryable():
+    from payments.application.ports import GatewayUnavailableError
+
+    s = Setup()
+    await s.authorize()
+    s.gateway.retrieve_payment_intent.side_effect = GatewayUnavailableError()
+    with pytest.raises(GatewayUnavailableError):
+        await ChargeNoShow(s.holds, s.gateway, AsyncMock())(event(s))
+    s.gateway.capture.assert_not_awaited()
+    assert s.stored.status is HoldStatus.AUTHORIZED

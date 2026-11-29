@@ -205,3 +205,42 @@ async def test_list_cards_follows_pages_and_returns_only_safe_fields() -> None:
     assert all(request.url.params["type"] == "card" for request in requests)
     assert requests[1].url.params["starting_after"] == "pm_1"
     assert all(not hasattr(card, "fingerprint") for card in cards)
+
+
+async def test_retrieve_expands_capture_evidence_for_rollback_recovery() -> None:
+    from datetime import UTC, datetime
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        params = parse_qs(request.url.query.decode())
+        assert params["expand[0]"] == ["latest_charge.balance_transaction"]
+        return httpx.Response(
+            200,
+            json={
+                "id": "pi_recovered",
+                "object": "payment_intent",
+                "status": "succeeded",
+                "amount_received": 313,
+                "currency": "cad",
+                "latest_charge": {
+                    "id": "ch_recovered",
+                    "object": "charge",
+                    "balance_transaction": {
+                        "id": "txn_capture",
+                        "object": "balance_transaction",
+                        "created": 1795708800,
+                    },
+                },
+            },
+        )
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as http:
+        gateway = StripePaymentGateway(
+            StripeClient(
+                "sk_test_mock",
+                http_client=HTTPXClient(_lib=SimpleNamespace(AsyncClient=lambda **kwargs: http)),
+            )
+        )
+        result = await gateway.retrieve_payment_intent(payment_intent_id="pi_recovered")
+    assert result.amount_received == 313
+    assert result.currency == "CAD"
+    assert result.captured_at == datetime.fromtimestamp(1795708800, UTC)

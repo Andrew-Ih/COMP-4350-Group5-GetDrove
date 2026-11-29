@@ -2,11 +2,15 @@
 
 from collections.abc import Iterator
 from contextlib import contextmanager
+from datetime import UTC, datetime
 
 from stripe import (
     APIConnectionError,
     APIError,
+    BalanceTransaction,
     CardError,
+    Charge,
+    PaymentIntent,
     RateLimitError,
     StripeClient,
     StripeError,
@@ -22,6 +26,24 @@ from payments.application.ports import (
     SetupIntentResult,
 )
 from payments.domain.cards import SavedCard
+
+
+def _intent_result(intent: PaymentIntent) -> PaymentIntentResult:
+    captured_at = None
+    charge = intent.get("latest_charge")
+    if isinstance(charge, Charge):
+        transaction = charge.get("balance_transaction")
+        if isinstance(transaction, BalanceTransaction):
+            captured_at = datetime.fromtimestamp(transaction.created, UTC)
+    amount = intent.get("amount_received")
+    currency = intent.get("currency")
+    return PaymentIntentResult(
+        id=intent.id,
+        status=PaymentIntentStatus(intent.status),
+        amount_received=amount if isinstance(amount, int) else None,
+        currency=currency.upper() if isinstance(currency, str) else None,
+        captured_at=captured_at,
+    )
 
 
 @contextmanager
@@ -116,15 +138,20 @@ class StripePaymentGateway:
         with _translate_errors():
             intent = await self._client.v1.payment_intents.capture_async(
                 payment_intent_id,
-                params={"amount_to_capture": amount_cents} if amount_cents is not None else {},
+                params={
+                    "expand": ["latest_charge.balance_transaction"],
+                    **({"amount_to_capture": amount_cents} if amount_cents is not None else {}),
+                },
                 options={"idempotency_key": idempotency_key},
             )
-        return PaymentIntentResult(id=intent.id, status=PaymentIntentStatus(intent.status))
+        return _intent_result(intent)
 
     async def retrieve_payment_intent(self, *, payment_intent_id: str) -> PaymentIntentResult:
         with _translate_errors():
-            intent = await self._client.v1.payment_intents.retrieve_async(payment_intent_id)
-        return PaymentIntentResult(id=intent.id, status=PaymentIntentStatus(intent.status))
+            intent = await self._client.v1.payment_intents.retrieve_async(
+                payment_intent_id, params={"expand": ["latest_charge.balance_transaction"]}
+            )
+        return _intent_result(intent)
 
     async def cancel(self, *, payment_intent_id: str, idempotency_key: str) -> PaymentIntentResult:
         with _translate_errors():

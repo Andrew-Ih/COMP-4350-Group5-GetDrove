@@ -40,23 +40,52 @@ class ChargeNoShow:
             return
         if hold.status is not HoldStatus.AUTHORIZED or hold.stripe_id is None:
             raise ValueError("No-show hold is not authorized yet")
+        result = await self.gateway.retrieve_payment_intent(payment_intent_id=hold.stripe_id)
+        if result.id != hold.stripe_id:
+            raise HoldNeedsReconciliationError("No-show retrieved a different PaymentIntent")
         amount = (hold.amount_cents * self.percentage + 50) // 100
-        if amount == 0:
-            # A zero policy releases the authorization rather than asking Stripe to capture zero.
-            result = await self.gateway.cancel(
-                payment_intent_id=hold.stripe_id, idempotency_key=f"release:{hold.request_id}"
-            )
+        captured_at = datetime.now(UTC)
+        if result.status is PaymentIntentStatus.SUCCEEDED:
+            # The original capture may predate both this delivery and today's policy.
+            # Use provider evidence, not a new capture request or a recalculated amount.
+            if (
+                result.amount_received is None
+                or not 0 < result.amount_received <= hold.amount_cents
+                or result.currency != hold.currency
+                or result.captured_at is None
+            ):
+                raise HoldNeedsReconciliationError("Incomplete no-show capture evidence")
+            amount = result.amount_received
+            captured_at = result.captured_at
+        elif amount == 0:
+            if result.status is not PaymentIntentStatus.CANCELED:
+                if result.status is not PaymentIntentStatus.REQUIRES_CAPTURE:
+                    raise HoldNeedsReconciliationError("No-show authorization is uncertain")
+                result = await self.gateway.cancel(
+                    payment_intent_id=hold.stripe_id, idempotency_key=f"release:{hold.request_id}"
+                )
             if result.id != hold.stripe_id or result.status is not PaymentIntentStatus.CANCELED:
                 raise HoldNeedsReconciliationError("No-show release did not report success")
             await self.holds.save(replace(hold, status=HoldStatus.RELEASED))
             return
-        result = await self.gateway.capture(
-            payment_intent_id=hold.stripe_id,
-            idempotency_key=f"capture:{hold.request_id}",
-            amount_cents=amount,
-        )
-        if result.id != hold.stripe_id or result.status is not PaymentIntentStatus.SUCCEEDED:
-            raise HoldNeedsReconciliationError("No-show capture did not report success")
+        else:
+            if result.status is not PaymentIntentStatus.REQUIRES_CAPTURE:
+                raise HoldNeedsReconciliationError("No-show authorization is not capturable")
+            result = await self.gateway.capture(
+                payment_intent_id=hold.stripe_id,
+                idempotency_key=f"capture:{hold.request_id}",
+                amount_cents=amount,
+            )
+            if (
+                result.id != hold.stripe_id
+                or result.status is not PaymentIntentStatus.SUCCEEDED
+                or (result.amount_received is not None and result.amount_received != amount)
+                or (result.currency is not None and result.currency != hold.currency)
+            ):
+                raise HoldNeedsReconciliationError(
+                    "No-show capture did not report the expected amount"
+                )
+            captured_at = result.captured_at or captured_at
         await self.holds.save(replace(hold, status=HoldStatus.CAPTURED))
         await self.publisher.publish(
             PaymentCaptured(
@@ -68,6 +97,6 @@ class ChargeNoShow:
                 amount_cents=amount,
                 currency=hold.currency,
                 reason="no_show",
-                captured_at=datetime.now(UTC),
+                captured_at=captured_at,
             )
         )
