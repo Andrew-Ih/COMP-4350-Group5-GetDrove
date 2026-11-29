@@ -12,7 +12,14 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from stripe import HTTPXClient, StripeClient
 
 from events import EventEnvelope, stream_name
-from events.catalog import RequestAccepted, RequestCancelled, RequestDeclined, TripCancelled
+from events.catalog import (
+    PassengerOutcome,
+    RequestAccepted,
+    RequestCancelled,
+    RequestDeclined,
+    TripCancelled,
+    TripCompleted,
+)
 from events.streams import ENVELOPE_FIELD
 from payments.adapters.persistence.tables import consumer as consumer_tables
 from payments.adapters.persistence.tables import outbox, payment_holds
@@ -23,7 +30,7 @@ from payments.infrastructure.settings import Settings
     os.environ.get("RUN_STRIPE_SANDBOX_HOLD") != "1",
     reason="Opt-in Stripe sandbox test: RUN_STRIPE_SANDBOX_HOLD=1",
 )
-@pytest.mark.parametrize("release_kind", ["cancel", "decline", "trip"])
+@pytest.mark.parametrize("release_kind", ["cancel", "decline", "trip", "complete"])
 async def test_real_sandbox_hold_and_duplicate_acceptance(
     payments_database: str, payments_redis: str, monkeypatch, release_kind: str
 ) -> None:
@@ -152,6 +159,60 @@ async def test_real_sandbox_hold_and_duplicate_acceptance(
                 assert len(held) == 1
             print(f"Verified sandbox hold {intent.id}: CAD 6.25, requires_capture, no duplicate")
             data = event.payload_as(RequestAccepted)
+            if release_kind == "complete":
+                completion = EventEnvelope.wrap(
+                    TripCompleted(
+                        trip_id=data.trip_id,
+                        driver_id=data.driver_id,
+                        departure_at=data.departure_at,
+                        completed_at=datetime.now(UTC),
+                        passengers=[
+                            PassengerOutcome(request_id=request, rider_id=rider, status="picked_up")
+                        ],
+                    ),
+                    producer="trips",
+                )
+                replay = completion.model_copy(update={"event_id": uuid4()})
+                for delivery in (completion, completion, replay):
+                    await redis.xadd(stream_name("trips"), {ENVELOPE_FIELD: delivery.to_json()})
+                async with asyncio.timeout(45):
+                    while True:
+                        async with sessions() as session:
+                            processed = (
+                                await session.execute(
+                                    select(consumer_tables.processed).where(
+                                        consumer_tables.processed.c.event_id.in_(
+                                            [completion.event_id, replay.event_id]
+                                        )
+                                    )
+                                )
+                            ).all()
+                        if len(processed) == 2:
+                            break
+                        await asyncio.sleep(0.1)
+                captured = await stripe.v1.payment_intents.retrieve_async(intent.id)
+                assert captured.status == "succeeded"
+                assert captured.amount_received == 625
+                intents = await stripe.v1.payment_intents.list_async({"customer": customer.id})
+                assert len(intents.data) == 1 and not intents.has_more
+                async with sessions() as session:
+                    rows = (
+                        (
+                            await session.execute(
+                                select(outbox).where(
+                                    outbox.c.type == "PaymentCaptured",
+                                    outbox.c.envelope["payload"]["requestId"].astext
+                                    == str(request),
+                                )
+                            )
+                        )
+                        .mappings()
+                        .all()
+                    )
+                assert len(rows) == 1
+                assert rows[0]["envelope"]["payload"]["reason"] == "trip_completed"
+                print(f"Verified completion: {intent.id} captured CAD 6.25 once")
+                return
             if release_kind == "trip":
                 payload = TripCancelled(
                     trip_id=data.trip_id,
