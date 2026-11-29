@@ -108,10 +108,16 @@ class StripePaymentGateway:
             )
         return PaymentIntentResult(id=intent.id, status=PaymentIntentStatus(intent.status))
 
-    async def capture(self, *, payment_intent_id: str, idempotency_key: str) -> PaymentIntentResult:
+    async def capture(
+        self, *, payment_intent_id: str, idempotency_key: str, amount_cents: int | None = None
+    ) -> PaymentIntentResult:
+        if amount_cents is not None and amount_cents <= 0:
+            raise ValueError("Capture requires a positive amount")
         with _translate_errors():
             intent = await self._client.v1.payment_intents.capture_async(
-                payment_intent_id, options={"idempotency_key": idempotency_key}
+                payment_intent_id,
+                params={"amount_to_capture": amount_cents} if amount_cents is not None else {},
+                options={"idempotency_key": idempotency_key},
             )
         return PaymentIntentResult(id=intent.id, status=PaymentIntentStatus(intent.status))
 

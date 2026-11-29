@@ -55,7 +55,9 @@ async def test_gateway_requests() -> None:
             idempotency_key="hold-1",
         )
         assert hold.status is PaymentIntentStatus.REQUIRES_CAPTURE
-        await gateway.capture(payment_intent_id=hold.id, idempotency_key="capture-1")
+        await gateway.capture(
+            payment_intent_id=hold.id, idempotency_key="capture-1", amount_cents=225
+        )
         await gateway.cancel(payment_intent_id=hold.id, idempotency_key="cancel-1")
         with pytest.raises(ValueError, match="positive"):
             await gateway.authorize(
@@ -80,6 +82,7 @@ async def test_gateway_requests() -> None:
         "capture-1",
         "cancel-1",
     ]
+    assert parse_qs(requests[3].content.decode())["amount_to_capture"] == ["225"]
     params = parse_qs(requests[2].content.decode())
     assert params["capture_method"] == ["manual"]
     assert params["off_session"] == ["true"]
