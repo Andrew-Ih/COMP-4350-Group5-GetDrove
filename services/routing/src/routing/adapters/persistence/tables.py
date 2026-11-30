@@ -18,8 +18,11 @@ from sqlalchemy import (
     Table,
     Uuid,
     func,
+    Boolean,
+    Double,
+    text
 )
-
+from sqlalchemy.dialects.postgresql import JSONB
 from events.consumer import consumer_tables
 
 SCHEMA = "routing"
@@ -86,6 +89,36 @@ route_samples = Table(
     ),
     Index("ix_route_samples_point", "point", postgresql_using="gist"),
 )
+# The pickups the driver accepted, as Trips told us in RequestAccepted (#160, #161). One row
+# per request, so seeing the same accept twice changes nothing.
+accepted_stops = Table(
+    "accepted_stops",
+    metadata,
+    Column("request_id", Uuid, primary_key=True),
+    Column("trip_id", Uuid, nullable=False),
+    Column("rider_id", Uuid, nullable=False),
+    Column("lat", Double, nullable=False),
+    Column("lng", Double, nullable=False),
+    Column("departure_at", DateTime(timezone=True), nullable=False),
+    Column("created_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
+    CheckConstraint("lat BETWEEN -90 AND 90 AND lng BETWEEN -180 AND 180", name="valid_stop"),
+    Index("ix_accepted_stops_trip_id", "trip_id"),
+)
 
+# The current pickup plan of each trip (#160): the pickups in order with their planned
+# times. ``frozen`` is set when the trip starts and the plan never changes after that (#161).
+stop_sequences = Table(
+    "stop_sequences",
+    metadata,
+    Column("trip_id", Uuid, primary_key=True),
+    Column("version", Integer, nullable=False),
+    Column("stops", JSONB, nullable=False),
+    Column("duration_s", Integer, nullable=False),
+    Column("departure_at", DateTime(timezone=True), nullable=False),
+    Column("arrival_at", DateTime(timezone=True), nullable=False),
+    Column("frozen", Boolean, nullable=False, server_default=text("false")),
+    Column("updated_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
+    CheckConstraint("version >= 1 AND duration_s >= 0", name="valid_plan"),
+)
 # Which events this service has handled, and the ones it gave up on (libs/events, #37).
 consumer = consumer_tables(metadata)
