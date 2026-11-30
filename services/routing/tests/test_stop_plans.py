@@ -57,8 +57,8 @@ class FakeDriving:
         return [[abs(a.lng - b.lng) for b in points] for a in points]
 
 
-def stop(lng: float) -> AcceptedStop:
-    return AcceptedStop(uuid4(), TRIP, uuid4(), LatLng(lat=0, lng=lng), DEPARTURE)
+def stop(lng: float, direction: str | None = None) -> AcceptedStop:
+    return AcceptedStop(uuid4(), TRIP, uuid4(), LatLng(lat=0, lng=lng), DEPARTURE, direction)
 
 
 def build() -> tuple[StopPlans, FakeStops, FakePlans]:
@@ -148,3 +148,22 @@ async def test_ending_the_trip_deletes_the_plan_and_stops() -> None:
 
     assert plans.plan is None
     assert stops.rows == {}
+
+async def test_leaving_campus_the_plan_ends_at_the_last_drop_off() -> None:
+    service, _, plans = build()
+
+    await service.accepted(stop(4, "from_campus"))
+
+    assert plans.plan is not None
+    assert plans.plan.arrival_at == DEPARTURE + timedelta(seconds=4)  # not the route's 10 s
+
+
+async def test_the_plan_says_when_it_was_computed() -> None:
+    plans, stops = FakePlans(), FakeStops()
+    now = datetime(2026, 12, 1, 11, 0, tzinfo=UTC)
+    service = StopPlans(stops, plans, FakeRoutes(), FakeDriving(), clock=lambda: now)  # type: ignore[arg-type]
+
+    await service.accepted(stop(4))
+
+    assert plans.plan is not None
+    assert plans.plan.computed_at == now

@@ -1,7 +1,5 @@
-"""The Sprint 3 Routing contract: the pickup plan (#160) and the walking route (#471).
-Both return 501 until implemented."""
-
-from uuid import uuid4
+"""The Sprint 3 Routing contract: the walking route (#471).
+returns 501 until implemented."""
 
 import pytest
 from httpx import ASGITransport, AsyncClient
@@ -31,11 +29,6 @@ def test_spec_documents_the_plan_and_the_walk() -> None:
     assert "get" in paths["/internal/trips/{trip_id}/pickup-plan"]
     assert "post" in paths["/walk"]
 
-
-async def test_the_pickup_plan_is_not_implemented_yet(client: AsyncClient) -> None:
-    response = await client.get(f"/internal/trips/{uuid4()}/pickup-plan")
-
-    assert response.status_code == 501
 
 
 async def test_the_walk_needs_a_login(client: AsyncClient) -> None:
