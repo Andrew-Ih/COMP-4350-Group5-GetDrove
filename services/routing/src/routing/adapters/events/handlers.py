@@ -23,10 +23,12 @@ from events.catalog.trips import (
     TripStarted,
 )
 from events.consumer import StreamConsumer
+from routing.adapters.persistence.locks import SQLAlchemyTripLock
 from routing.adapters.persistence.repository import SQLAlchemyRouteRepository
 from routing.adapters.persistence.stops import (
     SQLAlchemyAcceptedStopRepository,
     SQLAlchemyStopPlanRepository,
+    SQLAlchemyTripLifecycleRepository,
 )
 from routing.application.ports import AcceptedStop, DetourPlanCache, DrivingMatrix
 from routing.application.stop_plans import StopPlans
@@ -41,6 +43,7 @@ def register_handlers(
             SQLAlchemyAcceptedStopRepository(session),
             SQLAlchemyStopPlanRepository(session),
             SQLAlchemyTripLifecycleRepository(session),
+            SQLAlchemyTripLock(session),
             SQLAlchemyRouteRepository(session),
             driving,
         )

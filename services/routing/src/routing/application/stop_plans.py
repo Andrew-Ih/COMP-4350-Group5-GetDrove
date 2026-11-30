@@ -19,6 +19,7 @@ from routing.application.ports import (
     StopPlanRepository,
     StoredPlan,
     TripLifecycleRepository,
+    TripLock,
 )
 from routing.domain.stop_plan import plan_stops
 
@@ -33,6 +34,7 @@ class StopPlans:
         stops: AcceptedStopRepository,
         plans: StopPlanRepository,
         lifecycle: TripLifecycleRepository,
+        lock: TripLock,
         routes: RouteRepository,
         driving: DrivingMatrix,
         clock: Callable[[], datetime] = _now,
@@ -40,12 +42,14 @@ class StopPlans:
         self.stops = stops
         self.plans = plans
         self.lifecycle = lifecycle
+        self.lock = lock
         self.routes = routes
         self.driving = driving
         self.clock = clock
 
     async def accepted(self, stop: AcceptedStop) -> None:
         """A rider was accepted: add their pickup and plan again."""
+        await self.lock.acquire(stop.trip_id)
         if await self._closed(stop.trip_id):
             return
         await self.stops.add(stop)
@@ -53,6 +57,7 @@ class StopPlans:
 
     async def left(self, trip_id: UUID, request_id: UUID) -> None:
         """A rider cancelled, was declined or failed to pay: take their pickup out."""
+        await self.lock.acquire(trip_id)
         if await self._closed(trip_id):
             return
         await self.stops.remove(request_id)
@@ -60,11 +65,13 @@ class StopPlans:
 
     async def started(self, trip_id: UUID) -> None:
         """Fix the plan. Remembered even if there is no plan yet."""
+        await self.lock.acquire(trip_id)
         await self.lifecycle.mark(trip_id, "started")
         await self.plans.freeze(trip_id)
 
     async def ended(self, trip_id: UUID) -> None:
         """The trip was cancelled or completed: forget its stops and plan."""
+        await self.lock.acquire(trip_id)
         await self.lifecycle.mark(trip_id, "ended")
         await self.stops.delete_for_trip(trip_id)
         await self.plans.delete(trip_id)

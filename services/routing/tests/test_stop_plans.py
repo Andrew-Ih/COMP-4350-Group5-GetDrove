@@ -2,6 +2,8 @@ from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
+import pytest
+
 from routing.application.ports import AcceptedStop, StoredPlan
 from routing.application.stop_plans import StopPlans
 from routing.domain.values import LatLng
@@ -69,13 +71,28 @@ class FakeLifecycle:
             self.states[trip_id] = state
 
 
+class FakeLock:
+    def __init__(self) -> None:
+        self.taken: list[UUID] = []
+
+    async def acquire(self, trip_id: UUID) -> None:
+        self.taken.append(trip_id)
+
+
 def stop(lng: float, direction: str | None = None) -> AcceptedStop:
     return AcceptedStop(uuid4(), TRIP, uuid4(), LatLng(lat=0, lng=lng), DEPARTURE, direction)
 
 
 def build() -> tuple[StopPlans, FakeStops, FakePlans]:
     stops, plans = FakeStops(), FakePlans()
-    service = StopPlans(stops, plans, FakeLifecycle(), FakeRoutes(), FakeDriving())  # type: ignore[arg-type]
+    service = StopPlans(
+        stops,
+        plans,
+        FakeLifecycle(),
+        FakeLock(),
+        FakeRoutes(),
+        FakeDriving(),  # type: ignore[arg-type]
+    )
     return service, stops, plans
 
 
@@ -225,3 +242,26 @@ async def test_a_trip_that_ended_cannot_start_again() -> None:
     await service.accepted(stop(4))
 
     assert plans.plan is None
+
+
+@pytest.mark.parametrize("change", ["accepted", "left", "started", "ended"])
+async def test_every_change_takes_the_trips_lock(change: str) -> None:
+    lock = FakeLock()
+    service = StopPlans(
+        FakeStops(),
+        FakePlans(),
+        FakeLifecycle(),
+        lock,
+        FakeRoutes(),
+        FakeDriving(),  # type: ignore[arg-type]
+    )
+    actions = {
+        "accepted": lambda: service.accepted(stop(4)),
+        "left": lambda: service.left(TRIP, uuid4()),
+        "started": lambda: service.started(TRIP),
+        "ended": lambda: service.ended(TRIP),
+    }
+
+    await actions[change]()
+
+    assert lock.taken == [TRIP]

@@ -179,3 +179,10 @@ class TripLifecycleRepository(Protocol):
         """Record the state. ``ended`` is final: a trip that has ended never goes back to
         ``started``. Safe to repeat."""
         ...
+
+
+class TripLock(Protocol):
+    async def acquire(self, trip_id: UUID) -> None:
+        """Wait until no other transaction is changing this trip's pickup plan, then hold the
+        lock until the current transaction ends. Safe to ask for twice in one transaction."""
+        ...
