@@ -208,6 +208,8 @@ async def test_driver_accepts_and_a_seat_is_taken(api: API) -> None:
     assert payload["amountCents"] == 200
     assert payload["autoAccepted"] is False
     assert payload["direction"] == "to_campus"
+    assert payload["pickupLat"] == 49.82
+    assert payload["pickupLng"] == -97.15
 
 
 @pytest.mark.parametrize("direction", [Direction.TO_CAMPUS, Direction.FROM_CAMPUS])
