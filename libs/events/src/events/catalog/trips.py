@@ -66,6 +66,14 @@ class RequestAccepted(EventPayload):
     )
     currency: Literal["CAD"] = "CAD"
     auto_accepted: bool
+    pickup_lat: float | None = Field(
+        default=None,
+        ge=-90,
+        le=90,
+        description="Where the rider's point on the route is, so Routing can plan the pickup "
+        "order and times (#160). Null in events published before it was added.",
+    )
+    pickup_lng: float | None = Field(default=None, ge=-180, le=180)
 
 
 class RequestDeclined(EventPayload):
