@@ -9,7 +9,7 @@ from routing.domain.entities import Route
 from routing.domain.places import Area, Place
 from routing.domain.values import Corridor, CorridorHit, LatLng, RouteSample, Walk
 
-
+from datetime import datetime
 @dataclass(frozen=True)
 class DrivingRoute:
     """What the routing engine returns for a drive between two points."""
@@ -103,3 +103,61 @@ class PlaceFinder(Protocol):
         """Best matches inside ``area`` first, at most ``limit``; an empty list when nothing
         matches. Raise GeocodingUnavailableError if the lookup is down, slow or busy."""
         ...
+
+@dataclass(frozen=True)
+class AcceptedStop:
+    request_id: UUID
+    trip_id: UUID
+    rider_id: UUID
+    point: LatLng
+    departure_at: datetime
+
+
+@dataclass(frozen=True)
+class PlannedStop:
+    request_id: UUID
+    rider_id: UUID
+    lat: float
+    lng: float
+    pickup_at: datetime
+
+
+@dataclass(frozen=True)
+class StoredPlan:
+    trip_id: UUID
+    version: int
+    stops: tuple[PlannedStop, ...]
+    duration_seconds: int
+    departure_at: datetime
+    arrival_at: datetime
+    frozen: bool
+
+
+class AcceptedStopRepository(Protocol):
+    async def add(self, stop: AcceptedStop) -> None:
+        """Store the stop. Doing it again for the same request changes nothing."""
+        ...
+
+    async def remove(self, request_id: UUID) -> None:
+        """Forget the request's stop. Safe to repeat."""
+        ...
+
+    async def list_for_trip(self, trip_id: UUID) -> list[AcceptedStop]:
+        """The trip's stops, oldest first."""
+        ...
+
+    async def delete_for_trip(self, trip_id: UUID) -> None: ...
+
+
+class StopPlanRepository(Protocol):
+    async def get(self, trip_id: UUID) -> StoredPlan | None: ...
+
+    async def save(self, plan: StoredPlan) -> None:
+        """Insert the plan, or replace the trip's plan unless it is frozen."""
+        ...
+
+    async def freeze(self, trip_id: UUID) -> None:
+        """Mark the plan frozen. Safe to repeat, and fine if there's no plan."""
+        ...
+
+    async def delete(self, trip_id: UUID) -> None: ...

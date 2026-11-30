@@ -26,6 +26,7 @@ from routing.adapters.nominatim import (
     Throttle,
     purge_periodically,
 )
+from routing.adapters.osrm import OSRMRoutingEngine
 from routing.adapters.persistence.tables import consumer as consumer_tables
 from routing.adapters.redis_plans import RedisDetourPlans
 from routing.domain.values import Corridor
@@ -80,7 +81,6 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         tables=consumer_tables,
         block_ms=CONSUMER_BLOCK_MS,
     )
-    register_handlers(consumer, plans)
 
     async with (
         httpx.AsyncClient(
@@ -97,6 +97,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     ):
         app.state.osrm_car_client = osrm_car_client
         app.state.osrm_foot_client = osrm_foot_client
+        register_handlers(consumer, plans, OSRMRoutingEngine(osrm_car_client))
         place_finder = PoliteFinder(
             NominatimPlaceFinder(geocoder_client),
             Throttle(
