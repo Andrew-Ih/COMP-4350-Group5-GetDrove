@@ -192,8 +192,14 @@ async def test_the_plan_says_when_it_was_computed() -> None:
     plans, stops = FakePlans(), FakeStops()
     now = datetime(2026, 12, 1, 11, 0, tzinfo=UTC)
     service = StopPlans(
-        stops, plans, FakeLifecycle(), FakeRoutes(), FakeDriving(), clock=lambda: now
-    )  # type: ignore[arg-type]
+        stops,
+        plans,
+        FakeLifecycle(),
+        FakeLock(),
+        FakeRoutes(),  # type: ignore[arg-type]
+        FakeDriving(),  # type: ignore[arg-type]
+        clock=lambda: now,
+    )
 
     await service.accepted(stop(4))
 
