@@ -3,7 +3,7 @@
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -26,6 +26,7 @@ class SQLAlchemyAcceptedStopRepository:
                 lat=stop.point.lat,
                 lng=stop.point.lng,
                 departure_at=stop.departure_at,
+                direction=stop.direction,
             )
             .on_conflict_do_nothing(index_elements=[accepted_stops.c.request_id])
         )
@@ -48,6 +49,7 @@ class SQLAlchemyAcceptedStopRepository:
                 rider_id=row["rider_id"],
                 point=LatLng(lat=row["lat"], lng=row["lng"]),
                 departure_at=row["departure_at"],
+                direction=row["direction"],
             )
             for row in result.mappings()
         ]
@@ -85,6 +87,7 @@ class SQLAlchemyStopPlanRepository:
             duration_seconds=row["duration_s"],
             departure_at=row["departure_at"],
             arrival_at=row["arrival_at"],
+            computed_at=row["updated_at"],
             frozen=row["frozen"],
         )
 
@@ -104,12 +107,13 @@ class SQLAlchemyStopPlanRepository:
             "duration_s": plan.duration_seconds,
             "departure_at": plan.departure_at,
             "arrival_at": plan.arrival_at,
+            "updated_at": plan.computed_at,
         }
         statement = insert(stop_sequences).values(trip_id=plan.trip_id, **values)
         await self.session.execute(
             statement.on_conflict_do_update(
                 index_elements=[stop_sequences.c.trip_id],
-                set_={**values, "updated_at": func.now()},
+                set_=values,
                 where=stop_sequences.c.frozen.is_(False),  # a frozen plan never changes
             )
         )

@@ -30,7 +30,7 @@ from routing.adapters.persistence.stops import (
 from routing.application.ports import AcceptedStop, DetourPlanCache, DrivingMatrix
 from routing.application.stop_plans import StopPlans
 from routing.domain.values import LatLng
-
+from events.catalog import PaymentFailed
 
 def register_handlers(
     consumer: StreamConsumer, plans: DetourPlanCache, driving: DrivingMatrix
@@ -56,6 +56,7 @@ def register_handlers(
                 rider_id=payload.rider_id,
                 point=LatLng(lat=payload.pickup_lat, lng=payload.pickup_lng),
                 departure_at=payload.departure_at,
+                direction=payload.direction,
             )
         )
 
@@ -86,3 +87,9 @@ def register_handlers(
         payload = event.payload_as(TripCompleted)
         await plans.forget(payload.trip_id)
         await stop_plans(session).ended(payload.trip_id)
+
+    @consumer.on(PaymentFailed)
+    async def payment_failed(event: EventEnvelope, session: AsyncSession) -> None:
+        payload = event.payload_as(PaymentFailed)
+        await plans.forget(payload.trip_id)
+        await stop_plans(session).left(payload.trip_id, payload.request_id)

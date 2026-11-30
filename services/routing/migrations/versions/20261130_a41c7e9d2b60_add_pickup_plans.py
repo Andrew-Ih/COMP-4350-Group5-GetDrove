@@ -28,8 +28,10 @@ def upgrade() -> None:
     sa.Column('lat', sa.Double(), nullable=False),
     sa.Column('lng', sa.Double(), nullable=False),
     sa.Column('departure_at', sa.DateTime(timezone=True), nullable=False),
+    sa.Column('direction', sa.String(length=20), nullable=True),
     sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
     sa.CheckConstraint('lat BETWEEN -90 AND 90 AND lng BETWEEN -180 AND 180', name=op.f('ck_accepted_stops_valid_stop')),
+    sa.CheckConstraint("direction IS NULL OR direction IN ('to_campus', 'from_campus')", name=op.f('ck_accepted_stops_valid_stop_direction')),
     sa.PrimaryKeyConstraint('request_id', name=op.f('pk_accepted_stops')),
     schema='routing'
     )

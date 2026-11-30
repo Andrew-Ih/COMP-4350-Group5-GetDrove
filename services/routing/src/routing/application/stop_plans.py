@@ -4,7 +4,8 @@ The plan is always worked out again from every accepted stop, never patched, so 
 events in a different order end in the same plan.
 """
 
-from datetime import timedelta
+from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 from routing.application.ports import (
@@ -19,6 +20,10 @@ from routing.application.ports import (
 from routing.domain.stop_plan import plan_stops
 
 
+def _now() -> datetime:
+    return datetime.now(UTC)
+
+
 class StopPlans:
     def __init__(
         self,
@@ -26,11 +31,13 @@ class StopPlans:
         plans: StopPlanRepository,
         routes: RouteRepository,
         driving: DrivingMatrix,
+        clock: Callable[[], datetime] = _now,
     ) -> None:
         self.stops = stops
         self.plans = plans
         self.routes = routes
         self.driving = driving
+        self.clock = clock
 
     async def accepted(self, stop: AcceptedStop) -> None:
         """A rider was accepted: add their pickup and plan again."""
@@ -40,7 +47,7 @@ class StopPlans:
         await self.recompute(stop.trip_id)
 
     async def left(self, trip_id: UUID, request_id: UUID) -> None:
-        """A rider cancelled or was declined: take their pickup out and plan again."""
+        """A rider cancelled, was declined or failed to pay: take their pickup out."""
         if await self._frozen(trip_id):
             return
         await self.stops.remove(request_id)
@@ -69,8 +76,7 @@ class StopPlans:
             return  # no route stored for this trip, so nothing to plan on
         start, end = ends
 
-        # Raises RoutingEngineUnavailableError if OSRM is down: the consumer then retries
-        # the event (up to 5 times) because nothing is committed.
+        # Raises RoutingEngineUnavailableError if OSRM is down: the event is retried.
         durations = await self.driving.durations([start, *(s.point for s in stops), end])
         plan = plan_stops(durations, len(stops))
 
@@ -85,6 +91,13 @@ class StopPlans:
             )
             for index, offset in zip(plan.order, plan.offsets_seconds, strict=True)
         )
+        # Going to campus the trip ends at campus; leaving it, the last drop-off is the end
+        # as far as riders are concerned (the route goes on to the driver's home).
+        if stops[0].direction == "from_campus":
+            arrival = planned[-1].pickup_at
+        else:
+            arrival = departure + timedelta(seconds=plan.total_seconds)
+
         await self.plans.save(
             StoredPlan(
                 trip_id=trip_id,
@@ -92,7 +105,8 @@ class StopPlans:
                 stops=planned,
                 duration_seconds=plan.total_seconds,
                 departure_at=departure,
-                arrival_at=departure + timedelta(seconds=plan.total_seconds),
+                arrival_at=arrival,
+                computed_at=self.clock(),
                 frozen=False,
             )
         )

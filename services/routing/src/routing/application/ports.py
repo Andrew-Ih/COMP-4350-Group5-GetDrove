@@ -111,7 +111,7 @@ class AcceptedStop:
     rider_id: UUID
     point: LatLng
     departure_at: datetime
-
+    direction: str | None = None  # "to_campus" or "from_campus"; None for older events
 
 @dataclass(frozen=True)
 class PlannedStop:
@@ -130,6 +130,7 @@ class StoredPlan:
     duration_seconds: int
     departure_at: datetime
     arrival_at: datetime
+    computed_at: datetime
     frozen: bool
 
 

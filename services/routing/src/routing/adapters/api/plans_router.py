@@ -1,5 +1,5 @@
 """Routing API, Sprint 3 contract: the pickup plan (#160) and the walking route (#471).
-These return 501 until those tasks implement them."""
+These return 501 until implemented."""
 
 from typing import Any, NoReturn
 from uuid import UUID
@@ -7,7 +7,8 @@ from uuid import UUID
 from fastapi import APIRouter, HTTPException
 
 from common_security.dependencies import AuthenticatedUser
-from routing.adapters.api.schemas import PickupPlan, Problem, WalkRequest, WalkResponse
+from routing.adapters.api.schemas import PickupPlan, Problem, WalkRequest, WalkResponse, PlannedStop
+from routing.adapters.api.dependencies import PickupPlanService
 
 plans_router = APIRouter(prefix="/internal", tags=["internal"])
 walk_router = APIRouter(tags=["places"])
@@ -32,8 +33,18 @@ def _not_implemented(issue: str) -> NoReturn:
         503: _problem("The plan can't be worked out right now", "routing_unavailable"),
     },
 )
-async def pickup_plan(trip_id: UUID) -> PickupPlan:
-    _not_implemented("#160")
+async def pickup_plan(trip_id: UUID, service: PickupPlanService) -> PickupPlan:
+    plan = await service.execute(trip_id)
+    return PickupPlan(
+        trip_id=plan.trip_id,
+        stops=[
+            PlannedStop(request_id=stop.request_id, order=order, planned_at=stop.pickup_at)
+            for order, stop in enumerate(plan.stops, start=1)
+        ],
+        planned_arrival_at=plan.arrival_at,
+        fixed=plan.frozen,
+        computed_at=plan.computed_at,
+    )
 
 
 @walk_router.post(

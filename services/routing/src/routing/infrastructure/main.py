@@ -77,7 +77,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         redis=events_redis,
         session_factory=app.state.session_factory,
         group="routing",
-        streams=[stream_name("trips")],
+        streams=[stream_name("trips"), stream_name("payments")],
         tables=consumer_tables,
         block_ms=CONSUMER_BLOCK_MS,
     )

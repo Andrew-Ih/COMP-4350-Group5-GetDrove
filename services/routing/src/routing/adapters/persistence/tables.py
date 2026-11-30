@@ -102,6 +102,11 @@ accepted_stops = Table(
     Column("departure_at", DateTime(timezone=True), nullable=False),
     Column("created_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
     CheckConstraint("lat BETWEEN -90 AND 90 AND lng BETWEEN -180 AND 180", name="valid_stop"),
+    Column("direction", String(20), nullable=True),
+    CheckConstraint(
+        "direction IS NULL OR direction IN ('to_campus', 'from_campus')",
+        name="valid_stop_direction",
+    ),
     Index("ix_accepted_stops_trip_id", "trip_id"),
 )
 
