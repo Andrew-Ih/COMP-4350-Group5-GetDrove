@@ -3,12 +3,12 @@
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import delete, select, update
+from sqlalchemy import case, delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from routing.adapters.persistence.tables import accepted_stops, stop_sequences
-from routing.application.ports import AcceptedStop, PlannedStop, StoredPlan
+from routing.adapters.persistence.tables import accepted_stops, stop_sequences, trip_lifecycles
+from routing.application.ports import AcceptedStop, PlannedStop, StoredPlan, TripState
 from routing.domain.values import LatLng
 
 
@@ -126,4 +126,33 @@ class SQLAlchemyStopPlanRepository:
     async def delete(self, trip_id: UUID) -> None:
         await self.session.execute(
             delete(stop_sequences).where(stop_sequences.c.trip_id == trip_id)
+        )
+
+
+class SQLAlchemyTripLifecycleRepository:
+    def __init__(self, session: AsyncSession) -> None:
+        self.session = session
+
+    async def get(self, trip_id: UUID) -> TripState | None:
+        state = await self.session.scalar(
+            select(trip_lifecycles.c.state).where(trip_lifecycles.c.trip_id == trip_id)
+        )
+        if state is None:
+            return None
+        return "ended" if state == "ended" else "started"
+
+    async def mark(self, trip_id: UUID, state: TripState) -> None:
+        statement = insert(trip_lifecycles).values(trip_id=trip_id, state=state)
+        await self.session.execute(
+            statement.on_conflict_do_update(
+                index_elements=[trip_lifecycles.c.trip_id],
+                set_={
+                    # An ended trip stays ended.
+                    "state": case(
+                        (trip_lifecycles.c.state == "ended", "ended"),
+                        else_=statement.excluded.state,
+                    ),
+                    "updated_at": func.now(),
+                },
+            )
         )

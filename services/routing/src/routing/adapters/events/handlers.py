@@ -40,6 +40,7 @@ def register_handlers(
         return StopPlans(
             SQLAlchemyAcceptedStopRepository(session),
             SQLAlchemyStopPlanRepository(session),
+            SQLAlchemyTripLifecycleRepository(session),
             SQLAlchemyRouteRepository(session),
             driving,
         )

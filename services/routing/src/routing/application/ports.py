@@ -3,7 +3,7 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Protocol
+from typing import Literal, Protocol
 from uuid import UUID
 
 from routing.domain.entities import Route
@@ -165,3 +165,17 @@ class StopPlanRepository(Protocol):
         ...
 
     async def delete(self, trip_id: UUID) -> None: ...
+
+
+type TripState = Literal["started", "ended"]
+
+
+class TripLifecycleRepository(Protocol):
+    async def get(self, trip_id: UUID) -> TripState | None:
+        """The trip's state, or None if no trip event has been seen for it."""
+        ...
+
+    async def mark(self, trip_id: UUID, state: TripState) -> None:
+        """Record the state. ``ended`` is final: a trip that has ended never goes back to
+        ``started``. Safe to repeat."""
+        ...

@@ -57,13 +57,25 @@ class FakeDriving:
         return [[abs(a.lng - b.lng) for b in points] for a in points]
 
 
+class FakeLifecycle:
+    def __init__(self) -> None:
+        self.states: dict[UUID, str] = {}
+
+    async def get(self, trip_id: UUID) -> str | None:
+        return self.states.get(trip_id)
+
+    async def mark(self, trip_id: UUID, state: str) -> None:
+        if self.states.get(trip_id) != "ended":
+            self.states[trip_id] = state
+
+
 def stop(lng: float, direction: str | None = None) -> AcceptedStop:
     return AcceptedStop(uuid4(), TRIP, uuid4(), LatLng(lat=0, lng=lng), DEPARTURE, direction)
 
 
 def build() -> tuple[StopPlans, FakeStops, FakePlans]:
     stops, plans = FakeStops(), FakePlans()
-    service = StopPlans(stops, plans, FakeRoutes(), FakeDriving())  # type: ignore[arg-type]
+    service = StopPlans(stops, plans, FakeLifecycle(), FakeRoutes(), FakeDriving())  # type: ignore[arg-type]
     return service, stops, plans
 
 
@@ -162,9 +174,54 @@ async def test_leaving_campus_the_plan_ends_at_the_last_drop_off() -> None:
 async def test_the_plan_says_when_it_was_computed() -> None:
     plans, stops = FakePlans(), FakeStops()
     now = datetime(2026, 12, 1, 11, 0, tzinfo=UTC)
-    service = StopPlans(stops, plans, FakeRoutes(), FakeDriving(), clock=lambda: now)  # type: ignore[arg-type]
+    service = StopPlans(
+        stops, plans, FakeLifecycle(), FakeRoutes(), FakeDriving(), clock=lambda: now
+    )  # type: ignore[arg-type]
 
     await service.accepted(stop(4))
 
     assert plans.plan is not None
     assert plans.plan.computed_at == now
+
+
+async def test_an_accept_arriving_after_the_trip_started_is_ignored_even_with_no_plan() -> None:
+    """A retried RequestAccepted can be handled after TripStarted: there was no plan to freeze."""
+    service, stops, plans = build()
+
+    await service.started(TRIP)
+    await service.accepted(stop(4))
+
+    assert plans.plan is None
+    assert stops.rows == {}
+
+
+async def test_an_accept_replayed_after_the_trip_ended_changes_nothing() -> None:
+    service, stops, plans = build()
+    rider = stop(4)
+    await service.accepted(rider)
+    await service.ended(TRIP)
+
+    await service.accepted(rider)
+
+    assert plans.plan is None
+    assert stops.rows == {}
+
+
+async def test_a_rider_leaving_after_the_trip_ended_changes_nothing() -> None:
+    service, stops, plans = build()
+    await service.ended(TRIP)
+
+    await service.left(TRIP, uuid4())
+
+    assert plans.plan is None
+    assert stops.rows == {}
+
+
+async def test_a_trip_that_ended_cannot_start_again() -> None:
+    service, _, plans = build()
+    await service.ended(TRIP)
+
+    await service.started(TRIP)
+    await service.accepted(stop(4))
+
+    assert plans.plan is None

@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from routing.adapters.persistence.stops import (
     SQLAlchemyAcceptedStopRepository,
     SQLAlchemyStopPlanRepository,
+    SQLAlchemyTripLifecycleRepository,
 )
 from routing.application.ports import AcceptedStop, PlannedStop, StoredPlan
 from routing.domain.values import LatLng
@@ -173,3 +174,38 @@ async def test_deleting_a_plan(session: AsyncSession) -> None:
     await repository.delete(trip)
 
     assert await repository.get(trip) is None
+
+
+async def test_a_trip_with_no_events_has_no_state(session: AsyncSession) -> None:
+    assert await SQLAlchemyTripLifecycleRepository(session).get(uuid4()) is None
+
+
+async def test_a_started_trip_can_end(session: AsyncSession) -> None:
+    repository = SQLAlchemyTripLifecycleRepository(session)
+    trip = uuid4()
+
+    await repository.mark(trip, "started")
+    assert await repository.get(trip) == "started"
+    await repository.mark(trip, "ended")
+
+    assert await repository.get(trip) == "ended"
+
+
+async def test_an_ended_trip_never_goes_back_to_started(session: AsyncSession) -> None:
+    repository = SQLAlchemyTripLifecycleRepository(session)
+    trip = uuid4()
+    await repository.mark(trip, "ended")
+
+    await repository.mark(trip, "started")
+
+    assert await repository.get(trip) == "ended"
+
+
+async def test_marking_the_same_state_twice_is_fine(session: AsyncSession) -> None:
+    repository = SQLAlchemyTripLifecycleRepository(session)
+    trip = uuid4()
+
+    await repository.mark(trip, "started")
+    await repository.mark(trip, "started")
+
+    assert await repository.get(trip) == "started"

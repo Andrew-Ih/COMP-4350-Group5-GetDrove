@@ -1,7 +1,9 @@
 """Keep a trip's pickup plan current until it starts, then freeze it (#160, #161).
 
 The plan is always worked out again from every accepted stop, never patched, so the same
-events in a different order end in the same plan.
+events in a different order end in the same plan. Whether the trip has started or ended is
+kept apart from the plan: a delayed or repeated event can arrive before the plan exists, or
+after the trip is over, and must not change anything then.
 """
 
 from collections.abc import Callable
@@ -16,6 +18,7 @@ from routing.application.ports import (
     RouteRepository,
     StopPlanRepository,
     StoredPlan,
+    TripLifecycleRepository,
 )
 from routing.domain.stop_plan import plan_stops
 
@@ -29,35 +32,40 @@ class StopPlans:
         self,
         stops: AcceptedStopRepository,
         plans: StopPlanRepository,
+        lifecycle: TripLifecycleRepository,
         routes: RouteRepository,
         driving: DrivingMatrix,
         clock: Callable[[], datetime] = _now,
     ) -> None:
         self.stops = stops
         self.plans = plans
+        self.lifecycle = lifecycle
         self.routes = routes
         self.driving = driving
         self.clock = clock
 
     async def accepted(self, stop: AcceptedStop) -> None:
         """A rider was accepted: add their pickup and plan again."""
-        if await self._frozen(stop.trip_id):
+        if await self._closed(stop.trip_id):
             return
         await self.stops.add(stop)
         await self.recompute(stop.trip_id)
 
     async def left(self, trip_id: UUID, request_id: UUID) -> None:
         """A rider cancelled, was declined or failed to pay: take their pickup out."""
-        if await self._frozen(trip_id):
+        if await self._closed(trip_id):
             return
         await self.stops.remove(request_id)
         await self.recompute(trip_id)
 
     async def started(self, trip_id: UUID) -> None:
+        """Fix the plan. Remembered even if there is no plan yet."""
+        await self.lifecycle.mark(trip_id, "started")
         await self.plans.freeze(trip_id)
 
     async def ended(self, trip_id: UUID) -> None:
         """The trip was cancelled or completed: forget its stops and plan."""
+        await self.lifecycle.mark(trip_id, "ended")
         await self.stops.delete_for_trip(trip_id)
         await self.plans.delete(trip_id)
 
@@ -111,6 +119,6 @@ class StopPlans:
             )
         )
 
-    async def _frozen(self, trip_id: UUID) -> bool:
-        current = await self.plans.get(trip_id)
-        return current is not None and current.frozen
+    async def _closed(self, trip_id: UUID) -> bool:
+        """Started or ended: the roster no longer changes."""
+        return await self.lifecycle.get(trip_id) is not None

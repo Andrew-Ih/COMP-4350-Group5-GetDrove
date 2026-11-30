@@ -126,5 +126,16 @@ stop_sequences = Table(
     Column("updated_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
     CheckConstraint("version >= 1 AND duration_s >= 0", name="valid_plan"),
 )
+# Whether a trip has started or is over (#161). Kept apart from the plan, which may not exist
+# yet when TripStarted arrives, so a late or repeated accept can't bring a finished or
+# started trip's plan back.
+trip_lifecycles = Table(
+    "trip_lifecycles",
+    metadata,
+    Column("trip_id", Uuid, primary_key=True),
+    Column("state", String(20), nullable=False),
+    Column("updated_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
+    CheckConstraint("state IN ('started', 'ended')", name="valid_state"),
+)
 # Which events this service has handled, and the ones it gave up on (libs/events, #37).
 consumer = consumer_tables(metadata)
