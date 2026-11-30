@@ -104,6 +104,7 @@ def test_a_request_accepted_published_before_direction_still_reads() -> None:
 
     assert event.direction is None
 
+
 def test_request_accepted_carries_the_pickup_coordinates() -> None:
     """Routing plans the pickup order from them (#160); older events have none."""
     event = RequestAccepted.model_validate(
@@ -113,7 +114,8 @@ def test_request_accepted_carries_the_pickup_coordinates() -> None:
 
     assert (envelope.payload["pickupLat"], envelope.payload["pickupLng"]) == (49.82, -97.15)
     assert RequestAccepted.model_validate(_request_accepted_payload()).pickup_lat is None
-    
+
+
 def test_request_accepted_refuses_an_unknown_direction() -> None:
     with pytest.raises(ValidationError):
         RequestAccepted.model_validate({**_request_accepted_payload(), "direction": "sideways"})

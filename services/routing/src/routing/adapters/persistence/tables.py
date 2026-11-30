@@ -6,9 +6,11 @@ Alembic autogenerates migrations from ``metadata``.
 
 from geoalchemy2 import Geography, Geometry
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     Column,
     DateTime,
+    Double,
     ForeignKey,
     Index,
     Integer,
@@ -18,11 +20,10 @@ from sqlalchemy import (
     Table,
     Uuid,
     func,
-    Boolean,
-    Double,
-    text
+    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
+
 from events.consumer import consumer_tables
 
 SCHEMA = "routing"

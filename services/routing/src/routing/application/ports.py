@@ -2,6 +2,7 @@
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Protocol
 from uuid import UUID
 
@@ -9,7 +10,7 @@ from routing.domain.entities import Route
 from routing.domain.places import Area, Place
 from routing.domain.values import Corridor, CorridorHit, LatLng, RouteSample, Walk
 
-from datetime import datetime
+
 @dataclass(frozen=True)
 class DrivingRoute:
     """What the routing engine returns for a drive between two points."""
@@ -104,6 +105,7 @@ class PlaceFinder(Protocol):
         matches. Raise GeocodingUnavailableError if the lookup is down, slow or busy."""
         ...
 
+
 @dataclass(frozen=True)
 class AcceptedStop:
     request_id: UUID
@@ -112,6 +114,7 @@ class AcceptedStop:
     point: LatLng
     departure_at: datetime
     direction: str | None = None  # "to_campus" or "from_campus"; None for older events
+
 
 @dataclass(frozen=True)
 class PlannedStop:

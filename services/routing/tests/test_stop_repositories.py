@@ -32,9 +32,7 @@ async def session() -> AsyncIterator[AsyncSession]:
 
 
 def stop(trip_id: UUID, lng: float = -97.15, direction: str | None = None) -> AcceptedStop:
-    return AcceptedStop(
-        uuid4(), trip_id, uuid4(), LatLng(lat=49.82, lng=lng), DEPARTURE, direction
-    )
+    return AcceptedStop(uuid4(), trip_id, uuid4(), LatLng(lat=49.82, lng=lng), DEPARTURE, direction)
 
 
 def plan(trip_id: UUID, version: int = 1, *, frozen: bool = False) -> StoredPlan:

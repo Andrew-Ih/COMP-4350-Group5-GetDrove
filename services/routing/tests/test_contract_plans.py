@@ -30,7 +30,6 @@ def test_spec_documents_the_plan_and_the_walk() -> None:
     assert "post" in paths["/walk"]
 
 
-
 async def test_the_walk_needs_a_login(client: AsyncClient) -> None:
     assert (await client.post("/walk", json=WALK)).status_code == 401
 

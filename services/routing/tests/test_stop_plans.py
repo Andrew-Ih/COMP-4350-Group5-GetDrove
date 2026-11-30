@@ -149,6 +149,7 @@ async def test_ending_the_trip_deletes_the_plan_and_stops() -> None:
     assert plans.plan is None
     assert stops.rows == {}
 
+
 async def test_leaving_campus_the_plan_ends_at_the_last_drop_off() -> None:
     service, _, plans = build()
 

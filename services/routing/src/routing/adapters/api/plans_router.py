@@ -7,8 +7,8 @@ from uuid import UUID
 from fastapi import APIRouter, HTTPException
 
 from common_security.dependencies import AuthenticatedUser
-from routing.adapters.api.schemas import PickupPlan, Problem, WalkRequest, WalkResponse, PlannedStop
 from routing.adapters.api.dependencies import PickupPlanService
+from routing.adapters.api.schemas import PickupPlan, PlannedStop, Problem, WalkRequest, WalkResponse
 
 plans_router = APIRouter(prefix="/internal", tags=["internal"])
 walk_router = APIRouter(tags=["places"])

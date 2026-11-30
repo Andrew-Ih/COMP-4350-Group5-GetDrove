@@ -13,6 +13,7 @@ second one.
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from events import EventEnvelope
+from events.catalog import PaymentFailed
 from events.catalog.trips import (
     RequestAccepted,
     RequestCancelled,
@@ -30,7 +31,7 @@ from routing.adapters.persistence.stops import (
 from routing.application.ports import AcceptedStop, DetourPlanCache, DrivingMatrix
 from routing.application.stop_plans import StopPlans
 from routing.domain.values import LatLng
-from events.catalog import PaymentFailed
+
 
 def register_handlers(
     consumer: StreamConsumer, plans: DetourPlanCache, driving: DrivingMatrix
