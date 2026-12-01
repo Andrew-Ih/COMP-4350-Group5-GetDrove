@@ -146,6 +146,8 @@ class OutboxTripEvents:
                 # So consumers know whether the label is the pickup (to campus) or the
                 # drop-off (leaving campus, picked up on campus) (#352, #354).
                 direction=trip.direction.value,
+                pickup_lat=request.pickup.lat,
+                pickup_lng=request.pickup.lng,
                 amount_cents=request.cost.amount_cents,
                 currency=request.cost.currency,
                 auto_accepted=request.auto_accepted,

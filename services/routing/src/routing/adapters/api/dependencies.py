@@ -9,12 +9,14 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from routing.adapters.osrm import OSRMRoutingEngine, OSRMWalkingEngine
 from routing.adapters.persistence.repository import SQLAlchemyRouteRepository
+from routing.adapters.persistence.stops import SQLAlchemyStopPlanRepository
 from routing.application.compute_route import ComputeRoute
 from routing.application.detour import Detour, DetourCost
 from routing.application.find_places import FindPlaces
+from routing.application.get_pickup_plan import GetPickupPlan
 from routing.application.get_route import GetRoute
 from routing.application.match_rider import MatchRider
-from routing.application.ports import DetourPlanCache
+from routing.application.ports import DetourPlanCache, StoredPlan
 from routing.application.suggest_pickups import SuggestPickups
 from routing.domain.entities import Route
 from routing.domain.values import Corridor, Direction, LatLng, PickupCandidate, RiderMatch
@@ -209,3 +211,21 @@ def get_find_places(request: Request) -> FindPlaces:
 
 
 FindPlacesService = Annotated[FindPlaces, Depends(get_find_places)]
+
+
+class PickupPlanQuery:
+    """Reads a trip's pickup plan in its own database session."""
+
+    def __init__(self, session_factory: async_sessionmaker[AsyncSession]) -> None:
+        self.session_factory = session_factory
+
+    async def execute(self, trip_id: UUID) -> StoredPlan:
+        async with self.session_factory() as session:
+            return await GetPickupPlan(SQLAlchemyStopPlanRepository(session)).execute(trip_id)
+
+
+def get_pickup_plan(request: Request) -> PickupPlanQuery:
+    return PickupPlanQuery(session_factory=request.app.state.session_factory)
+
+
+PickupPlanService = Annotated[PickupPlanQuery, Depends(get_pickup_plan)]
