@@ -283,22 +283,53 @@ async def test_the_last_rider_leaving_removes_the_plan(routing: Routing, kind: s
 
 
 @pytest.mark.parametrize("kind", LEAVING)
-async def test_a_leave_handled_before_its_accept_does_not_stop_the_accept(
+async def test_a_leave_handled_before_its_accept_keeps_the_rider_out(
     routing: Routing, kind: str
 ) -> None:
-    """Out of order: the leave is handled first, then the older accept arrives."""
     rider = routing.accepted(0.02)
     payload, stream = leaves(kind, rider)
 
     await routing.send(payload, stream=stream)
     await routing.send(rider)
 
-    # The accept is a late event and no event removes the rider again, so the plan has
-    # them. This pins down today's behaviour: Trips publishes the leave only after the
-    # accept, and the stream keeps that order unless a handler is retried.
+    assert await routing.plan() is None
+    assert await routing.stops() == []
+
+
+@pytest.mark.parametrize("kind", LEAVING)
+async def test_an_accept_retried_after_the_rider_left_is_ignored(
+    routing: Routing, kind: str
+) -> None:
+    """OSRM is down when the accept arrives, the rider leaves while it waits to be retried,
+    and the retry then succeeds."""
+    rider = routing.accepted(0.02)
+    routing.driving.down = True
+    await routing.send(rider)  # fails, stays pending
+
+    payload, stream = leaves(kind, rider)
+    await routing.send(payload, stream=stream)  # handled; the accept is retried and fails again
+    routing.driving.down = False
+    await routing.consumer.process_once(block_ms=0)  # the accept is retried and succeeds
+
+    assert await routing.plan() is None
+    assert await routing.stops() == []
+
+
+@pytest.mark.parametrize("kind", LEAVING)
+async def test_an_accept_replayed_after_the_rider_left_is_ignored(
+    routing: Routing, kind: str
+) -> None:
+    rider, staying = routing.accepted(0.02), routing.accepted(0.05)
+    await routing.send(rider)
+    await routing.send(staying)
+    payload, stream = leaves(kind, rider)
+    await routing.send(payload, stream=stream)
+
+    await routing.send(rider)  # a new delivery of the same accept
+
     plan = await routing.plan()
     assert plan is not None
-    assert [s.request_id for s in plan.stops] == [rider.request_id]
+    assert [s.request_id for s in plan.stops] == [staying.request_id]
 
 
 # ---------------------------------------------------------------- the trip's lifecycle

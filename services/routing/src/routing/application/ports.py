@@ -186,3 +186,13 @@ class TripLock(Protocol):
         """Wait until no other transaction is changing this trip's pickup plan, then hold the
         lock until the current transaction ends. Safe to ask for twice in one transaction."""
         ...
+
+
+class RemovedRequestRepository(Protocol):
+    async def add(self, request_id: UUID, trip_id: UUID) -> None:
+        """Remember that the request left the trip. Safe to repeat."""
+        ...
+
+    async def contains(self, request_id: UUID) -> bool: ...
+
+    async def delete_for_trip(self, trip_id: UUID) -> None: ...

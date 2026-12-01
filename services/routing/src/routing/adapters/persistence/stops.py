@@ -7,7 +7,12 @@ from sqlalchemy import case, delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from routing.adapters.persistence.tables import accepted_stops, stop_sequences, trip_lifecycles
+from routing.adapters.persistence.tables import (
+    accepted_stops,
+    removed_requests,
+    stop_sequences,
+    trip_lifecycles,
+)
 from routing.application.ports import AcceptedStop, PlannedStop, StoredPlan, TripState
 from routing.domain.values import LatLng
 
@@ -155,4 +160,27 @@ class SQLAlchemyTripLifecycleRepository:
                     "updated_at": func.now(),
                 },
             )
+        )
+
+
+class SQLAlchemyRemovedRequestRepository:
+    def __init__(self, session: AsyncSession) -> None:
+        self.session = session
+
+    async def add(self, request_id: UUID, trip_id: UUID) -> None:
+        await self.session.execute(
+            insert(removed_requests)
+            .values(request_id=request_id, trip_id=trip_id)
+            .on_conflict_do_nothing(index_elements=[removed_requests.c.request_id])
+        )
+
+    async def contains(self, request_id: UUID) -> bool:
+        found = await self.session.scalar(
+            select(removed_requests.c.request_id).where(removed_requests.c.request_id == request_id)
+        )
+        return found is not None
+
+    async def delete_for_trip(self, trip_id: UUID) -> None:
+        await self.session.execute(
+            delete(removed_requests).where(removed_requests.c.trip_id == trip_id)
         )

@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
 from routing.adapters.persistence.stops import (
     SQLAlchemyAcceptedStopRepository,
+    SQLAlchemyRemovedRequestRepository,
     SQLAlchemyStopPlanRepository,
     SQLAlchemyTripLifecycleRepository,
 )
@@ -209,3 +210,20 @@ async def test_marking_the_same_state_twice_is_fine(session: AsyncSession) -> No
     await repository.mark(trip, "started")
 
     assert await repository.get(trip) == "started"
+
+
+async def test_a_removed_request_is_remembered_until_its_trip_is_forgotten(
+    session: AsyncSession,
+) -> None:
+    repository = SQLAlchemyRemovedRequestRepository(session)
+    trip, request, other = uuid4(), uuid4(), uuid4()
+    assert not await repository.contains(request)
+
+    await repository.add(request, trip)
+    await repository.add(request, trip)  # safe to repeat
+    await repository.add(other, uuid4())
+
+    assert await repository.contains(request)
+    await repository.delete_for_trip(trip)
+    assert not await repository.contains(request)
+    assert await repository.contains(other)

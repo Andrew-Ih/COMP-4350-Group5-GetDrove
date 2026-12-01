@@ -3,7 +3,8 @@
 The plan is always worked out again from every accepted stop, never patched, so the same
 events in a different order end in the same plan. Whether the trip has started or ended is
 kept apart from the plan: a delayed or repeated event can arrive before the plan exists, or
-after the trip is over, and must not change anything then.
+after the trip is over, and must not change anything then. Requests that left are remembered
+too, so a late or retried accept can't bring the rider back.
 """
 
 from collections.abc import Callable
@@ -15,6 +16,7 @@ from routing.application.ports import (
     AcceptedStopRepository,
     DrivingMatrix,
     PlannedStop,
+    RemovedRequestRepository,
     RouteRepository,
     StopPlanRepository,
     StoredPlan,
@@ -34,6 +36,7 @@ class StopPlans:
         stops: AcceptedStopRepository,
         plans: StopPlanRepository,
         lifecycle: TripLifecycleRepository,
+        removed: RemovedRequestRepository,
         lock: TripLock,
         routes: RouteRepository,
         driving: DrivingMatrix,
@@ -42,6 +45,7 @@ class StopPlans:
         self.stops = stops
         self.plans = plans
         self.lifecycle = lifecycle
+        self.removed = removed
         self.lock = lock
         self.routes = routes
         self.driving = driving
@@ -50,8 +54,8 @@ class StopPlans:
     async def accepted(self, stop: AcceptedStop) -> None:
         """A rider was accepted: add their pickup and plan again."""
         await self.lock.acquire(stop.trip_id)
-        if await self._closed(stop.trip_id):
-            return
+        if await self._closed(stop.trip_id) or await self.removed.contains(stop.request_id):
+            return  # the trip is over, or this rider already left: a late accept is stale
         await self.stops.add(stop)
         await self.recompute(stop.trip_id)
 
@@ -60,6 +64,8 @@ class StopPlans:
         await self.lock.acquire(trip_id)
         if await self._closed(trip_id):
             return
+        # Remembered even if the accept hasn't been seen, so it can't add them afterwards.
+        await self.removed.add(request_id, trip_id)
         await self.stops.remove(request_id)
         await self.recompute(trip_id)
 
@@ -74,6 +80,7 @@ class StopPlans:
         await self.lock.acquire(trip_id)
         await self.lifecycle.mark(trip_id, "ended")
         await self.stops.delete_for_trip(trip_id)
+        await self.removed.delete_for_trip(trip_id)
         await self.plans.delete(trip_id)
 
     async def recompute(self, trip_id: UUID) -> None:

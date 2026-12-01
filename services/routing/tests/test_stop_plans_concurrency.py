@@ -13,10 +13,16 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from routing.adapters.persistence.locks import SQLAlchemyTripLock
 from routing.adapters.persistence.stops import (
     SQLAlchemyAcceptedStopRepository,
+    SQLAlchemyRemovedRequestRepository,
     SQLAlchemyStopPlanRepository,
     SQLAlchemyTripLifecycleRepository,
 )
-from routing.adapters.persistence.tables import accepted_stops, stop_sequences, trip_lifecycles
+from routing.adapters.persistence.tables import (
+    accepted_stops,
+    removed_requests,
+    stop_sequences,
+    trip_lifecycles,
+)
 from routing.application.ports import AcceptedStop, StoredPlan
 from routing.application.stop_plans import StopPlans
 from routing.domain.values import LatLng
@@ -56,6 +62,7 @@ class Trip:
                     SQLAlchemyAcceptedStopRepository(session),
                     SQLAlchemyStopPlanRepository(session),
                     SQLAlchemyTripLifecycleRepository(session),
+                    SQLAlchemyRemovedRequestRepository(session),
                     SQLAlchemyTripLock(session),
                     Routes(),  # type: ignore[arg-type]
                     SlowDriving(),  # type: ignore[arg-type]
@@ -110,7 +117,7 @@ async def trip() -> AsyncIterator[Trip]:
         yield current
     finally:
         async with sessions.begin() as session:
-            for table in (accepted_stops, stop_sequences, trip_lifecycles):
+            for table in (accepted_stops, removed_requests, stop_sequences, trip_lifecycles):
                 await session.execute(delete(table).where(table.c.trip_id == current.id))
         await engine.dispose()
 
@@ -156,3 +163,17 @@ async def test_an_end_racing_an_accept_leaves_nothing_behind(trip: Trip) -> None
 
     assert await trip.plan() is None
     assert await trip.stops() == []
+
+
+async def test_a_leave_racing_its_accept_never_leaves_the_rider_in_the_plan(
+    trip: Trip,
+) -> None:
+    staying, leaving_rider = trip.stop(2), trip.stop(4)
+    await trip.run(accepting(staying))
+
+    await asyncio.gather(trip.run(accepting(leaving_rider)), trip.run(leaving(leaving_rider)))
+
+    plan = await trip.plan()
+    assert plan is not None
+    assert [s.request_id for s in plan.stops] == [staying.request_id]
+    assert len(await trip.stops()) == 1

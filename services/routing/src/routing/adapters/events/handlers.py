@@ -27,6 +27,7 @@ from routing.adapters.persistence.locks import SQLAlchemyTripLock
 from routing.adapters.persistence.repository import SQLAlchemyRouteRepository
 from routing.adapters.persistence.stops import (
     SQLAlchemyAcceptedStopRepository,
+    SQLAlchemyRemovedRequestRepository,
     SQLAlchemyStopPlanRepository,
     SQLAlchemyTripLifecycleRepository,
 )
@@ -43,6 +44,7 @@ def register_handlers(
             SQLAlchemyAcceptedStopRepository(session),
             SQLAlchemyStopPlanRepository(session),
             SQLAlchemyTripLifecycleRepository(session),
+            SQLAlchemyRemovedRequestRepository(session),
             SQLAlchemyTripLock(session),
             SQLAlchemyRouteRepository(session),
             driving,

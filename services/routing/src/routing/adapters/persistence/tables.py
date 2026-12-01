@@ -137,5 +137,15 @@ trip_lifecycles = Table(
     Column("updated_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
     CheckConstraint("state IN ('started', 'ended')", name="valid_state"),
 )
+# Requests that left the trip (cancelled, declined, payment failed) (#161). A late or retried
+# RequestAccepted for one of them must not bring the rider back.
+removed_requests = Table(
+    "removed_requests",
+    metadata,
+    Column("request_id", Uuid, primary_key=True),
+    Column("trip_id", Uuid, nullable=False),
+    Column("removed_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
+    Index("ix_removed_requests_trip_id", "trip_id"),
+)
 # Which events this service has handled, and the ones it gave up on (libs/events, #37).
 consumer = consumer_tables(metadata)

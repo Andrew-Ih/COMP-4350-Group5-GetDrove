@@ -79,6 +79,20 @@ class FakeLock:
         self.taken.append(trip_id)
 
 
+class FakeRemoved:
+    def __init__(self) -> None:
+        self.ids: dict[UUID, UUID] = {}
+
+    async def add(self, request_id: UUID, trip_id: UUID) -> None:
+        self.ids[request_id] = trip_id
+
+    async def contains(self, request_id: UUID) -> bool:
+        return request_id in self.ids
+
+    async def delete_for_trip(self, trip_id: UUID) -> None:
+        self.ids = {k: v for k, v in self.ids.items() if v != trip_id}
+
+
 def stop(lng: float, direction: str | None = None) -> AcceptedStop:
     return AcceptedStop(uuid4(), TRIP, uuid4(), LatLng(lat=0, lng=lng), DEPARTURE, direction)
 
@@ -89,6 +103,7 @@ def build() -> tuple[StopPlans, FakeStops, FakePlans]:
         stops,
         plans,
         FakeLifecycle(),
+        FakeRemoved(),
         FakeLock(),
         FakeRoutes(),
         FakeDriving(),  # type: ignore[arg-type]
@@ -195,6 +210,7 @@ async def test_the_plan_says_when_it_was_computed() -> None:
         stops,
         plans,
         FakeLifecycle(),
+        FakeRemoved(),
         FakeLock(),
         FakeRoutes(),  # type: ignore[arg-type]
         FakeDriving(),  # type: ignore[arg-type]
@@ -257,6 +273,7 @@ async def test_every_change_takes_the_trips_lock(change: str) -> None:
         FakeStops(),
         FakePlans(),
         FakeLifecycle(),
+        FakeRemoved(),
         lock,
         FakeRoutes(),
         FakeDriving(),  # type: ignore[arg-type]
@@ -271,3 +288,39 @@ async def test_every_change_takes_the_trips_lock(change: str) -> None:
     await actions[change]()
 
     assert lock.taken == [TRIP]
+
+
+async def test_an_accept_retried_after_the_rider_left_does_not_bring_them_back() -> None:
+    service, stops, plans = build()
+    rider = stop(4)
+    await service.accepted(rider)
+    await service.left(TRIP, rider.request_id)
+
+    await service.accepted(rider)
+
+    assert plans.plan is None
+    assert stops.rows == {}
+
+
+async def test_a_leave_seen_before_its_accept_keeps_the_rider_out() -> None:
+    service, stops, plans = build()
+    rider = stop(4)
+
+    await service.left(TRIP, rider.request_id)
+    await service.accepted(rider)
+
+    assert plans.plan is None
+    assert stops.rows == {}
+
+
+async def test_one_rider_leaving_does_not_keep_other_riders_out() -> None:
+    service, _, plans = build()
+    leaving, joining = stop(3), stop(6)
+    await service.accepted(leaving)
+    await service.left(TRIP, leaving.request_id)
+
+    await service.accepted(joining)
+    await service.accepted(leaving)  # retried, and ignored
+
+    assert plans.plan is not None
+    assert [s.request_id for s in plans.plan.stops] == [joining.request_id]
