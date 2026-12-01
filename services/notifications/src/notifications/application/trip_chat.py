@@ -167,13 +167,15 @@ class SendChatMessage:
     async def execute(
         self, *, trip_id: UUID, user_id: UUID, body: str, sender_name: str | None
     ) -> ChatLine:
-        # In the same order as reading: no chat yet (404) before not a member (403), and both
-        # before anything is saved.
-        if await self._chats.get(trip_id) is None:
+        # Lock the chat before checking membership: an event removing this rider takes the
+        # same lock, so either it has committed (and the check below sees it) or it waits
+        # until this message is saved. Same order as reading: no chat yet (404) before not a
+        # member (403), and both before anything is saved.
+        if await self._chats.lock(trip_id) is None:
             raise ChatNotFoundError()
         member = _member_or_refuse(await self._members.active(trip_id), user_id)
         saved = await self._chats.add_message(trip_id, user_id, body)
-        if saved is None:  # the chat went away in between; nothing was saved
+        if saved is None:  # can't happen while we hold the lock; nothing was saved
             raise ChatNotFoundError()
         return ChatLine(
             id=saved.id,

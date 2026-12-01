@@ -134,6 +134,29 @@ async def test_a_rider_who_left_loses_access_and_is_still_named(trip: Trip) -> N
     assert view.messages[-1].body == "Noah is no longer on this trip"
 
 
+async def test_posting_locks_the_chat_before_checking_who_is_a_member(trip: Trip) -> None:
+    """The event that removes a rider takes the chat's lock too. Checking membership only
+    once the lock is held means a rider removed at the same moment can't post after losing
+    access. The real race runs on PostgreSQL in test_chat_api_db.py."""
+    steps: list[str] = []
+    lock, active = trip.chats.lock, trip.members.active
+
+    async def recorded_lock(trip_id: UUID):  # type: ignore[no-untyped-def]
+        steps.append("lock")
+        return await lock(trip_id)
+
+    async def recorded_active(trip_id: UUID):  # type: ignore[no-untyped-def]
+        steps.append("check membership")
+        return await active(trip_id)
+
+    trip.chats.lock = recorded_lock  # type: ignore[method-assign]
+    trip.members.active = recorded_active  # type: ignore[method-assign]
+
+    await trip.send(NOAH, "On my way")
+
+    assert steps == ["lock", "check membership"]
+
+
 async def test_the_driver_has_no_chat_before_anyone_asks_for_a_seat() -> None:
     """Nothing has happened yet, so trip_members is empty, the way the events leave it:
     the driver gets 404 "no chat yet", not 403."""
