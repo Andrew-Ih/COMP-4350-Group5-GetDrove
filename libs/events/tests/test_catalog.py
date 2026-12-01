@@ -78,6 +78,8 @@ def test_request_accepted_round_trips_in_camel_case() -> None:
         "departureAt",
         "pickupLabel",
         "direction",
+        "pickupLat",
+        "pickupLng",
         "amountCents",
         "currency",
         "autoAccepted",
@@ -101,6 +103,17 @@ def test_a_request_accepted_published_before_direction_still_reads() -> None:
     event = RequestAccepted.model_validate(_request_accepted_payload())
 
     assert event.direction is None
+
+
+def test_request_accepted_carries_the_pickup_coordinates() -> None:
+    """Routing plans the pickup order from them (#160); older events have none."""
+    event = RequestAccepted.model_validate(
+        {**_request_accepted_payload(), "pickupLat": 49.82, "pickupLng": -97.15}
+    )
+    envelope = EventEnvelope.wrap(event, producer="trips")
+
+    assert (envelope.payload["pickupLat"], envelope.payload["pickupLng"]) == (49.82, -97.15)
+    assert RequestAccepted.model_validate(_request_accepted_payload()).pickup_lat is None
 
 
 def test_request_accepted_refuses_an_unknown_direction() -> None:

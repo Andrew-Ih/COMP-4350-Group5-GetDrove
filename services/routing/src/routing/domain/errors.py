@@ -45,3 +45,11 @@ class GeocodingUnavailableError(DomainError):
         super().__init__(
             "We can't look up addresses right now. Try again, or tap the map to choose your area."
         )
+
+
+class PickupPlanNotFoundError(NotFoundError):
+    code = "trip_not_found"
+    title = "Pickup plan not found"
+
+    def __init__(self) -> None:
+        super().__init__("No route or plan for this trip")
