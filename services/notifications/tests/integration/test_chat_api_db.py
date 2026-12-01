@@ -72,3 +72,15 @@ async def test_after_the_trip_ends_posting_is_refused_and_nothing_is_saved(
     assert (post.status_code, post.json()["code"]) == (409, "chat_closed")
     assert "Thanks!" not in [m["body"] for m in page.json()["messages"]]
     assert page.json()["closed"] is True
+
+
+async def test_a_trip_nobody_has_asked_to_join_has_no_chat_yet(client: AsyncClient) -> None:
+    """Nothing has happened on this trip, so trip_members has no one, as the events leave it:
+    the answer is "no chat yet" (404), not "not a member" (403)."""
+    new_trip = uuid4()
+
+    read = await client.get(f"/trips/{new_trip}/messages")
+    post = await client.post(f"/trips/{new_trip}/messages", json={"body": "Hello?"})
+
+    assert (read.status_code, read.json()["code"]) == (404, "chat_not_found")
+    assert (post.status_code, post.json()["code"]) == (404, "chat_not_found")

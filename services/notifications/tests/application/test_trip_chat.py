@@ -134,14 +134,35 @@ async def test_a_rider_who_left_loses_access_and_is_still_named(trip: Trip) -> N
     assert view.messages[-1].body == "Noah is no longer on this trip"
 
 
-async def test_the_driver_has_no_chat_before_a_rider_is_accepted() -> None:
+async def test_the_driver_has_no_chat_before_anyone_asks_for_a_seat() -> None:
+    """Nothing has happened yet, so trip_members is empty, the way the events leave it:
+    the driver gets 404 "no chat yet", not 403."""
     trip = Trip()
-    await trip.members.add_driver(TRIP, MAYA)  # a seat was requested, nobody accepted yet
 
     with pytest.raises(ChatNotFoundError):
         await trip.read(MAYA)
     with pytest.raises(ChatNotFoundError):
         await trip.send(MAYA, "Hello?")
+    assert await trip.chats.messages(TRIP, after=None, limit=50) == []
+
+
+async def test_the_driver_has_no_chat_while_requests_are_only_pending() -> None:
+    trip = Trip()
+    await trip.members.add_driver(TRIP, MAYA)  # SeatRequested adds the driver, nobody accepted
+
+    with pytest.raises(ChatNotFoundError):
+        await trip.read(MAYA)
+    with pytest.raises(ChatNotFoundError):
+        await trip.send(MAYA, "Hello?")
+
+
+async def test_a_stranger_is_told_there_is_no_chat_yet_before_anyone_is_accepted() -> None:
+    trip = Trip()
+
+    with pytest.raises(ChatNotFoundError):
+        await trip.read(STRANGER)
+    with pytest.raises(ChatNotFoundError):
+        await trip.send(STRANGER, "Hi")
 
 
 async def test_a_completed_trip_can_be_read_but_not_written_to(trip: Trip) -> None:

@@ -1,9 +1,12 @@
 """Reading and posting in a trip's chat (#62).
 
-Only the trip's driver and its active accepted riders can do either: anyone else, including
-a rider who left the trip, gets ``NotAChatMemberError`` (#63). A trip with no accepted rider
-yet has no chat (``ChatNotFoundError``). Posting to a completed or cancelled trip's chat
-raises ``ChatClosedError``; reading it still works.
+A trip with no accepted rider yet has no chat (``ChatNotFoundError``), checked first, so
+the driver gets it too: they aren't in ``trip_members`` until someone requests a seat.
+Otherwise only the trip's driver and its active accepted riders can read or post: anyone
+else, including a rider who left the trip, gets ``NotAChatMemberError`` (#63). Saying
+"no chat yet" first only tells someone who already has the trip's ID that nobody's been
+accepted. Posting to a completed or cancelled trip's chat raises ``ChatClosedError``;
+reading it still works.
 
 Names come from Accounts, first names only. If Accounts can't be reached the chat still
 works, showing "Driver" or "Rider" instead of a name.
@@ -85,11 +88,11 @@ class ReadTripChat:
     async def execute(
         self, *, trip_id: UUID, user_id: UUID, after: int | None, limit: int
     ) -> ChatView:
-        members = await self._members.active(trip_id)
-        _member_or_refuse(members, user_id)
         chat = await self._chats.get(trip_id)
         if chat is None:
             raise ChatNotFoundError()
+        members = await self._members.active(trip_id)
+        _member_or_refuse(members, user_id)
         messages = await self._chats.messages(trip_id, after=after, limit=limit)
 
         driver_id = _driver(members)
@@ -164,9 +167,13 @@ class SendChatMessage:
     async def execute(
         self, *, trip_id: UUID, user_id: UUID, body: str, sender_name: str | None
     ) -> ChatLine:
+        # In the same order as reading: no chat yet (404) before not a member (403), and both
+        # before anything is saved.
+        if await self._chats.get(trip_id) is None:
+            raise ChatNotFoundError()
         member = _member_or_refuse(await self._members.active(trip_id), user_id)
         saved = await self._chats.add_message(trip_id, user_id, body)
-        if saved is None:
+        if saved is None:  # the chat went away in between; nothing was saved
             raise ChatNotFoundError()
         return ChatLine(
             id=saved.id,
