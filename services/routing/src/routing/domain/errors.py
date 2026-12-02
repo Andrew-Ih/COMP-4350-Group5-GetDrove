@@ -17,6 +17,28 @@ class NoRouteError(InvalidInputError):
         )
 
 
+class NoWalkingRouteError(InvalidInputError):
+    """OSRM can't walk between the two points (e.g. one is nowhere near a path) (#471)."""
+
+    def __init__(self) -> None:
+        message = "No walking route between the origin and the destination."
+        super().__init__(
+            message,
+            errors=[
+                InvalidField(field="origin", message=message),
+                InvalidField(field="destination", message=message),
+            ],
+        )
+
+
+class WalkTooFarError(InvalidInputError):
+    """The points are further apart than anyone would walk to a pickup (#471)."""
+
+    def __init__(self, max_meters: int) -> None:
+        message = f"The points are more than {max_meters / 1000:g} km apart."
+        super().__init__(message, errors=[InvalidField(field="destination", message=message)])
+
+
 class RouteNotFoundError(NotFoundError):
     code = "route_not_found"
     title = "Route not found"

@@ -1,14 +1,21 @@
-"""Routing API, Sprint 3 contract: the pickup plan (#160) and the walking route (#471).
-These return 501 until implemented."""
+"""Routing API, Sprint 3: the pickup plan (#160) and the walking route (#471)."""
 
-from typing import Any, NoReturn
+from typing import Any
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter
 
 from common_security.dependencies import AuthenticatedUser
-from routing.adapters.api.dependencies import PickupPlanService
-from routing.adapters.api.schemas import PickupPlan, PlannedStop, Problem, WalkRequest, WalkResponse
+from routing.adapters.api.dependencies import PickupPlanService, WalkService
+from routing.adapters.api.schemas import (
+    LineString,
+    PickupPlan,
+    PlannedStop,
+    Problem,
+    WalkRequest,
+    WalkResponse,
+)
+from routing.domain.values import LatLng
 
 plans_router = APIRouter(prefix="/internal", tags=["internal"])
 walk_router = APIRouter(tags=["places"])
@@ -16,10 +23,6 @@ walk_router = APIRouter(tags=["places"])
 
 def _problem(description: str, code: str) -> dict[str, Any]:
     return {"model": Problem, "description": f"{description} (code `{code}`)"}
-
-
-def _not_implemented(issue: str) -> NoReturn:
-    raise HTTPException(status_code=501, detail=f"Not implemented yet: a contract ({issue}).")
 
 
 @plans_router.get(
@@ -59,5 +62,13 @@ async def pickup_plan(trip_id: UUID, service: PickupPlanService) -> PickupPlan:
         503: _problem("The walking route can't be worked out right now", "routing_unavailable"),
     },
 )
-async def walk(body: WalkRequest, user: AuthenticatedUser) -> WalkResponse:
-    _not_implemented("#471")
+async def walk(body: WalkRequest, user: AuthenticatedUser, service: WalkService) -> WalkResponse:
+    route = await service.execute(
+        LatLng(lat=body.origin.lat, lng=body.origin.lng),
+        LatLng(lat=body.destination.lat, lng=body.destination.lng),
+    )
+    return WalkResponse(
+        geometry=LineString(coordinates=[(point.lng, point.lat) for point in route.path]),
+        distance_meters=route.distance_meters,
+        duration_seconds=route.duration_seconds,
+    )
