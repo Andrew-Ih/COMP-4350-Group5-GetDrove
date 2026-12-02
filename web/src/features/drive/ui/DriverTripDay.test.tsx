@@ -88,6 +88,7 @@ describe("DriverTripDay", () => {
     expect(await screen.findByText("Not started")).toBeInTheDocument();
     expect(within(row("Liam")).getByText(/Liam's corner/)).toBeInTheDocument();
     expect(screen.getAllByRole("listitem", { name: /^Rider / }).map((li) => li.getAttribute("aria-label"))).toEqual(["Rider Liam", "Rider Noor"]);
+    expect(screen.getByRole("link", { name: "Trip chat" })).toHaveAttribute("href", `/trips/${TRIP_ID}/chat`);
 
     await userEvent.click(screen.getByRole("button", { name: /Start trip/ }));
 

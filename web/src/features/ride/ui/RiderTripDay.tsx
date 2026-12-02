@@ -5,6 +5,7 @@ import Link from "next/link";
 import { type ReactNode, useMemo } from "react";
 
 import { useCurrentUser } from "@/features/auth";
+import { TripChatLink } from "@/features/chat";
 import { type TripDay, type TripDayPassenger, useTripDay } from "@/features/drive";
 import type { ApiError } from "@/shared/api";
 import { cn } from "@/shared/lib/cn";
@@ -146,6 +147,8 @@ function DayPanel({ day, me }: { day: TripDay; me: TripDayPassenger | undefined 
           </li>
         ))}
       </ol>
+
+      <TripChatLink tripId={day.tripId} className="mt-6" />
 
       <Link href="/trips" className="mt-8 inline-block font-bold underline underline-offset-2">
         My trips

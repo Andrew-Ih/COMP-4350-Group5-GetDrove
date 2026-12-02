@@ -151,6 +151,7 @@ describe("TripRequests", () => {
     expect(riders[0]).toHaveTextContent("Liam");
     expect(riders[0]).toHaveTextContent("1st pickup");
     expect(riders[1]).toHaveTextContent("Noor");
+    expect(screen.getByRole("link", { name: "Trip chat" })).toHaveAttribute("href", `/trips/${TRIP_ID}/chat`);
   });
 
   it("links to the trip day from 12 hours before departure, and while it's under way (#157)", async () => {
@@ -312,6 +313,8 @@ describe("TripRequests", () => {
     expect(await screen.findByRole("heading", { name: "No pending requests" })).toBeInTheDocument();
     expect(screen.getByText("3 seats left")).toBeInTheDocument();
     expect(screen.getByText("0 of 3 seats filled")).toBeInTheDocument();
+    // No accepted riders yet, so no chat.
+    expect(screen.queryByRole("link", { name: "Trip chat" })).not.toBeInTheDocument();
   });
 
   it("shows the requests without Accept or Decline once the trip has left", async () => {
