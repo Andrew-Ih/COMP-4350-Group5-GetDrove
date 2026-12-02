@@ -1,6 +1,27 @@
 """Errors the Notifications API turns into HTTP responses."""
 
-from common_web.errors import ConflictError, NotFoundError
+from common_web.errors import ConflictError, ForbiddenError, NotFoundError
+
+
+class NotAChatMemberError(ForbiddenError):
+    """Only the trip's driver and its accepted riders can read or post in its chat (#62); a
+    rider who left the trip is no longer one (#63)."""
+
+    code = "not_a_member"
+    title = "Not a member of this chat"
+
+    def __init__(self) -> None:
+        super().__init__("Only the trip's driver and its accepted riders can use its chat")
+
+
+class ChatNotFoundError(NotFoundError):
+    """The trip has no chat yet: it starts when the first rider is accepted (#61, #62)."""
+
+    code = "chat_not_found"
+    title = "Chat not found"
+
+    def __init__(self) -> None:
+        super().__init__("No chat for this trip (no rider has been accepted yet)")
 
 
 class ChatClosedError(ConflictError):

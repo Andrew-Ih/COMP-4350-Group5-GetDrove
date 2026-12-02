@@ -125,6 +125,9 @@ class InMemoryTripChats:
     async def get(self, trip_id: UUID) -> TripChat | None:
         return self.chats.get(trip_id)
 
+    async def lock(self, trip_id: UUID) -> TripChat | None:
+        return self.chats.get(trip_id)  # one task at a time here, so nothing to wait for
+
     async def add_message(self, trip_id: UUID, sender_id: UUID, body: str) -> ChatMessage | None:
         chat = self.chats.get(trip_id)
         if chat is None:

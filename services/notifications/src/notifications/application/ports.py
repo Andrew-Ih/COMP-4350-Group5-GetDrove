@@ -138,6 +138,12 @@ class TripChats(Protocol):
         """The trip's chat, or None before its first rider is accepted."""
         ...
 
+    async def lock(self, trip_id: UUID) -> TripChat | None:
+        """The trip's chat, locked until the transaction ends: whoever else writes to it
+        waits, including an event removing a rider. None before its first rider is
+        accepted."""
+        ...
+
     async def add_message(self, trip_id: UUID, sender_id: UUID, body: str) -> ChatMessage | None:
         """Saves what someone wrote. None if the trip has no chat; raises
         ``ChatClosedError`` if it's read-only. Checking and saving happen under the same
