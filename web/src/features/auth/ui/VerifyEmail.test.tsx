@@ -19,10 +19,25 @@ afterEach(() => {
   endSession();
 });
 
+/** Opens the page and presses the button, as the student does. */
+async function verifyWith(token: string) {
+  renderWithProviders(<VerifyEmail token={token} />);
+  await userEvent.click(screen.getByRole("button", { name: "Verify my email" }));
+}
+
 describe("VerifyEmail", () => {
-  it("sends the token once, logs the student in and takes them to the rider home", async () => {
+  it("doesn't use the link until the student presses Verify, so email scanners can't", async () => {
     const fetchSpy = mockFetch(LOGGED_IN);
     renderWithProviders(<VerifyEmail token="abc123" />);
+
+    expect(screen.getByRole("heading", { name: "Verify your UofM email" })).toBeInTheDocument();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("sends the token once, logs the student in and takes them to the rider home", async () => {
+    const fetchSpy = mockFetch(LOGGED_IN);
+    await verifyWith("abc123");
 
     expect(await screen.findByRole("heading", { name: "You're verified" })).toBeInTheDocument();
     expect(getAccessToken()).toBe("verified-token");
@@ -34,7 +49,7 @@ describe("VerifyEmail", () => {
 
   it("asks to check the connection when offline, and can try again", async () => {
     const fetchSpy = mockFetch(OFFLINE, LOGGED_IN);
-    renderWithProviders(<VerifyEmail token="abc123" />);
+    await verifyWith("abc123");
 
     expect(await screen.findByRole("heading", { name: "We couldn't verify your email" })).toBeInTheDocument();
     expect(screen.getByText("We couldn't reach GetDrove.")).toBeInTheDocument();
@@ -51,7 +66,7 @@ describe("VerifyEmail", () => {
       { status: 410, body: problem(410, "token_expired", "This link has expired") },
       { status: 202, body: null },
     );
-    renderWithProviders(<VerifyEmail token="old" />);
+    await verifyWith("old");
 
     expect(await screen.findByRole("heading", { name: "This link has expired" })).toBeInTheDocument();
     await userEvent.type(screen.getByLabelText("UofM email"), "ada@myumanitoba.ca");
@@ -62,7 +77,7 @@ describe("VerifyEmail", () => {
 
   it("explains a used link and points to log in", async () => {
     mockFetch({ status: 400, body: problem(400, "invalid_token", "This link is not valid") });
-    renderWithProviders(<VerifyEmail token="used" />);
+    await verifyWith("used");
 
     expect(await screen.findByRole("heading", { name: "This link doesn't work" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Log in" })).toBeInTheDocument();
