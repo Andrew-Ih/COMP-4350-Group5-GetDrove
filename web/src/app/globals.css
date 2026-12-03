@@ -40,9 +40,9 @@
   --color-danger-tint: #fdecea;
 
   /* Map (also in src/shared/map/colors.ts, which MapLibre needs as plain values) */
-  --color-map-land: #eeefec;
-  --color-map-water: #cadce5;
-  --color-map-park: #dde7d9;
+  --color-map-land: #f3f1ea;
+  --color-map-water: #a9d3ea;
+  --color-map-park: #d3e8c6;
   --color-map-label: #7a7f79;
 
   /* Corners */

@@ -69,6 +69,22 @@ class WalkingEngine(Protocol):
         ...
 
 
+@dataclass(frozen=True)
+class WalkingRoute:
+    """What the routing engine returns for a walk between two points (#471)."""
+
+    path: tuple[LatLng, ...]
+    distance_meters: int
+    duration_seconds: int
+
+
+class WalkingRouter(Protocol):
+    async def walking_route(self, origin: LatLng, destination: LatLng) -> WalkingRoute:
+        """The walk along streets and paths. Raise NoWalkingRouteError if there's none,
+        RoutingEngineUnavailableError if the engine is down or too slow."""
+        ...
+
+
 class RouteRepository(Protocol):
     async def save(self, route: Route, samples: Sequence[RouteSample]) -> None:
         """Store the route and its samples, replacing the trip's existing ones if it has

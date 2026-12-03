@@ -168,6 +168,25 @@ export const handlers = [
       : problem(404, "route_not_found", "No route for this trip", `/api/routing/trips/${String(params.tripId)}/geometry`);
   }),
 
+  // A made-up walk around a block (a street over, across, then back) in place of OSRM's (#471).
+  http.post("*/api/routing/walk", async ({ request }) => {
+    const { origin, destination } = (await request.json()) as { origin: { lat: number; lng: number }; destination: { lat: number; lng: number } };
+    const street = Math.max(origin.lat, destination.lat) + 0.0012;
+    return HttpResponse.json({
+      geometry: {
+        type: "LineString",
+        coordinates: [
+          [origin.lng, origin.lat],
+          [origin.lng, street],
+          [destination.lng, street],
+          [destination.lng, destination.lat],
+        ],
+      },
+      distanceMeters: 400,
+      durationSeconds: 300,
+    });
+  }),
+
   http.get("*/api/trips/mine", () => HttpResponse.json(myTrips)),
 
   http.get("*/api/accounts/users/:userId/profile", ({ params }) => {

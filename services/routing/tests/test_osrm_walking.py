@@ -12,7 +12,8 @@ from routing.adapters.osrm import (
     OSRMRoutingEngine,
     OSRMWalkingEngine,
 )
-from routing.domain.errors import RoutingEngineUnavailableError
+from routing.application.ports import WalkingRoute
+from routing.domain.errors import NoWalkingRouteError, RoutingEngineUnavailableError
 from routing.domain.values import LatLng, Walk
 
 type Handler = Callable[[httpx.Request], httpx.Response]
@@ -232,3 +233,78 @@ async def test_road_name_timeout_is_none() -> None:
         raise httpx.ReadTimeout("OSRM timed out", request=request)
 
     assert await road_name(handler) is None
+
+
+# ---------------------------------------------------------------- the walk itself (#471)
+
+PICKUP = LatLng(lat=49.852, lng=-97.152)
+
+
+async def walking_route(handler: Handler) -> WalkingRoute:
+    async with httpx.AsyncClient(
+        transport=httpx.MockTransport(handler), base_url="http://osrm-foot:5000"
+    ) as client:
+        return await OSRMWalkingEngine(client).walking_route(RIDER, PICKUP)
+
+
+async def test_the_walk_comes_from_the_foot_route_service() -> None:
+    requests: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        return httpx.Response(
+            200,
+            json={
+                "code": "Ok",
+                "routes": [
+                    {
+                        "distance": 310.6,
+                        "duration": 223.4,
+                        "geometry": {
+                            "type": "LineString",
+                            "coordinates": [[-97.15, 49.85], [-97.15, 49.852], [-97.152, 49.852]],
+                        },
+                    }
+                ],
+            },
+        )
+
+    walk = await walking_route(handler)
+
+    assert walk == WalkingRoute(
+        path=(RIDER, LatLng(lat=49.852, lng=-97.15), PICKUP),
+        distance_meters=311,
+        duration_seconds=223,
+    )
+    [request] = requests
+    assert request.url.path == "/route/v1/foot/-97.15,49.85;-97.152,49.852"
+    assert request.url.params["geometries"] == "geojson"
+    assert request.url.params["overview"] == "full"
+    assert request.url.params["radiuses"] == "500;500"
+
+
+@pytest.mark.parametrize("code", ["NoRoute", "NoSegment"])
+async def test_no_walking_route(code: str) -> None:
+    with pytest.raises(NoWalkingRouteError):
+        await walking_route(lambda _: httpx.Response(400, json={"code": code}))
+
+
+@pytest.mark.parametrize(
+    "response",
+    [
+        httpx.Response(500, json={"code": "InternalError"}),
+        httpx.Response(200, json={"code": "Ok", "routes": []}),
+        httpx.Response(200, text="not json"),
+    ],
+)
+async def test_a_broken_answer_means_the_engine_is_unavailable(response: httpx.Response) -> None:
+    with pytest.raises(RoutingEngineUnavailableError):
+        await walking_route(lambda _: response)
+
+
+async def test_osrm_unreachable_means_the_engine_is_unavailable() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("refused", request=request)
+
+    with pytest.raises(RoutingEngineUnavailableError):
+        await walking_route(handler)

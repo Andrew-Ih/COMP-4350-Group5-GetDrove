@@ -15,6 +15,7 @@ from routing.application.detour import Detour, DetourCost
 from routing.application.find_places import FindPlaces
 from routing.application.get_pickup_plan import GetPickupPlan
 from routing.application.get_route import GetRoute
+from routing.application.get_walk import GetWalk
 from routing.application.match_rider import MatchRider
 from routing.application.ports import DetourPlanCache, StoredPlan
 from routing.application.suggest_pickups import SuggestPickups
@@ -211,6 +212,13 @@ def get_find_places(request: Request) -> FindPlaces:
 
 
 FindPlacesService = Annotated[FindPlaces, Depends(get_find_places)]
+
+
+def get_walk(request: Request) -> GetWalk:
+    return GetWalk(OSRMWalkingEngine(request.app.state.osrm_foot_client))
+
+
+WalkService = Annotated[GetWalk, Depends(get_walk)]
 
 
 class PickupPlanQuery:

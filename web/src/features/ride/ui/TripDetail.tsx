@@ -14,6 +14,7 @@ import { CAMPUS, type LngLat, type MapMarker, type MapRoute, MapView } from "@/s
 import { AppHeader, Avatar, Button, buttonStyles, Eyebrow, MapLayout, PrivacyNote, Spinner } from "@/shared/ui";
 
 import { useCancelSeatRequest, useProfile, useRequestSeat, useRoute, useSeatRequest, useTripDetail } from "../hooks/useTripDetail";
+import { useWalkLine } from "../hooks/useWalkLine";
 import { formatClock, formatMoney, formatWalk, routeCoordinates } from "../model/results";
 import { riderTripDayHref, riderTripDayLink } from "../model/riderTripDay";
 import { AREA_RADIUS_METERS, type SearchQuery, toQueryString } from "../model/search";
@@ -114,6 +115,7 @@ export function TripDetail({
   );
 
   const you = useMemo<LngLat | undefined>(() => (rider ? [rider.lng, rider.lat] : undefined), [rider]);
+  const walkLine = useWalkLine(you, pickup);
   const area = useMemo(() => (you ? { center: you, radiusMeters: AREA_RADIUS_METERS } : undefined), [you]);
   const campus = (trip?.direction === "from_campus" ? trip.origin : trip?.destination) ?? undefined;
 
@@ -134,10 +136,10 @@ export function TripDetail({
   const mapRoutes = useMemo<MapRoute[]>(() => {
     const list: MapRoute[] = [];
     if (route.data) list.push({ id: "trip", coordinates: routeCoordinates(route.data), style: "primary" });
-    // A straight dotted line, like on the results: not the exact walking path.
-    if (pickup && you) list.push({ id: "walk", coordinates: [you, [pickup.lng, pickup.lat]], style: "walk" });
+    // The walk along streets, or a straight dotted line until it arrives (#471).
+    if (walkLine) list.push({ id: "walk", coordinates: walkLine, style: "walk" });
     return list;
-  }, [route.data, pickup, you]);
+  }, [route.data, walkLine]);
 
   // Fit the rider, campus and every pickup point once, so switching pickups doesn't move the map.
   const fitTo = useMemo(() => {
