@@ -15,7 +15,7 @@
 | Name | Preferred name | Program / year |
 |---|---|---|
 | Chimdindu Iwuchukwu | Chimdi | Computer Science, 4th year |
-| Andrew Ihenacho | Andrew | Computer Science, 4th year |
+| Andrew Iheanacho | Andrew | Computer Science, 4th year |
 | Daniel Nwogo | Daniel | Computer Science, 4th year |
 | Farouk Amusat | Fola | Computer Science, 4th year |
 | Kelvin Enobie | Kelvin | Computer Science, 4th year |
@@ -118,7 +118,7 @@ By signing, we confirm that we discussed this document together and agree to fol
 |---|---|
 | Chimdindu Iwuchukwu | 02/10/2026 |
 | Daniel Nwogo | 02/10/2026 |
-| Andrew Ihenacho | 02/10/2026 |
+| Andrew Iheanacho | 02/10/2026 |
 | Farouk Amusat | 02/10/2026 |
 | Kelvin Enobie | 02/10/2026 |
 | Rayan Kashif | 02/10/2026 |

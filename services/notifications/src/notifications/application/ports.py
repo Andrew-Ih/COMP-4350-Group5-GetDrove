@@ -8,6 +8,7 @@ from datetime import datetime
 from typing import Protocol
 from uuid import UUID
 
+from notifications.domain.chat import ChatEvent, ChatMessage, TripChat
 from notifications.domain.notification_email import Contact
 from notifications.domain.notifications import Notification
 from notifications.domain.reminders import TripReminder
@@ -110,10 +111,53 @@ class TripMembers(Protocol):
         """The rider cancelled or was removed. They stay listed, as no longer active."""
         ...
 
-    async def end_trip(self, trip_id: UUID) -> None:
-        """The trip was cancelled: nobody is active on it any more."""
+    async def active(self, trip_id: UUID) -> list[TripMember]:
+        """Everyone still on the trip, driver first. A cancelled or completed trip keeps its
+        members, so they can still read its chat (#61)."""
         ...
 
-    async def active(self, trip_id: UUID) -> list[TripMember]:
-        """Everyone still on the trip, driver first."""
+
+class TripChats(Protocol):
+    """Each trip's chat and its messages (#61).
+
+    Messages in one trip are saved one at a time (each waits for the one before it to be
+    committed), so their IDs become visible in increasing order and polling with ``after``
+    never skips a message.
+    """
+
+    async def start(self, trip_id: UUID) -> None:
+        """Starts the trip's chat. Doing it again changes nothing."""
+        ...
+
+    async def close(self, trip_id: UUID) -> None:
+        """Makes the chat read-only from now on. Changes nothing if the trip has no chat or
+        it's already closed (it keeps the first time)."""
+        ...
+
+    async def get(self, trip_id: UUID) -> TripChat | None:
+        """The trip's chat, or None before its first rider is accepted."""
+        ...
+
+    async def lock(self, trip_id: UUID) -> TripChat | None:
+        """The trip's chat, locked until the transaction ends: whoever else writes to it
+        waits, including an event removing a rider. None before its first rider is
+        accepted."""
+        ...
+
+    async def add_message(self, trip_id: UUID, sender_id: UUID, body: str) -> ChatMessage | None:
+        """Saves what someone wrote. None if the trip has no chat; raises
+        ``ChatClosedError`` if it's read-only. Checking and saving happen under the same
+        lock, so a message can't slip in after the chat closes."""
+        ...
+
+    async def add_event(
+        self, trip_id: UUID, event: ChatEvent, subject_id: UUID | None = None
+    ) -> ChatMessage | None:
+        """Saves a system message about ``event`` (and who it's about, if anyone). None if
+        the trip has no chat."""
+        ...
+
+    async def messages(self, trip_id: UUID, *, after: int | None, limit: int) -> list[ChatMessage]:
+        """The trip's messages, oldest first: from the first one, or only those after the
+        ID ``after``. At most ``limit``."""
         ...

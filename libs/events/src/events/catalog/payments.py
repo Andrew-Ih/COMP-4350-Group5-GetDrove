@@ -1,5 +1,6 @@
 """Events published by the Payments service, on the ``events.payments`` stream."""
 
+from datetime import datetime
 from typing import ClassVar, Literal
 from uuid import UUID
 
@@ -49,3 +50,22 @@ class PaymentReleased(EventPayload):
     request_id: UUID
     trip_id: UUID
     rider_id: UUID
+
+
+class PaymentCaptured(EventPayload):
+    """A rider was charged: the hold was captured after the trip (#71), or a no-show was
+    charged per the cancellation policy (#155). Consumers: Payments' own earnings (#163),
+    Notifications (tells the rider what they paid)."""
+
+    event_type: ClassVar[str] = "PaymentCaptured"
+    event_version: ClassVar[int] = 1
+
+    payment_id: UUID
+    trip_id: UUID
+    request_id: UUID
+    rider_id: UUID
+    driver_id: UUID
+    amount_cents: int = Field(ge=0)
+    currency: Literal["CAD"] = "CAD"
+    reason: Literal["trip_completed", "no_show"]
+    captured_at: datetime

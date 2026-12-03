@@ -4,16 +4,21 @@ import type { components as Accounts } from "@/shared/api/generated/accounts";
 import type { components as Routing } from "@/shared/api/generated/routing";
 
 import { autoAcceptHandlers } from "./autoAccept";
+import { chatHandlers } from "./chat";
 import { adminUser, driverProfile, maya, myTrips, searchResultsFor, tripDetailFor } from "./data";
 import { driveHandlers } from "./drive";
 import { driverHandlers } from "./driver";
+import { earningsHandlers } from "./earnings";
 import { myRidesHandlers } from "./myRides";
 import { notificationHandlers } from "./notifications";
 import { paymentHandlers } from "./payments";
 import { placeHandlers } from "./places";
+import { ratingHandlers } from "./ratings";
 import { requestHandlers } from "./requests";
 import { MOCK_TOKEN, mockSessionState, sessionHandlers } from "./session";
 import { riderRequestHandlers, withMyRequest } from "./riderRequests";
+import { riderTripDayHandlers } from "./riderTripDay";
+import { tripDayHandlers } from "./tripDay";
 
 type Problem = Accounts["schemas"]["Problem"];
 
@@ -58,16 +63,21 @@ function tomorrowAt830(): string {
   return date.toISOString();
 }
 export const handlers = [
+  ...riderTripDayHandlers, // first: a rider's trip day that plays out on its own (#162): see riderTripDay.ts
+  ...chatHandlers, // the trip chat (#64): see chat.ts
   ...autoAcceptHandlers, // the driver's auto-accept rules (#45): see autoAccept.ts
   ...driveHandlers, // posting a trip (#96), and the driver's side of My trips: see drive.ts
   ...driverHandlers, // applying to drive (#12, #126): see driver.ts
   ...myRidesHandlers, // the rider's side of My trips (#131): see myRides.ts
   ...notificationHandlers, // the notification bell (#147): see notifications.ts
   ...requestHandlers, // the driver's requests on a trip (#142), with a demo trip: see requests.ts
+  ...earningsHandlers, // the driver's earnings (#166): see earnings.ts
   ...paymentHandlers, // saving a payment card (#152): see payments.ts
   ...placeHandlers, // typing an address to choose your area (#257): see places.ts
+  ...ratingHandlers, // rating the other people on a trip (#169): see ratings.ts
   ...sessionHandlers, // staying logged in and logging out (#225): see session.ts
   ...riderRequestHandlers, // a rider asking for a seat (#141): see riderRequests.ts
+  ...tripDayHandlers, // the trip day: start, picked up, no-show, complete (#156, #157): see tripDay.ts
   http.post("*/api/accounts/auth/signup", async ({ request }) => {
     const body = (await request.json()) as Accounts["schemas"]["SignupRequest"];
     await delay(); // realistic in the browser, none in tests
@@ -98,7 +108,9 @@ export const handlers = [
     if (token === "used") {
       return problem(400, "invalid_token", "This link is not valid", instance);
     }
-    return new HttpResponse(null, { status: 204 });
+    // Verifying logs you in (ADR 0028), as POST /auth/login does.
+    mockSessionState.logIn(false);
+    return HttpResponse.json(MOCK_TOKEN);
   }),
 
   http.post("*/api/accounts/auth/resend-verification", async () => {
@@ -154,6 +166,25 @@ export const handlers = [
     return route
       ? HttpResponse.json(route)
       : problem(404, "route_not_found", "No route for this trip", `/api/routing/trips/${String(params.tripId)}/geometry`);
+  }),
+
+  // A made-up walk around a block (a street over, across, then back) in place of OSRM's (#471).
+  http.post("*/api/routing/walk", async ({ request }) => {
+    const { origin, destination } = (await request.json()) as { origin: { lat: number; lng: number }; destination: { lat: number; lng: number } };
+    const street = Math.max(origin.lat, destination.lat) + 0.0012;
+    return HttpResponse.json({
+      geometry: {
+        type: "LineString",
+        coordinates: [
+          [origin.lng, origin.lat],
+          [origin.lng, street],
+          [destination.lng, street],
+          [destination.lng, destination.lat],
+        ],
+      },
+      distanceMeters: 400,
+      durationSeconds: 300,
+    });
   }),
 
   http.get("*/api/trips/mine", () => HttpResponse.json(myTrips)),

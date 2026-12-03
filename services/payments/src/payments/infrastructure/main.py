@@ -20,16 +20,20 @@ from common_web.app import install
 from events import stream_name
 from events.consumer import StreamConsumer
 from events.outbox import OutboxRelay
-from payments.adapters.api import health, payments_router
+from payments.adapters.api import earnings_router, health, payments_router
 from payments.adapters.api.payments_router import PricingConfig, get_pricing_config
-from payments.adapters.hold_events import register_hold_handlers
+from payments.adapters.completion_events import register_completion_handler
+from payments.adapters.earnings_events import register_earnings_handlers
+from payments.adapters.hold_events import register_hold_handlers, register_no_show_handler
 from payments.adapters.persistence.tables import consumer as consumer_tables
 from payments.adapters.persistence.tables import outbox
 from payments.adapters.saved_cards import CustomerSavedCardLookup
+from payments.application.earnings import Term
 from payments.application.ports import SavedCardLookup
 from payments.infrastructure.gateway import create_payment_gateway
 from payments.infrastructure.hold_worker import HoldWorker
 from payments.infrastructure.settings import get_settings
+from payments.infrastructure.settlement_worker import SettlementWorker
 
 logger = logging.getLogger(__name__)
 
@@ -58,17 +62,26 @@ def create_app(saved_cards: SavedCardLookup | None = None) -> FastAPI:
                     redis=redis,
                     session_factory=sessions,
                     group="payments",
-                    streams=[stream_name("trips")],
+                    # Its own stream too: each PaymentCaptured becomes earnings (#163).
+                    streams=[stream_name("trips"), stream_name("payments")],
                     tables=consumer_tables,
                 )
                 register_hold_handlers(consumer)
+                register_no_show_handler(consumer, gateway, settings.no_show_percentage)
+                register_earnings_handlers(consumer)
+                register_completion_handler(consumer, gateway, sessions)
                 relay = OutboxRelay(
                     session_factory=sessions, redis=redis, table=outbox, producer="payments"
+                )
+                # Pays out drivers' due earnings every so often (#165); simulated.
+                settlement = SettlementWorker(
+                    sessions, interval_seconds=settings.settlement_interval_seconds
                 )
                 tasks = [
                     asyncio.create_task(consumer.run(stop)),
                     asyncio.create_task(relay.run(stop)),
                     asyncio.create_task(worker.run(stop)),
+                    asyncio.create_task(settlement.run(stop)),
                 ]
 
                 def report_stopped(task: asyncio.Task[None]) -> None:
@@ -99,9 +112,15 @@ def create_app(saved_cards: SavedCardLookup | None = None) -> FastAPI:
     )
     app.state.sessions = sessions
     app.state.payment_gateway = gateway
+    # What period=term means for drivers' earnings (#164).
+    app.state.earnings_term = Term(
+        settings.term_label, settings.term_starts_on, settings.term_ends_on
+    )
     install(app, service="payments")
     install_security(app)
     app.include_router(health.router)
+    app.include_router(earnings_router.earnings_router)
+    app.include_router(earnings_router.cards_contract_router)
     app.include_router(payments_router.internal_router)
     app.include_router(payments_router.cards_router)
 

@@ -1,10 +1,11 @@
 "use client";
 
-import { AlertTriangle, MapPin } from "lucide-react";
+import { AlertTriangle, ArrowRight, MapPin } from "lucide-react";
 import Link from "next/link";
 import { type ReactNode, useMemo, useState } from "react";
 
 import { useCurrentUser } from "@/features/auth";
+import { TripChatLink } from "@/features/chat";
 import { CancelTrip } from "@/features/my-trips";
 import type { ApiError } from "@/shared/api";
 import { cn } from "@/shared/lib/cn";
@@ -25,6 +26,7 @@ import {
   seatsLeftLine,
   splitRequests,
 } from "../model/requests";
+import { tripDayHref, tripDayLink } from "../model/tripDay";
 
 /**
  * The driver's pending requests for one of their trips (#142): each with the rider's rating,
@@ -88,6 +90,8 @@ export function TripRequests({ tripId }: { tripId: string }) {
             {trip && (
               <>
                 <TripCard trip={trip} accepted={accepted} />
+                <TripDayLink trip={trip} />
+                {accepted.length > 0 && trip.status !== "cancelled" && <TripChatLink tripId={trip.id} className="mt-3" />}
                 <div className="mt-4 empty:hidden">
                   <CancelTrip trip={trip} onCancelled={afterCancel.cancelled} onFailed={afterCancel.failed} />
                 </div>
@@ -108,6 +112,17 @@ export function TripRequests({ tripId }: { tripId: string }) {
         }
       />
     </>
+  );
+}
+
+/** "Start your trip" from 12 hours before, "Continue your trip" while it's under way (#157). */
+function TripDayLink({ trip }: { trip: Trip }) {
+  const label = tripDayLink(trip, new Date());
+  if (!label) return null;
+  return (
+    <Link href={tripDayHref(trip.id)} className={cn(buttonStyles({ size: "md", fullWidth: true }), "mt-4")}>
+      {label} <ArrowRight aria-hidden="true" className="size-5" />
+    </Link>
   );
 }
 

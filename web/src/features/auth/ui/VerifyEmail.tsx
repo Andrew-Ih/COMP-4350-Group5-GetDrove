@@ -1,13 +1,15 @@
 "use client";
 
-import { CircleCheck, Clock, Link2Off } from "lucide-react";
+import { CircleCheck, Clock, Link2Off, MailCheck } from "lucide-react";
 import Link from "next/link";
-import { type ReactNode, useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
+import { type ReactNode, useEffect } from "react";
 
 import { NETWORK_ERROR } from "@/shared/api";
-import { buttonStyles, Spinner } from "@/shared/ui";
+import { Button, buttonStyles } from "@/shared/ui";
 
 import { useVerifyEmail } from "../hooks/useAuthMutations";
+import { AFTER_LOGIN } from "../model/login";
 import { FormAlert } from "./FormAlert";
 import { ResendForm } from "./ResendForm";
 
@@ -24,21 +26,20 @@ function Heading({ icon, title, children }: { icon: ReactNode; title: string; ch
 const iconClass = "flex size-12 items-center justify-center rounded-full";
 
 /**
- * The page the verification email links to (/verify?token=…). Sends the token once and
- * shows the result: verified, expired (with a form for a new link), or not valid.
+ * The page the verification email links to (/verify?token=…). The student presses "Verify my
+ * email" to send the token; the page doesn't send it on its own. Email security scanners
+ * (Microsoft 365 for UofM addresses) open every link before the student does, and a page
+ * that verified on load let them use up the link (and get the session). Then it shows the
+ * result: verified, expired (with a form for a new link), or not valid.
+ * Verifying logs the student in (ADR 0028), so it goes straight on to the rider home.
  */
 export function VerifyEmail({ token }: { token: string | undefined }) {
+  const router = useRouter();
   const verify = useVerifyEmail();
-  const sent = useRef(false);
 
   useEffect(() => {
-    // Only once: a token works one time, so a second request would report "already used".
-    // (React runs effects twice in development.)
-    if (token && !sent.current) {
-      sent.current = true;
-      verify.mutate(token);
-    }
-  }, [token, verify]);
+    if (verify.isSuccess) router.replace(AFTER_LOGIN);
+  }, [verify.isSuccess, router]);
 
   if (!token) {
     return (
@@ -61,10 +62,10 @@ export function VerifyEmail({ token }: { token: string | undefined }) {
           icon={<span className={`${iconClass} bg-brand-tint text-brand`}><CircleCheck aria-hidden="true" className="size-6" /></span>}
           title="You're verified"
         >
-          Your UofM email is confirmed. Log in to find or offer a ride.
+          Your UofM email is confirmed, and you&apos;re logged in. Taking you to GetDrove…
         </Heading>
-        <Link href="/login" className={`${buttonStyles({ size: "md", fullWidth: true })} mt-6`}>
-          Log in
+        <Link href={AFTER_LOGIN} className={`${buttonStyles({ size: "md", fullWidth: true })} mt-6`}>
+          Continue
         </Link>
       </>
     );
@@ -123,8 +124,17 @@ export function VerifyEmail({ token }: { token: string | undefined }) {
   }
 
   return (
-    <div role="status" className="flex items-center gap-3 py-10 text-lg text-ink-soft">
-      <Spinner className="size-5" /> Verifying your email…
-    </div>
+    <>
+      <Heading
+        icon={<span className={`${iconClass} bg-brand-tint text-brand`}><MailCheck aria-hidden="true" className="size-6" /></span>}
+        title="Verify your UofM email"
+      >
+        One step left: confirm this is your email to finish signing up.
+      </Heading>
+      {/* Only on a press, never on load: a token works once (see above). */}
+      <Button fullWidth className="mt-6" loading={verify.isPending} onClick={() => verify.mutate(token)}>
+        Verify my email
+      </Button>
+    </>
   );
 }

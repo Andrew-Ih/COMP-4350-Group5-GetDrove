@@ -12,11 +12,15 @@ from events.catalog import (
     RequestAccepted,
     RequestCancelled,
     RequestDeclined,
+    RiderNoShow,
     TripCancelled,
 )
 from events.consumer import StreamConsumer
 from events.outbox import OutboxPublisher
 from payments.adapters.persistence.holds import SQLAlchemyHolds
+from payments.adapters.persistence.tables import outbox
+from payments.application.no_shows import ChargeNoShow
+from payments.application.ports import PaymentGatewayPort
 from payments.domain.holds import FailureReason, PaymentHold, authorization_time
 
 
@@ -73,6 +77,7 @@ async def schedule_accepted(event: EventEnvelope, session: AsyncSession) -> None
             authorize_at=authorize_at,
             retry_at=authorize_at,
             correlation_id=event.correlation_id,
+            direction=data.direction,
         )
     )
 
@@ -105,3 +110,19 @@ async def release_trip(event: EventEnvelope, session: AsyncSession) -> None:
     await SQLAlchemyHolds(session).release_trip(
         data.trip_id, data.driver_id, event.correlation_id, datetime.now(UTC)
     )
+
+
+def register_no_show_handler(
+    consumer: StreamConsumer, gateway: PaymentGatewayPort, percentage: int
+) -> None:
+    async def charge_no_show(event: EventEnvelope, session: AsyncSession) -> None:
+        await ChargeNoShow(
+            SQLAlchemyHolds(session),
+            gateway,
+            OutboxPublisher(
+                session, outbox, producer="payments", correlation_id=event.correlation_id
+            ),
+            percentage,
+        )(event.payload_as(RiderNoShow))
+
+    consumer.on(RiderNoShow)(charge_no_show)

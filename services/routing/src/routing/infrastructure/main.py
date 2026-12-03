@@ -18,7 +18,7 @@ from common_security.dependencies import install_security
 from common_web.app import install
 from events import stream_name
 from events.consumer import StreamConsumer
-from routing.adapters.api import health, routing_router
+from routing.adapters.api import health, plans_router, routing_router
 from routing.adapters.events.handlers import register_handlers
 from routing.adapters.nominatim import (
     NominatimPlaceFinder,
@@ -26,6 +26,7 @@ from routing.adapters.nominatim import (
     Throttle,
     purge_periodically,
 )
+from routing.adapters.osrm import OSRMRoutingEngine
 from routing.adapters.persistence.tables import consumer as consumer_tables
 from routing.adapters.redis_plans import RedisDetourPlans
 from routing.domain.values import Corridor
@@ -76,11 +77,10 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         redis=events_redis,
         session_factory=app.state.session_factory,
         group="routing",
-        streams=[stream_name("trips")],
+        streams=[stream_name("trips"), stream_name("payments")],
         tables=consumer_tables,
         block_ms=CONSUMER_BLOCK_MS,
     )
-    register_handlers(consumer, plans)
 
     async with (
         httpx.AsyncClient(
@@ -97,6 +97,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     ):
         app.state.osrm_car_client = osrm_car_client
         app.state.osrm_foot_client = osrm_foot_client
+        register_handlers(consumer, plans, OSRMRoutingEngine(osrm_car_client))
         place_finder = PoliteFinder(
             NominatimPlaceFinder(geocoder_client),
             Throttle(
@@ -136,6 +137,8 @@ def create_app() -> FastAPI:
     install(app, service="routing")
     install_security(app)
     app.include_router(health.router)
+    app.include_router(plans_router.plans_router)
+    app.include_router(plans_router.walk_router)
     app.include_router(routing_router.internal_router)
     app.include_router(routing_router.public_router)
     app.include_router(routing_router.places_router)

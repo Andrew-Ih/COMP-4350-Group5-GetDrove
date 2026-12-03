@@ -41,6 +41,9 @@ class PaymentHold:
     correlation_id: str | None = None
     # None on a scheduled hold means manual reconciliation is required, not retry forever.
     retry_at: datetime | None = None
+    # Which way the trip goes, for the driver's earnings (#164). None for holds saved before
+    # Payments kept it, or from an acceptance that didn't say.
+    direction: Literal["to_campus", "from_campus"] | None = None
 
     def needs_card(self, now: datetime) -> bool:
         return (

@@ -139,7 +139,8 @@ async def session(database_url: str) -> AsyncIterator[AsyncSession]:
             text(
                 "TRUNCATE notifications.processed_events, notifications.failed_events, "
                 "notifications.notifications, notifications.trip_members, "
-                "notifications.scheduled_notifications"
+                "notifications.scheduled_notifications, notifications.chat_messages, "
+                "notifications.trip_chat_state"
             )
         )
     async with AsyncSession(engine, expire_on_commit=False) as session:

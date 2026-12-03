@@ -103,7 +103,8 @@ async def test_sign_up_then_verify_the_email(api: AsyncClient, session: AsyncSes
 
     response = await api.post("/auth/verify", json={"token": token})
 
-    assert response.status_code == 204
+    assert response.status_code == 200
+    assert response.json()["accessToken"]  # verifying logs you in (ADR 0028)
     session.expire_all()
     row = (await session.execute(select(users).where(users.c.id == body["id"]))).one()
     assert row.email_verified_at is not None

@@ -151,6 +151,28 @@ describe("TripRequests", () => {
     expect(riders[0]).toHaveTextContent("Liam");
     expect(riders[0]).toHaveTextContent("1st pickup");
     expect(riders[1]).toHaveTextContent("Noor");
+    expect(screen.getByRole("link", { name: "Trip chat" })).toHaveAttribute("href", `/trips/${TRIP_ID}/chat`);
+  });
+
+  it("links to the trip day from 12 hours before departure, and while it's under way (#157)", async () => {
+    const soon = new Date(Date.now() + 20 * 60_000).toISOString();
+    api({ detail: [detailOf(trip({ departureAt: soon }))] });
+    const { unmount } = renderWithProviders(<TripRequests tripId={TRIP_ID} />);
+    expect(await screen.findByRole("link", { name: /Start your trip/ })).toHaveAttribute("href", `/drive/trips/${TRIP_ID}/day`);
+    unmount();
+    vi.restoreAllMocks();
+
+    api({ detail: [detailOf(trip({ departureAt: soon, status: "in_progress" }))] });
+    const second = renderWithProviders(<TripRequests tripId={TRIP_ID} />);
+    expect(await screen.findByRole("link", { name: /Continue your trip/ })).toBeInTheDocument();
+    second.unmount();
+    vi.restoreAllMocks();
+
+    const farOff = new Date(Date.now() + 3 * 24 * 3_600_000).toISOString();
+    api({ detail: [detailOf(trip({ departureAt: farOff }))] });
+    renderWithProviders(<TripRequests tripId={TRIP_ID} />);
+    await screen.findByText("2 of 3 seats filled");
+    expect(screen.queryByRole("link", { name: /your trip/ })).not.toBeInTheDocument();
   });
 
   it("lists each pending request with the rider's rating, no-shows, pickup point and detour", async () => {
@@ -291,6 +313,8 @@ describe("TripRequests", () => {
     expect(await screen.findByRole("heading", { name: "No pending requests" })).toBeInTheDocument();
     expect(screen.getByText("3 seats left")).toBeInTheDocument();
     expect(screen.getByText("0 of 3 seats filled")).toBeInTheDocument();
+    // No accepted riders yet, so no chat.
+    expect(screen.queryByRole("link", { name: "Trip chat" })).not.toBeInTheDocument();
   });
 
   it("shows the requests without Accept or Decline once the trip has left", async () => {

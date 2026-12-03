@@ -96,6 +96,7 @@ Services also talk through events on Redis Streams. How publishing and consuming
 | `RequestAccepted` v1 | Trips | Payments (places the hold), Routing (detour plan cache), Notifications (rider told, reminder scheduled) | The driver, or auto-accept, accepts a request | [request-accepted.v1.json](../../contracts/events/request-accepted.v1.json) |
 | `RequestDeclined` v1 | Trips | Payments, Routing, Notifications | The driver declines a request | [request-declined.v1.json](../../contracts/events/request-declined.v1.json) |
 | `RequestCancelled` v1 | Trips | Payments (releases the hold), Routing, Notifications | The rider cancels their request | [request-cancelled.v1.json](../../contracts/events/request-cancelled.v1.json) |
+| `RequestExpired` v1 | Trips | Notifications (the rider is told, #158) | The driver starts the trip before answering a pending request | [request-expired.v1.json](../../contracts/events/request-expired.v1.json) |
 | `TripCancelled` v1 | Trips | Payments (releases the holds), Routing, Notifications | The driver cancels a trip or a series | [trip-cancelled.v1.json](../../contracts/events/trip-cancelled.v1.json) |
 | `DriverLateCancellation` v1 | Trips | None yet (Accounts, Sprint 3, #134) | A trip is cancelled less than an hour before it leaves | [driver-late-cancellation.v1.json](../../contracts/events/driver-late-cancellation.v1.json) |
 | `PaymentHeld` v1 | Payments | None yet | The rider's share is held on their card | [payment-held.v1.json](../../contracts/events/payment-held.v1.json) |

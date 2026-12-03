@@ -18,6 +18,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/{trip_id}/share": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Share my trip
+         * @description An accepted rider gets a link to send to someone outside the app, showing the driver's first name, the car, their pickup point, planned times and the trip's status. Asking again returns a new link; older ones keep working until they expire.
+         */
+        post: operations["share_trip__trip_id__share_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shared/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A shared trip
+         * @description No login: this is what the share link opens (#80). Poll it for the status. Once the trip is completed or cancelled, or the link expires, it's 410 and the page says the trip has ended (#81).
+         */
+        get: operations["shared_trip_shared__token__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/": {
         parameters: {
             query?: never;
@@ -282,6 +322,106 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/{trip_id}/day": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The trip on its day
+         * @description For the driver's in-trip screen and the rider's trip-day screen: status, the driver and car, and the riders in pickup order with planned times (#160). The driver sees every accepted rider; an accepted rider sees only their own entry. Poll it while the trip is under way; there is no live tracking.
+         */
+        get: operations["trip_day__trip_id__day_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/{trip_id}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start a trip
+         * @description The driver starts the trip: scheduled → in_progress. Allowed from 30 minutes before departure (`canStartFrom`). Publishes `TripStarted`; the pickup plan is fixed from then on. Requests still pending expire, each with `RequestExpired`. Returns the updated trip day.
+         */
+        post: operations["start_trip__trip_id__start_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/{trip_id}/passengers/{request_id}/picked-up": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark a rider picked up
+         * @description During the trip, the driver marks an accepted rider as picked up: waiting → picked_up. Publishes `RiderPickedUp`. Returns the updated trip day.
+         */
+        post: operations["mark_picked_up__trip_id__passengers__request_id__picked_up_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/{trip_id}/passengers/{request_id}/no-show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark a rider as a no-show
+         * @description During the trip, the driver marks an accepted rider who didn't come: waiting → no_show. Publishes `RiderNoShow` (Payments charges per the cancellation policy, #155; Accounts counts it, #170). Returns the updated trip day.
+         */
+        post: operations["mark_no_show__trip_id__passengers__request_id__no_show_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/{trip_id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Complete a trip
+         * @description The driver confirms the trip happened: in_progress → completed. Every accepted rider must be marked picked up or no-show first. Publishes `TripCompleted`, which Payments uses to charge the riders who were picked up (#71). Returns the updated trip day.
+         */
+        post: operations["complete_trip__trip_id__complete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/{trip_id}/requests": {
         parameters: {
             query?: never;
@@ -426,6 +566,12 @@ export interface components {
              */
             message: string;
         };
+        /**
+         * PassengerStatus
+         * @description An accepted rider on the day of the trip (#156).
+         * @enum {string}
+         */
+        PassengerStatus: "waiting" | "picked_up" | "no_show";
         /**
          * Pickup
          * @description Where the rider would be picked up, on the driver's route.
@@ -741,6 +887,90 @@ export interface components {
              */
             exclude?: string[];
         };
+        /** ShareLink */
+        ShareLink: {
+            /**
+             * Url
+             * @example https://getdrove.duckdns.org/shared/Yk3…
+             */
+            url: string;
+            /**
+             * Token
+             * @description Signed; part of `url`.
+             */
+            token: string;
+            /**
+             * Expiresat
+             * Format: date-time
+             * @description Planned arrival plus 2 hours. The link also stops working as soon as the trip is completed or cancelled (#81).
+             */
+            expiresAt: string;
+        };
+        /**
+         * SharedTrip
+         * @description What someone outside the app sees from a share link (#80): no contact details, no
+         *     home addresses, no other riders.
+         */
+        SharedTrip: {
+            /** @description scheduled, in_progress or completed. */
+            status: components["schemas"]["TripStatus"];
+            direction: components["schemas"]["Direction"];
+            /**
+             * Departureat
+             * Format: date-time
+             */
+            departureAt: string;
+            /**
+             * Driverfirstname
+             * @example Andrew
+             */
+            driverFirstName: string;
+            vehicle: components["schemas"]["SharedTripVehicle"] | null;
+            /**
+             * Riderfirstname
+             * @description Who shared it.
+             * @example Priya
+             */
+            riderFirstName: string;
+            /**
+             * Pickuplabel
+             * @description The rider's pickup point (going to campus) or drop-off (leaving it).
+             * @example Osborne St & River Ave
+             */
+            pickupLabel: string;
+            /** Plannedpickupat */
+            plannedPickupAt: string | null;
+            /** Plannedarrivalat */
+            plannedArrivalAt: string | null;
+            /**
+             * Campuslabel
+             * @example University Centre, Fort Garry
+             */
+            campusLabel: string;
+        };
+        /** SharedTripVehicle */
+        SharedTripVehicle: {
+            /**
+             * Make
+             * @example Mazda
+             */
+            make: string;
+            /**
+             * Model
+             * @example 3
+             */
+            model: string;
+            /**
+             * Colour
+             * @example Black
+             */
+            colour: string;
+            /**
+             * Plate
+             * @example GDR418
+             */
+            plate: string;
+        };
         /**
          * Trip
          * @example {
@@ -812,6 +1042,123 @@ export interface components {
              * @description The recurring series this trip belongs to, if any.
              */
             seriesId?: string | null;
+        };
+        /**
+         * TripDay
+         * @description The trip on its day, for the driver's in-trip screen (#157) and the rider's trip-day
+         *     screen (#162). The driver sees every accepted rider; a rider sees only themselves.
+         */
+        TripDay: {
+            /**
+             * Tripid
+             * Format: uuid
+             */
+            tripId: string;
+            /** @description scheduled, in_progress (started) or completed. Cancelled trips have no trip day (409). */
+            status: components["schemas"]["TripStatus"];
+            direction: components["schemas"]["Direction"];
+            /**
+             * Departureat
+             * Format: date-time
+             */
+            departureAt: string;
+            /**
+             * Canstartfrom
+             * Format: date-time
+             * @description The driver can start the trip from this time: 30 minutes before departure. Before that, starting returns 409 `too_early_to_start`.
+             */
+            canStartFrom: string;
+            /** Startedat */
+            startedAt: string | null;
+            /** Completedat */
+            completedAt: string | null;
+            /**
+             * Plannedarrivalat
+             * @description Planned arrival at the end of the trip (#160): campus going to campus, the last drop-off leaving it. Null if it isn't worked out yet.
+             */
+            plannedArrivalAt: string | null;
+            /**
+             * Campuslabel
+             * @example University Centre, Fort Garry
+             */
+            campusLabel: string;
+            driver: components["schemas"]["TripDayDriver"];
+            /**
+             * Passengers
+             * @description In pickup order (unplanned ones last). The driver gets every accepted rider; a rider gets only their own entry.
+             */
+            passengers: components["schemas"]["TripDayPassenger"][];
+            /**
+             * Passengercount
+             * @description Accepted riders on the trip, for everyone.
+             */
+            passengerCount: number;
+            /**
+             * Viewerrole
+             * @description Which view this is.
+             * @enum {string}
+             */
+            viewerRole: "driver" | "rider";
+        };
+        /** TripDayDriver */
+        TripDayDriver: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Firstname
+             * @example Andrew
+             */
+            firstName: string;
+            /**
+             * Rating
+             * @description Average rating; null if they have no ratings yet.
+             */
+            rating: number | null;
+            /** @description With its plate, so riders can find the car. Null if the driver has no saved vehicle (shouldn't happen for an approved driver). */
+            vehicle: components["schemas"]["TripVehicle"] | null;
+        };
+        /** TripDayPassenger */
+        TripDayPassenger: {
+            /**
+             * Requestid
+             * Format: uuid
+             */
+            requestId: string;
+            /**
+             * Riderid
+             * Format: uuid
+             */
+            riderId: string;
+            /**
+             * Firstname
+             * @example Priya
+             */
+            firstName: string;
+            /**
+             * Pickuplabel
+             * @description Where they're picked up going to campus, or dropped off leaving it. Only the pickup point, never where the rider lives.
+             * @example Osborne St & River Ave
+             */
+            pickupLabel: string;
+            /**
+             * Pickuporder
+             * @description 1 = first. Null until the pickup plan is worked out (#160), or if Routing can't answer right now.
+             */
+            pickupOrder: number | null;
+            /**
+             * Plannedpickupat
+             * @description Planned time at their point (#160): a planned estimate, not live tracking. Null if it isn't worked out yet.
+             */
+            plannedPickupAt: string | null;
+            status: components["schemas"]["PassengerStatus"];
+            /**
+             * Markedat
+             * @description When they were marked picked up or no-show.
+             */
+            markedAt: string | null;
         };
         /** TripDetail */
         TripDetail: {
@@ -898,6 +1245,222 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthOut"];
+                };
+            };
+        };
+    };
+    share_trip__trip_id__share_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShareLink"];
+                };
+            };
+            /** @description Missing or invalid access token (code `unauthorized`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Unauthorized",
+                     *       "status": 401,
+                     *       "detail": "Missing or invalid access token",
+                     *       "instance": "/{trip_id}/share",
+                     *       "code": "unauthorized",
+                     *       "requestId": "b1e2c3d4e5f6"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Only riders accepted on this trip can share it (code `not_accepted_rider`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Forbidden",
+                     *       "status": 403,
+                     *       "detail": "Only riders accepted on this trip can share it",
+                     *       "instance": "/{trip_id}/share",
+                     *       "code": "not_accepted_rider",
+                     *       "requestId": "b1e2c3d4e5f6"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No trip with this ID (code `trip_not_found`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Not Found",
+                     *       "status": 404,
+                     *       "detail": "No trip with this ID",
+                     *       "instance": "/{trip_id}/share",
+                     *       "code": "trip_not_found",
+                     *       "requestId": "b1e2c3d4e5f6"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The trip is completed or cancelled (code `trip_not_shareable`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Conflict",
+                     *       "status": 409,
+                     *       "detail": "The trip is completed or cancelled",
+                     *       "instance": "/{trip_id}/share",
+                     *       "code": "trip_not_shareable",
+                     *       "requestId": "b1e2c3d4e5f6"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Invalid input; `errors` lists the fields (code `invalid_input`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Unprocessable Content",
+                     *       "status": 422,
+                     *       "detail": "Invalid input",
+                     *       "instance": "/{trip_id}/share",
+                     *       "code": "invalid_input",
+                     *       "requestId": "b1e2c3d4e5f6",
+                     *       "errors": [
+                     *         {
+                     *           "field": "seatsTotal",
+                     *           "message": "Input should be less than or equal to 6"
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    shared_trip_shared__token__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SharedTrip"];
+                };
+            };
+            /** @description Not a valid share link (code `share_link_not_found`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Not Found",
+                     *       "status": 404,
+                     *       "detail": "Not a valid share link",
+                     *       "instance": "/shared/{token}",
+                     *       "code": "share_link_not_found",
+                     *       "requestId": "b1e2c3d4e5f6"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The trip has ended or the link expired (code `share_link_expired`) */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Gone",
+                     *       "status": 410,
+                     *       "detail": "The trip has ended or the link expired",
+                     *       "instance": "/shared/{token}",
+                     *       "code": "share_link_expired",
+                     *       "requestId": "b1e2c3d4e5f6"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Invalid input; `errors` lists the fields (code `invalid_input`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Unprocessable Content",
+                     *       "status": 422,
+                     *       "detail": "Invalid input",
+                     *       "instance": "/shared/{token}",
+                     *       "code": "invalid_input",
+                     *       "requestId": "b1e2c3d4e5f6",
+                     *       "errors": [
+                     *         {
+                     *           "field": "seatsTotal",
+                     *           "message": "Input should be less than or equal to 6"
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -2309,6 +2872,748 @@ export interface operations {
             };
         };
     };
+    trip_day__trip_id__day_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripDay"];
+                };
+            };
+            /** @description Missing or invalid access token (code `unauthorized`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Unauthorized",
+                     *       "status": 401,
+                     *       "detail": "Missing or invalid access token",
+                     *       "instance": "/{trip_id}/day",
+                     *       "code": "unauthorized",
+                     *       "requestId": "b1e2c3d4e5f6"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Only the trip's driver and its accepted riders can see the trip day (code `not_on_trip`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Forbidden",
+                     *       "status": 403,
+                     *       "detail": "Only the trip's driver and its accepted riders can see the trip day",
+                     *       "instance": "/{trip_id}/day",
+                     *       "code": "not_on_trip",
+                     *       "requestId": "b1e2c3d4e5f6"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No trip with this ID (code `trip_not_found`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Not Found",
+                     *       "status": 404,
+                     *       "detail": "No trip with this ID",
+                     *       "instance": "/{trip_id}/day",
+                     *       "code": "trip_not_found",
+                     *       "requestId": "b1e2c3d4e5f6"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The trip was cancelled (code `trip_cancelled`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Conflict",
+                     *       "status": 409,
+                     *       "detail": "The trip was cancelled",
+                     *       "instance": "/{trip_id}/day",
+                     *       "code": "trip_cancelled",
+                     *       "requestId": "b1e2c3d4e5f6"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Invalid input; `errors` lists the fields (code `invalid_input`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Unprocessable Content",
+                     *       "status": 422,
+                     *       "detail": "Invalid input",
+                     *       "instance": "/{trip_id}/day",
+                     *       "code": "invalid_input",
+                     *       "requestId": "b1e2c3d4e5f6",
+                     *       "errors": [
+                     *         {
+                     *           "field": "seatsTotal",
+                     *           "message": "Input should be less than or equal to 6"
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Accounts can't be reached right now to show the riders' names (code `accounts_unavailable`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Service Unavailable",
+                     *       "status": 503,
+                     *       "detail": "Accounts can't be reached right now to show the riders' names",
+                     *       "instance": "/{trip_id}/day",
+                     *       "code": "accounts_unavailable",
+                     *       "requestId": "b1e2c3d4e5f6"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    start_trip__trip_id__start_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripDay"];
+                };
+            };
+            /** @description Missing or invalid access token (code `unauthorized`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Unauthorized",
+                     *       "status": 401,
+                     *       "detail": "Missing or invalid access token",
+                     *       "instance": "/{trip_id}/start",
+                     *       "code": "unauthorized",
+                     *       "requestId": "b1e2c3d4e5f6"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Only the trip's driver can do this (code `not_trip_driver`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Forbidden",
+                     *       "status": 403,
+                     *       "detail": "Only the trip's driver can do this",
+                     *       "instance": "/{trip_id}/start",
+                     *       "code": "not_trip_driver",
+                     *       "requestId": "b1e2c3d4e5f6"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No trip with this ID (code `trip_not_found`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Not Found",
+                     *       "status": 404,
+                     *       "detail": "No trip with this ID",
+                     *       "instance": "/{trip_id}/start",
+                     *       "code": "trip_not_found",
+                     *       "requestId": "b1e2c3d4e5f6"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too early, or the trip has already started, finished or been cancelled (code `too_early_to_start / trip_not_startable`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Conflict",
+                     *       "status": 409,
+                     *       "detail": "Too early, or the trip has already started, finished or been cancelled",
+                     *       "instance": "/{trip_id}/start",
+                     *       "code": "too_early_to_start",
+                     *       "requestId": "b1e2c3d4e5f6"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Invalid input; `errors` lists the fields (code `invalid_input`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Unprocessable Content",
+                     *       "status": 422,
+                     *       "detail": "Invalid input",
+                     *       "instance": "/{trip_id}/start",
+                     *       "code": "invalid_input",
+                     *       "requestId": "b1e2c3d4e5f6",
+                     *       "errors": [
+                     *         {
+                     *           "field": "seatsTotal",
+                     *           "message": "Input should be less than or equal to 6"
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Accounts can't be reached right now to show the riders' names (code `accounts_unavailable`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Service Unavailable",
+                     *       "status": 503,
+                     *       "detail": "Accounts can't be reached right now to show the riders' names",
+                     *       "instance": "/{trip_id}/start",
+                     *       "code": "accounts_unavailable",
+                     *       "requestId": "b1e2c3d4e5f6"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    mark_picked_up__trip_id__passengers__request_id__picked_up_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: string;
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripDay"];
+                };
+            };
+            /** @description Missing or invalid access token (code `unauthorized`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Unauthorized",
+                     *       "status": 401,
+                     *       "detail": "Missing or invalid access token",
+                     *       "instance": "/{trip_id}/passengers/{request_id}/picked-up",
+                     *       "code": "unauthorized",
+                     *       "requestId": "b1e2c3d4e5f6"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Only the trip's driver can do this (code `not_trip_driver`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Forbidden",
+                     *       "status": 403,
+                     *       "detail": "Only the trip's driver can do this",
+                     *       "instance": "/{trip_id}/passengers/{request_id}/picked-up",
+                     *       "code": "not_trip_driver",
+                     *       "requestId": "b1e2c3d4e5f6"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No trip with this ID, or no accepted request with this ID on it (code `trip_not_found / passenger_not_found`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Not Found",
+                     *       "status": 404,
+                     *       "detail": "No trip with this ID, or no accepted request with this ID on it",
+                     *       "instance": "/{trip_id}/passengers/{request_id}/picked-up",
+                     *       "code": "trip_not_found",
+                     *       "requestId": "b1e2c3d4e5f6"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The trip isn't under way, or the rider was already marked (code `trip_not_in_progress / passenger_already_marked`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Conflict",
+                     *       "status": 409,
+                     *       "detail": "The trip isn't under way, or the rider was already marked",
+                     *       "instance": "/{trip_id}/passengers/{request_id}/picked-up",
+                     *       "code": "trip_not_in_progress",
+                     *       "requestId": "b1e2c3d4e5f6"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Invalid input; `errors` lists the fields (code `invalid_input`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Unprocessable Content",
+                     *       "status": 422,
+                     *       "detail": "Invalid input",
+                     *       "instance": "/{trip_id}/passengers/{request_id}/picked-up",
+                     *       "code": "invalid_input",
+                     *       "requestId": "b1e2c3d4e5f6",
+                     *       "errors": [
+                     *         {
+                     *           "field": "seatsTotal",
+                     *           "message": "Input should be less than or equal to 6"
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Accounts can't be reached right now to show the riders' names (code `accounts_unavailable`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Service Unavailable",
+                     *       "status": 503,
+                     *       "detail": "Accounts can't be reached right now to show the riders' names",
+                     *       "instance": "/{trip_id}/passengers/{request_id}/picked-up",
+                     *       "code": "accounts_unavailable",
+                     *       "requestId": "b1e2c3d4e5f6"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    mark_no_show__trip_id__passengers__request_id__no_show_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: string;
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripDay"];
+                };
+            };
+            /** @description Missing or invalid access token (code `unauthorized`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Unauthorized",
+                     *       "status": 401,
+                     *       "detail": "Missing or invalid access token",
+                     *       "instance": "/{trip_id}/passengers/{request_id}/no-show",
+                     *       "code": "unauthorized",
+                     *       "requestId": "b1e2c3d4e5f6"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Only the trip's driver can do this (code `not_trip_driver`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Forbidden",
+                     *       "status": 403,
+                     *       "detail": "Only the trip's driver can do this",
+                     *       "instance": "/{trip_id}/passengers/{request_id}/no-show",
+                     *       "code": "not_trip_driver",
+                     *       "requestId": "b1e2c3d4e5f6"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No trip with this ID, or no accepted request with this ID on it (code `trip_not_found / passenger_not_found`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Not Found",
+                     *       "status": 404,
+                     *       "detail": "No trip with this ID, or no accepted request with this ID on it",
+                     *       "instance": "/{trip_id}/passengers/{request_id}/no-show",
+                     *       "code": "trip_not_found",
+                     *       "requestId": "b1e2c3d4e5f6"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The trip isn't under way, or the rider was already marked (code `trip_not_in_progress / passenger_already_marked`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Conflict",
+                     *       "status": 409,
+                     *       "detail": "The trip isn't under way, or the rider was already marked",
+                     *       "instance": "/{trip_id}/passengers/{request_id}/no-show",
+                     *       "code": "trip_not_in_progress",
+                     *       "requestId": "b1e2c3d4e5f6"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Invalid input; `errors` lists the fields (code `invalid_input`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Unprocessable Content",
+                     *       "status": 422,
+                     *       "detail": "Invalid input",
+                     *       "instance": "/{trip_id}/passengers/{request_id}/no-show",
+                     *       "code": "invalid_input",
+                     *       "requestId": "b1e2c3d4e5f6",
+                     *       "errors": [
+                     *         {
+                     *           "field": "seatsTotal",
+                     *           "message": "Input should be less than or equal to 6"
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Accounts can't be reached right now to show the riders' names (code `accounts_unavailable`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Service Unavailable",
+                     *       "status": 503,
+                     *       "detail": "Accounts can't be reached right now to show the riders' names",
+                     *       "instance": "/{trip_id}/passengers/{request_id}/no-show",
+                     *       "code": "accounts_unavailable",
+                     *       "requestId": "b1e2c3d4e5f6"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    complete_trip__trip_id__complete_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripDay"];
+                };
+            };
+            /** @description Missing or invalid access token (code `unauthorized`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Unauthorized",
+                     *       "status": 401,
+                     *       "detail": "Missing or invalid access token",
+                     *       "instance": "/{trip_id}/complete",
+                     *       "code": "unauthorized",
+                     *       "requestId": "b1e2c3d4e5f6"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Only the trip's driver can do this (code `not_trip_driver`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Forbidden",
+                     *       "status": 403,
+                     *       "detail": "Only the trip's driver can do this",
+                     *       "instance": "/{trip_id}/complete",
+                     *       "code": "not_trip_driver",
+                     *       "requestId": "b1e2c3d4e5f6"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No trip with this ID (code `trip_not_found`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Not Found",
+                     *       "status": 404,
+                     *       "detail": "No trip with this ID",
+                     *       "instance": "/{trip_id}/complete",
+                     *       "code": "trip_not_found",
+                     *       "requestId": "b1e2c3d4e5f6"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The trip isn't under way, or some riders aren't marked yet (code `trip_not_in_progress / passengers_not_marked`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Conflict",
+                     *       "status": 409,
+                     *       "detail": "The trip isn't under way, or some riders aren't marked yet",
+                     *       "instance": "/{trip_id}/complete",
+                     *       "code": "trip_not_in_progress",
+                     *       "requestId": "b1e2c3d4e5f6"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Invalid input; `errors` lists the fields (code `invalid_input`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Unprocessable Content",
+                     *       "status": 422,
+                     *       "detail": "Invalid input",
+                     *       "instance": "/{trip_id}/complete",
+                     *       "code": "invalid_input",
+                     *       "requestId": "b1e2c3d4e5f6",
+                     *       "errors": [
+                     *         {
+                     *           "field": "seatsTotal",
+                     *           "message": "Input should be less than or equal to 6"
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Accounts can't be reached right now to show the riders' names (code `accounts_unavailable`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Service Unavailable",
+                     *       "status": 503,
+                     *       "detail": "Accounts can't be reached right now to show the riders' names",
+                     *       "instance": "/{trip_id}/complete",
+                     *       "code": "accounts_unavailable",
+                     *       "requestId": "b1e2c3d4e5f6"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     trip_requests__trip_id__requests_get: {
         parameters: {
             query?: never;
@@ -2481,7 +3786,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description You can't request a seat on your own trip (code `own_trip`) */
+            /** @description You can't request a seat on your own trip, or one of you has blocked the other (#174) (code `own_trip / blocked`) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2492,7 +3797,7 @@ export interface operations {
                      *       "type": "about:blank",
                      *       "title": "Forbidden",
                      *       "status": 403,
-                     *       "detail": "You can't request a seat on your own trip",
+                     *       "detail": "You can't request a seat on your own trip, or one of you has blocked the other (#174)",
                      *       "instance": "/{trip_id}/requests",
                      *       "code": "own_trip",
                      *       "requestId": "b1e2c3d4e5f6"

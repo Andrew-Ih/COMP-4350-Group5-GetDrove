@@ -50,6 +50,8 @@ async def test_a_profile_shows_only_public_fields(
         "tripCount": 0,
         "isDriver": True,
         "vehicle": {"make": "Honda", "model": "Civic", "colour": "Blue"},  # no plate
+        "noShowCount": 0,  # counted from #170
+        "lateCancellationCount": 0,  # from #134
     }
 
 

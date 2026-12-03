@@ -7,13 +7,16 @@ import { useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 
 import { useCurrentUser } from "@/features/auth";
+import { TripChatLink } from "@/features/chat";
 import type { ApiError } from "@/shared/api";
 import { cn } from "@/shared/lib/cn";
 import { CAMPUS, type LngLat, type MapMarker, type MapRoute, MapView } from "@/shared/map";
 import { AppHeader, Avatar, Button, buttonStyles, Eyebrow, MapLayout, PrivacyNote, Spinner } from "@/shared/ui";
 
 import { useCancelSeatRequest, useProfile, useRequestSeat, useRoute, useSeatRequest, useTripDetail } from "../hooks/useTripDetail";
+import { useWalkLine } from "../hooks/useWalkLine";
 import { formatClock, formatMoney, formatWalk, routeCoordinates } from "../model/results";
+import { riderTripDayHref, riderTripDayLink } from "../model/riderTripDay";
 import { AREA_RADIUS_METERS, type SearchQuery, toQueryString } from "../model/search";
 import {
   afterRejecting,
@@ -112,6 +115,7 @@ export function TripDetail({
   );
 
   const you = useMemo<LngLat | undefined>(() => (rider ? [rider.lng, rider.lat] : undefined), [rider]);
+  const walkLine = useWalkLine(you, pickup);
   const area = useMemo(() => (you ? { center: you, radiusMeters: AREA_RADIUS_METERS } : undefined), [you]);
   const campus = (trip?.direction === "from_campus" ? trip.origin : trip?.destination) ?? undefined;
 
@@ -132,10 +136,10 @@ export function TripDetail({
   const mapRoutes = useMemo<MapRoute[]>(() => {
     const list: MapRoute[] = [];
     if (route.data) list.push({ id: "trip", coordinates: routeCoordinates(route.data), style: "primary" });
-    // A straight dotted line, like on the results: not the exact walking path.
-    if (pickup && you) list.push({ id: "walk", coordinates: [you, [pickup.lng, pickup.lat]], style: "walk" });
+    // The walk along streets, or a straight dotted line until it arrives (#471).
+    if (walkLine) list.push({ id: "walk", coordinates: walkLine, style: "walk" });
     return list;
-  }, [route.data, pickup, you]);
+  }, [route.data, walkLine]);
 
   // Fit the rider, campus and every pickup point once, so switching pickups doesn't move the map.
   const fitTo = useMemo(() => {
@@ -229,6 +233,23 @@ function Trip({
   const [choosing, setChoosing] = useState(false);
   const state = availability(trip);
   const name = profile?.firstName;
+  // An accepted rider's way to the trip day (#162), from 12 hours before departure.
+  const dayLink = request?.status === "accepted" ? riderTripDayLink(trip, new Date()) : undefined;
+
+  // Departed, for a rider on it, isn't "look for another trip": it's their trip.
+  if (state === "departed" && dayLink) {
+    return (
+      <Message
+        title={trip.status === "completed" ? "This trip is over" : trip.status === "in_progress" ? "Your trip is under way" : "It's time for your trip"}
+      >
+        <p>Your pickup, your driver and the trip&apos;s progress are on its trip-day page.</p>
+        <Link href={riderTripDayHref(tripId)} className={buttonStyles({ size: "md", fullWidth: true })}>
+          {dayLink}
+        </Link>
+        <TripChatLink tripId={tripId} />
+      </Message>
+    );
+  }
 
   if (state === "cancelled" || state === "departed") {
     return (
@@ -323,6 +344,7 @@ function Trip({
             back={back}
             excluded={excluded}
             disabled={finding}
+            dayLink={dayLink}
           />
         </>
       ) : excluded.length > 0 && rider ? (
@@ -456,6 +478,7 @@ function RequestArea({
   back,
   excluded,
   disabled,
+  dayLink,
 }: {
   tripId: string;
   state: "open" | "full";
@@ -468,6 +491,7 @@ function RequestArea({
   back: Back;
   excluded: string[];
   disabled: boolean;
+  dayLink: string | undefined;
 }) {
   const send = useRequestSeat(tripId, onSent);
   const cancel = useCancelSeatRequest(tripId);
@@ -486,6 +510,12 @@ function RequestArea({
           Be at {request.pickup.label} a few minutes early.
           {vehicle ? ` Look for a ${vehicle.colour} ${vehicle.make} ${vehicle.model}, plate ${vehicle.plate}.` : ""}
         </Notice>
+        {dayLink && (
+          <Link href={riderTripDayHref(tripId)} className={buttonStyles({ size: "md", fullWidth: true })}>
+            {dayLink}
+          </Link>
+        )}
+        <TripChatLink tripId={tripId} />
         {confirming ? (
           <div role="group" aria-label="Cancel your seat?" className="space-y-3 rounded-lg border-2 border-line p-4">
             <p className="font-semibold">Cancel your seat? {driver} will be told, and the seat goes back to other riders.</p>

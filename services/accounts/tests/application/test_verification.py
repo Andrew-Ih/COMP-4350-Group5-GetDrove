@@ -14,8 +14,10 @@ from accounts.domain.errors import InvalidVerificationTokenError, VerificationTo
 from accounts.domain.user import User
 from accounts.domain.verification import hash_token
 from accounts.testing import FIXED_NOW as NOW
-from accounts.testing import FakeClock, FakeUnitOfWork
+from accounts.testing import FakeAccessTokenIssuer, FakeClock, FakeUnitOfWork
 from events.catalog import VerificationEmailRequested
+
+TOKENS = FakeAccessTokenIssuer()
 
 
 @pytest.fixture
@@ -63,12 +65,40 @@ async def test_a_valid_link_verifies_the_email(uow: FakeUnitOfWork, clock: FakeC
     link_token = await link_for(uow, user, clock)
     clock.current = NOW + timedelta(hours=2)
 
-    await VerifyEmail(uow, clock)(link_token)
+    await VerifyEmail(uow, TOKENS, clock)(link_token)
 
     assert uow.users.rows[user.id].email_verified_at == NOW + timedelta(hours=2)
     [token] = uow.verification_tokens.rows.values()
     assert token.consumed_at == NOW + timedelta(hours=2)
     assert uow.committed
+
+
+async def test_verifying_logs_the_student_in(uow: FakeUnitOfWork, clock: FakeClock) -> None:
+    """#474: the link proves they own the email, so no password straight after."""
+    user = await unverified_user(uow)
+    link_token = await link_for(uow, user, clock)
+
+    result = await VerifyEmail(uow, TOKENS, clock)(link_token)
+
+    assert result.access_token == f"access:{user.id}:{NOW.isoformat()}"
+    assert result.expires_in == 900
+    [refresh] = uow.refresh_tokens.rows.values()
+    assert refresh.user_id == user.id
+    assert refresh.token_hash != result.refresh_token  # only its hash is saved
+
+
+async def test_a_link_for_a_deleted_account_is_invalid(
+    uow: FakeUnitOfWork, clock: FakeClock
+) -> None:
+    user = await unverified_user(uow)
+    link_token = await link_for(uow, user, clock)
+    del uow.users.rows[user.id]
+
+    with pytest.raises(InvalidVerificationTokenError):
+        await VerifyEmail(uow, TOKENS, clock)(link_token)
+
+    assert uow.refresh_tokens.rows == {}
+    assert not uow.committed
 
 
 async def test_a_second_valid_link_keeps_the_first_verification_time(
@@ -77,17 +107,17 @@ async def test_a_second_valid_link_keeps_the_first_verification_time(
     user = await unverified_user(uow)
     first_link = await link_for(uow, user, clock)
     second_link = await link_for(uow, user, clock)
-    await VerifyEmail(uow, clock)(first_link)
+    await VerifyEmail(uow, TOKENS, clock)(first_link)
     clock.current = NOW + timedelta(hours=3)
 
-    await VerifyEmail(uow, clock)(second_link)
+    await VerifyEmail(uow, TOKENS, clock)(second_link)
 
     assert uow.users.rows[user.id].email_verified_at == NOW
 
 
 async def test_an_unknown_link_is_invalid(uow: FakeUnitOfWork, clock: FakeClock) -> None:
     with pytest.raises(InvalidVerificationTokenError):
-        await VerifyEmail(uow, clock)("not-a-real-token")
+        await VerifyEmail(uow, TOKENS, clock)("not-a-real-token")
 
     assert not uow.committed
 
@@ -95,11 +125,11 @@ async def test_an_unknown_link_is_invalid(uow: FakeUnitOfWork, clock: FakeClock)
 async def test_a_link_works_only_once(uow: FakeUnitOfWork, clock: FakeClock) -> None:
     user = await unverified_user(uow)
     link_token = await link_for(uow, user, clock)
-    await VerifyEmail(uow, clock)(link_token)
+    await VerifyEmail(uow, TOKENS, clock)(link_token)
     uow.committed = False
 
     with pytest.raises(InvalidVerificationTokenError):
-        await VerifyEmail(uow, clock)(link_token)
+        await VerifyEmail(uow, TOKENS, clock)(link_token)
     assert not uow.committed
 
 
@@ -109,7 +139,7 @@ async def test_an_expired_link_is_refused(uow: FakeUnitOfWork, clock: FakeClock)
     clock.current = NOW + timedelta(hours=24)
 
     with pytest.raises(VerificationTokenExpiredError):
-        await VerifyEmail(uow, clock)(link_token)
+        await VerifyEmail(uow, TOKENS, clock)(link_token)
 
     assert uow.users.rows[user.id].email_verified is False
     assert not uow.committed
@@ -171,6 +201,6 @@ async def test_resend_replaces_the_old_link_and_asks_for_an_email(
 
     # The old link no longer works; the emailed one does.
     with pytest.raises(InvalidVerificationTokenError):
-        await VerifyEmail(uow, clock)(old_link)
-    await VerifyEmail(uow, clock)(event.verification_token)
+        await VerifyEmail(uow, TOKENS, clock)(old_link)
+    await VerifyEmail(uow, TOKENS, clock)(event.verification_token)
     assert uow.users.rows[user.id].email_verified

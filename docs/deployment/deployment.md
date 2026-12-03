@@ -10,7 +10,7 @@ How the live site is deployed, which secrets it uses, how to tell whether a depl
 
 | Workflow | Runs on | What it does | Changes the live site? | Secrets it uses |
 |---|---|---|---|---|
-| [CI](../../.github/workflows/ci.yml) | Every pull request into `develop`, `main` or `feature/*` | Every check and test; both jobs are required to merge ([regression testing](../testing/regression.md)) | No | None |
+| [CI](../../.github/workflows/ci.yml) | Every pull request into `develop` or `main` | Every check and test; both jobs are required to merge ([regression testing](../testing/regression.md)) | No | None |
 | [Delivery](../../.github/workflows/delivery.yml) | Every merge into `develop` | CI again, then builds and publishes the eight images ([below](#continuous-delivery-on-develop)) | No | `GITHUB_TOKEN` only |
 | [Deploy](../../.github/workflows/deploy.yml) | Every merge into `main` (a release or hotfix), or by hand | Reuses or builds the images, deploys them, smoke test, Discord alert (section 1) | **Yes** | The server, database, Stripe, JWT, email and Discord secrets (section 3) |
 | [Seed demo data](../../.github/workflows/seed-demo.yml) | By hand, from `main` | Creates the demo accounts and their trips on the live site ([infra/seed](../../infra/seed/README.md)) | Adds demo data | `DEPLOY_*`, `DEMO_ACCOUNT_PASSWORD` |
@@ -104,7 +104,7 @@ charging remain #71 and #155.
 `develop` is our main development branch, so every merged pull request goes through the **Delivery** workflow ([`.github/workflows/delivery.yml`](../../.github/workflows/delivery.yml), [runs](https://github.com/Andrew-Ih/COMP-4350-Group5-GetDrove/actions/workflows/delivery.yml)):
 
 ```text
-feature/task branch ──PR (CI checks)──▶ develop ──▶ Delivery workflow
+task branch ──PR (CI checks)──▶ develop ──▶ Delivery workflow
                                                      1. checks   the same checks as on pull requests (ci.yml)
                                                      2. images   eight images → GitHub Container Registry, tagged with the commit
                                                      3. summary  the published images, on the run's summary page

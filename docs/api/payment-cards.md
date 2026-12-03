@@ -82,8 +82,8 @@ Stripe/httpx deprecation warnings do not fail the tests.
 3. Before adding a card, `GET /methods` should return `[]` and the internal check should
    return `hasCard: false`.
 4. Use the card form from #152 with the matching publishable sandbox key. Stripe Elements
-   confirms the SetupIntent; use Stripe's standard successful test card `4242 4242 4242 4242`,
-   a future expiry and a test CVC in the Elements form, never in a Payments API request.
+   confirms the SetupIntent; use Stripe's Canadian test Visa `4000 0012 4000 0000` (or the US
+   `4242 4242 4242 4242`, whose postal code box takes a 5-digit ZIP), a future expiry and a test CVC in the Elements form, never in a Payments API request.
 5. Refetch `/methods`: expect the card's last four digits and `isDefault: true`. Check
    `/internal/customers/{your-user-id}/card`: expect `hasCard: true`.
 6. Log in as a different user: their methods must be empty until they add their own card.

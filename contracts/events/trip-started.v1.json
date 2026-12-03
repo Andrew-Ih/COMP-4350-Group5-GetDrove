@@ -1,0 +1,38 @@
+{
+  "description": "The driver started a trip (#156). Consumers: Routing (fixes the pickup plan, #161),\nNotifications (tells the riders, #158).",
+  "properties": {
+    "tripId": {
+      "format": "uuid",
+      "title": "Tripid",
+      "type": "string"
+    },
+    "driverId": {
+      "format": "uuid",
+      "title": "Driverid",
+      "type": "string"
+    },
+    "startedAt": {
+      "format": "date-time",
+      "title": "Startedat",
+      "type": "string"
+    },
+    "riderIds": {
+      "description": "The accepted riders on the trip.",
+      "items": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "title": "Riderids",
+      "type": "array"
+    }
+  },
+  "required": [
+    "tripId",
+    "driverId",
+    "startedAt",
+    "riderIds"
+  ],
+  "title": "TripStarted",
+  "type": "object",
+  "x-event-version": 1
+}

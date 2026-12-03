@@ -11,6 +11,7 @@ import { CAMPUS, type LngLat, type MapMarker, type MapRoute, MapView } from "@/s
 import { AppHeader, Button, buttonStyles, MapLayout, PrivacyNote, Spinner } from "@/shared/ui";
 
 import { useRoutes, useTripSearch } from "../hooks/useTripSearch";
+import { useWalkLine } from "../hooks/useWalkLine";
 import {
   formatClock,
   formatMoney,
@@ -47,6 +48,7 @@ export function TripResults({ query }: { query: SearchQuery | undefined }) {
 
   // Memoised: the map re-fits whenever what it shows changes, so this must stay the same object.
   const you = useMemo<LngLat | undefined>(() => (query ? [query.lng, query.lat] : undefined), [query]);
+  const walkLine = useWalkLine(you, selected?.pickup);
   const area = useMemo(() => (you ? { center: you, radiusMeters: AREA_RADIUS_METERS } : undefined), [you]);
 
   const markers = useMemo<MapMarker[]>(() => {
@@ -75,12 +77,10 @@ export function TripResults({ query }: { query: SearchQuery | undefined }) {
     }
     const selectedRoute = selected && routes.get(selected.trip.id);
     if (selectedRoute) list.push({ id: "selected", coordinates: routeCoordinates(selectedRoute), style: "primary" });
-    if (selected && you) {
-      // A straight dotted line to the pickup point, like the mockup: not the exact walking path.
-      list.push({ id: "walk", coordinates: [you, [selected.pickup.lng, selected.pickup.lat]], style: "walk" });
-    }
+    // The walk to the pickup point along streets, or a straight dotted line until it arrives (#471).
+    if (walkLine) list.push({ id: "walk", coordinates: walkLine, style: "walk" });
     return list;
-  }, [routes, selected, you]);
+  }, [routes, selected, walkLine]);
 
   // Fit the rider, campus and every pickup once per set of results. Choosing a trip or a
   // route loading doesn't move the map, so it stays still while the rider compares trips.
