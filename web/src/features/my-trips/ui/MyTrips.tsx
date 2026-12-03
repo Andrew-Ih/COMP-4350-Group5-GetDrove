@@ -5,6 +5,7 @@ import Link from "next/link";
 import { type ReactNode, useState } from "react";
 
 import { useCurrentUser } from "@/features/auth";
+import { RatePrompt } from "@/features/ratings";
 import type { ApiError } from "@/shared/api";
 import { cn } from "@/shared/lib/cn";
 import { AppHeader, Badge, Button, buttonStyles, Spinner } from "@/shared/ui";
@@ -46,6 +47,8 @@ export function MyTrips({ initialRole = "rider" }: { initialRole?: Role }) {
       <AppHeader userName={me.data?.firstName ?? ""} isAdmin={me.data?.roles.includes("admin") ?? false} />
       <main className="mx-auto max-w-2xl px-5 py-8 md:py-12">
         <h1 className="text-3xl md:text-4xl">My trips</h1>
+
+        <RatePrompt className="mt-6" />
 
         <div role="tablist" aria-label="Trips as" className="mt-6 flex gap-2 rounded-full bg-surface-muted p-1">
           {TABS.map((tab) => (
