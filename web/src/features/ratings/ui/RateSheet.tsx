@@ -1,7 +1,7 @@
 "use client";
 
 import { CircleCheck, Star, X } from "lucide-react";
-import { useEffect, useId, useState } from "react";
+import { type KeyboardEvent as ReactKeyboardEvent, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { cn } from "@/shared/lib/cn";
@@ -13,16 +13,46 @@ import { MAX_COMMENT_LENGTH, type PendingRating, rateErrorMessage, rateQuestion,
 type RateSheetProps = {
   pending: PendingRating | undefined;
   onClose: () => void;
+  /** Called once the rating has been sent. */
+  onRated: () => void;
 };
+
+const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+/** Tab and Shift+Tab go round the dialog's controls rather than out to the page behind it. */
+function keepFocusInside(event: ReactKeyboardEvent<HTMLDivElement>) {
+  if (event.key !== "Tab") return;
+  const controls = Array.from(event.currentTarget.querySelectorAll<HTMLElement>(FOCUSABLE));
+  const first = controls[0];
+  const last = controls[controls.length - 1];
+  if (!first || !last) return;
+  const active = document.activeElement;
+  if (event.shiftKey && (active === first || active === event.currentTarget)) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && active === last) {
+    event.preventDefault();
+    first.focus();
+  }
+}
 
 /**
  * Rate your trip (#169, mockup 09): stars and an optional comment for the driver or one of
  * the riders, then a thank-you. Ratings are double-blind, so the other person sees it once
  * they've rated too, or 3 days after the trip. A dialog over the page: centred on wide
  * screens, along the bottom on phones. Escape or the close button closes it.
+ *
+ * Keyboard: focus moves into the dialog when it opens and Tab stays inside it. Where focus
+ * goes on close is up to the opener (RatePrompt puts it back on the Rate button).
  */
-export function RateSheet({ pending, onClose }: RateSheetProps) {
+export function RateSheet({ pending, onClose, onRated }: RateSheetProps) {
   const titleId = useId();
+  const dialog = useRef<HTMLDivElement>(null);
+
+  // Into the dialog, so the title is read out and Tab starts at its first control.
+  useEffect(() => {
+    if (pending) dialog.current?.focus();
+  }, [pending]);
 
   useEffect(() => {
     if (!pending) return;
@@ -37,9 +67,12 @@ export function RateSheet({ pending, onClose }: RateSheetProps) {
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/50 sm:items-center sm:p-6">
       <div
+        ref={dialog}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
+        tabIndex={-1}
+        onKeyDown={keepFocusInside}
         className="relative max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-xl bg-surface px-6 pt-8 pb-[max(env(safe-area-inset-bottom),2rem)] shadow-card sm:rounded-xl"
       >
         <button
@@ -51,19 +84,35 @@ export function RateSheet({ pending, onClose }: RateSheetProps) {
           <X aria-hidden="true" className="size-5" />
         </button>
         {/* Keyed so each person starts with no stars and an empty comment. */}
-        <RateForm key={`${pending.tripId}:${pending.rateeId}`} pending={pending} titleId={titleId} onClose={onClose} />
+        <RateForm key={`${pending.tripId}:${pending.rateeId}`} pending={pending} titleId={titleId} onClose={onClose} onRated={onRated} />
       </div>
     </div>,
     document.body,
   );
 }
 
-function RateForm({ pending, titleId, onClose }: { pending: PendingRating; titleId: string; onClose: () => void }) {
+function RateForm({
+  pending,
+  titleId,
+  onClose,
+  onRated,
+}: {
+  pending: PendingRating;
+  titleId: string;
+  onClose: () => void;
+  onRated: () => void;
+}) {
   const send = useRate();
+  const done = useRef<HTMLButtonElement>(null);
   const [stars, setStars] = useState(0);
   const [hovered, setHovered] = useState(0);
   const [comment, setComment] = useState("");
   const name = pending.rateeFirstName;
+
+  // Submit goes away with the thank-you, so focus moves to Done rather than being lost.
+  useEffect(() => {
+    if (send.isSuccess) done.current?.focus();
+  }, [send.isSuccess]);
 
   if (send.isSuccess) {
     return (
@@ -77,7 +126,7 @@ function RateForm({ pending, titleId, onClose }: { pending: PendingRating; title
         <p className="mt-2 text-ink-soft">
           {name} will see it once they&apos;ve rated you too, or 3 days after the trip.
         </p>
-        <Button fullWidth className="mt-6" onClick={onClose}>
+        <Button ref={done} fullWidth className="mt-6" onClick={onClose}>
           Done
         </Button>
       </div>
@@ -87,7 +136,7 @@ function RateForm({ pending, titleId, onClose }: { pending: PendingRating; title
   const shown = hovered || stars;
   const submit = () => {
     const text = comment.trim();
-    send.mutate({ tripId: pending.tripId, rateeId: pending.rateeId, stars, comment: text ? text : null });
+    send.mutate({ tripId: pending.tripId, rateeId: pending.rateeId, stars, comment: text ? text : null }, { onSuccess: onRated });
   };
 
   return (

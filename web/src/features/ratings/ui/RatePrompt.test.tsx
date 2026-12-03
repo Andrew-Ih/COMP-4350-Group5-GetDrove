@@ -75,6 +75,57 @@ describe("RatePrompt", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
+  it("keeps keyboard focus in the dialog, and gives it back to the Rate button on close", async () => {
+    const user = userEvent.setup();
+    api([andrew, liam]);
+    renderWithProviders(<RatePrompt />);
+
+    const rateAndrew = await screen.findByRole("button", { name: "Rate Andrew" });
+    rateAndrew.focus();
+    await user.keyboard("{Enter}");
+
+    const dialog = screen.getByRole("dialog", { name: "How was your ride with Andrew?" });
+    expect(dialog).toHaveFocus();
+    // Round the dialog's controls both ways, never out to the page behind it.
+    for (let i = 0; i < 10; i++) {
+      await user.tab();
+      expect(dialog).toContainElement(document.activeElement as HTMLElement);
+    }
+    for (let i = 0; i < 10; i++) {
+      await user.tab({ shift: true });
+      expect(dialog).toContainElement(document.activeElement as HTMLElement);
+    }
+
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(rateAndrew).toHaveFocus();
+  });
+
+  it("after a rating, gives focus to the card's heading, as that person leaves the list", async () => {
+    const user = userEvent.setup();
+    api([andrew, liam]);
+    renderWithProviders(<RatePrompt />);
+
+    await user.click(await screen.findByRole("button", { name: "Rate Andrew" }));
+    await user.click(screen.getByRole("radio", { name: "4 stars, Great" }));
+    await user.click(screen.getByRole("button", { name: "Submit rating" }));
+    await user.click(await screen.findByRole("button", { name: "Done" }));
+
+    expect(screen.getByRole("heading", { name: "Rate your trip" })).toHaveFocus();
+  });
+
+  it("moves focus to Done when the thank-you replaces the form", async () => {
+    const user = userEvent.setup();
+    api([andrew]);
+    renderWithProviders(<RatePrompt />);
+
+    await user.click(await screen.findByRole("button", { name: "Rate Andrew" }));
+    await user.click(screen.getByRole("radio", { name: "5 stars, Excellent" }));
+    await user.click(screen.getByRole("button", { name: "Submit rating" }));
+
+    expect(await screen.findByRole("button", { name: "Done" })).toHaveFocus();
+  });
+
   it("only shows one trip's people on that trip's page", async () => {
     api([andrew, liam]);
     renderWithProviders(<RatePrompt tripId="t2" />);
