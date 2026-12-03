@@ -107,7 +107,10 @@ async def test_no_walking_route_is_422(app: FastAPI, client: AsyncClient, auth: 
 async def test_osrm_down_is_503(app: FastAPI, client: AsyncClient, auth: TestAuth) -> None:
     use(app, FakeWalking(RoutingEngineUnavailableError()))
 
-    assert (await client.post("/walk", json=WALK, headers=auth.headers())).status_code == 503
+    response = await client.post("/walk", json=WALK, headers=auth.headers())
+
+    assert response.status_code == 503
+    assert response.json()["code"] == "routing_engine_unavailable"
 
 
 async def test_a_bad_point_is_422(client: AsyncClient, auth: TestAuth) -> None:

@@ -33,7 +33,7 @@ def _problem(description: str, code: str) -> dict[str, Any]:
     "fixes it on `TripStarted` (#161). Trips shows null times if this fails.",
     responses={
         404: _problem("No route or plan for this trip", "trip_not_found"),
-        503: _problem("The plan can't be worked out right now", "routing_unavailable"),
+        503: _problem("The plan can't be worked out right now", "routing_engine_unavailable"),
     },
 )
 async def pickup_plan(trip_id: UUID, service: PickupPlanService) -> PickupPlan:
@@ -59,7 +59,9 @@ async def pickup_plan(trip_id: UUID, service: PickupPlanService) -> PickupPlan:
     responses={
         401: _problem("Missing or invalid access token", "unauthorized"),
         422: _problem("Invalid input, or the points are more than 3 km apart", "invalid_input"),
-        503: _problem("The walking route can't be worked out right now", "routing_unavailable"),
+        503: _problem(
+            "The walking route can't be worked out right now", "routing_engine_unavailable"
+        ),
     },
 )
 async def walk(body: WalkRequest, user: AuthenticatedUser, service: WalkService) -> WalkResponse:

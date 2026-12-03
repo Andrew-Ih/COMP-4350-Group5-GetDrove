@@ -665,7 +665,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The plan can't be worked out right now (code `routing_unavailable`) */
+            /** @description The plan can't be worked out right now (code `routing_engine_unavailable`) */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -678,7 +678,7 @@ export interface operations {
                      *       "status": 503,
                      *       "detail": "The plan can't be worked out right now",
                      *       "instance": "/internal/trips/{trip_id}/pickup-plan",
-                     *       "code": "routing_unavailable",
+                     *       "code": "routing_engine_unavailable",
                      *       "requestId": "b1e2c3d4e5f6"
                      *     }
                      */
@@ -755,7 +755,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The walking route can't be worked out right now (code `routing_unavailable`) */
+            /** @description The walking route can't be worked out right now (code `routing_engine_unavailable`) */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -768,7 +768,7 @@ export interface operations {
                      *       "status": 503,
                      *       "detail": "The walking route can't be worked out right now",
                      *       "instance": "/walk",
-                     *       "code": "routing_unavailable",
+                     *       "code": "routing_engine_unavailable",
                      *       "requestId": "b1e2c3d4e5f6"
                      *     }
                      */
