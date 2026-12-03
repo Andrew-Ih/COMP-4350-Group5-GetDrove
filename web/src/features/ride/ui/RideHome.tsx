@@ -181,7 +181,7 @@ export function RideHome({ initial }: { initial?: SearchQuery } = {}) {
                     min={today()}
                     value={when.date}
                     onChange={(event) => setWhen((current) => ({ ...current, date: event.target.value }))}
-                    className="min-w-0 bg-transparent text-lg font-bold outline-none"
+                    className="max-w-full justify-self-start field-sizing-content bg-transparent text-lg font-bold outline-none"
                   />
                   <label className="sr-only" htmlFor="ride-time">
                     {WHEN_LABEL[direction]}
@@ -192,7 +192,7 @@ export function RideHome({ initial }: { initial?: SearchQuery } = {}) {
                     step={300}
                     value={when.time}
                     onChange={(event) => setWhen((current) => ({ ...current, time: event.target.value }))}
-                    className="bg-transparent text-lg font-bold outline-none"
+                    className="field-sizing-content bg-transparent text-lg font-bold outline-none"
                   />
                 </div>
               </div>

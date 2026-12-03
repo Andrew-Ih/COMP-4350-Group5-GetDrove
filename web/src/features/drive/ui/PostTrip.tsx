@@ -288,7 +288,7 @@ export function PostTrip() {
                       min={today()}
                       value={when.date}
                       onChange={(event) => changeDate(event.target.value)}
-                      className="w-full min-w-0 bg-transparent text-lg font-bold outline-none"
+                      className="max-w-full field-sizing-content bg-transparent text-lg font-bold outline-none"
                     />
                   </span>
                 </label>
@@ -301,7 +301,7 @@ export function PostTrip() {
                       step={300}
                       value={when.time}
                       onChange={(event) => setWhen((current) => ({ ...current, time: event.target.value }))}
-                      className="w-full min-w-0 bg-transparent text-lg font-bold outline-none"
+                      className="max-w-full field-sizing-content bg-transparent text-lg font-bold outline-none"
                     />
                   </span>
                 </label>
@@ -443,7 +443,7 @@ function RepeatChoice({
                 max={firstDate ? addDays(firstDate, MAX_REPEAT_WEEKS * 7) : undefined}
                 value={endDate}
                 onChange={(event) => onEndDate(event.target.value)}
-                className="w-full min-w-0 bg-transparent text-lg font-bold outline-none"
+                className="max-w-full field-sizing-content bg-transparent text-lg font-bold outline-none"
               />
             </span>
           </label>
