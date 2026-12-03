@@ -23,7 +23,7 @@ import { carLine, headline, myEntry, riderStatusLabel, stops } from "../model/ri
  * refreshes every 15 seconds, so the status changes when the driver starts the trip,
  * picks the rider up, and completes it.
  *
- * The trip chat (#64) and share link (#80) buttons go here once those screens exist.
+ * The share link (#80) button goes here once that screen exists.
  */
 export function RiderTripDay({ tripId }: { tripId: string }) {
   const me = useCurrentUser();
