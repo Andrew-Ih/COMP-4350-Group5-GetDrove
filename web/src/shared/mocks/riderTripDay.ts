@@ -43,6 +43,11 @@ function step(): number {
   return Math.min(3, Math.floor((Date.now() - startedAt) / RIDER_DEMO_STEP_MS));
 }
 
+/** Whether the rider demo trip has completed (its driver can then be rated). */
+export function riderDemoCompleted(): boolean {
+  return step() === 3;
+}
+
 function riderDay(): TripDay {
   const departure = startedAt + 10 * MINUTE;
   const iso = (offsetMinutes: number) => new Date(departure + offsetMinutes * MINUTE).toISOString();

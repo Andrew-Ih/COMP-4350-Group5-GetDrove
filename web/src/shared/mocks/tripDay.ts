@@ -56,6 +56,11 @@ function demoDay(): TripDay {
 let day = demoDay();
 
 /** Starts the demo trip day over, for tests. */
+/** Whether the driver demo trip has been completed (its riders can then be rated). */
+export function driverDemoCompleted(): boolean {
+  return day.status === "completed";
+}
+
 export function resetTripDay() {
   day = demoDay();
 }

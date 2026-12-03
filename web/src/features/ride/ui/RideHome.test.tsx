@@ -59,7 +59,9 @@ describe("RideHome", () => {
     renderWithProviders(<RideHome />);
 
     expect(await screen.findByText(/, Maya$/)).toBeInTheDocument();
-    expect(screen.getByText("Tap the map or use your location")).toBeInTheDocument();
+    // Typing an address, using your location and tapping the map are all in the pickup row.
+    expect(screen.getByPlaceholderText("Type an address, or tap the map")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Use my location" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Find rides/ })).toBeDisabled();
   });
 
@@ -75,18 +77,27 @@ describe("RideHome", () => {
     await userEvent.click(await screen.findByRole("button", { name: "750 Osborne Street, Fort Rouge" }));
 
     // Named by its neighbourhood, like a tap: the address itself isn't shown or kept.
-    expect(screen.getByText("Fort Rouge")).toBeInTheDocument();
+    expect(screen.getByDisplayValue("Fort Rouge")).toBeInTheDocument();
     expect(screen.queryByText(/750 Osborne/)).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: /Find rides/ }));
     const search = fromQueryString(new URLSearchParams((push.mock.calls[0]?.[0] as string).split("?")[1]));
     expect(search).toMatchObject({ lat: 49.8664, lng: -97.1386 });
   });
 
+  it("a map tap replaces an address that was typed but not picked (#513)", async () => {
+    renderWithProviders(<RideHome />);
+
+    await userEvent.type(screen.getByRole("searchbox", { name: "Address or place" }), "750 Osborne");
+    await userEvent.click(screen.getByRole("button", { name: "tap the map" }));
+
+    expect(screen.getByRole("searchbox", { name: "Address or place" })).toHaveValue("Osborne Village");
+  });
+
   it("names the tapped area and searches with what the contract needs", async () => {
     renderWithProviders(<RideHome />);
 
     await userEvent.click(screen.getByRole("button", { name: "tap the map" }));
-    expect(screen.getByText("Osborne Village")).toBeInTheDocument();
+    expect(screen.getByDisplayValue("Osborne Village")).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: /Find rides/ }));
 
@@ -103,7 +114,7 @@ describe("RideHome", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Use my location" }));
 
-    expect(screen.getByText("Wolseley")).toBeInTheDocument();
+    expect(screen.getByDisplayValue("Wolseley")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Find rides/ })).toBeEnabled();
   });
 
@@ -149,7 +160,7 @@ describe("RideHome", () => {
     );
 
     expect(screen.getByRole("radio", { name: "From campus" })).toHaveAttribute("aria-checked", "true");
-    expect(screen.getByText("Osborne Village")).toBeInTheDocument();
+    expect(screen.getByDisplayValue("Osborne Village")).toBeInTheDocument();
     expect(screen.getByLabelText("Date")).toHaveValue(date);
     expect(screen.getByLabelText("Leave after")).toHaveValue("16:45");
 
