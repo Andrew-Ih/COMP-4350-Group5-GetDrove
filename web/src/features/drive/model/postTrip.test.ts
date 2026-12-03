@@ -46,7 +46,7 @@ describe("buildPostTrip", () => {
 
   it("asks for a place first", () => {
     expect(buildPostTrip(form({ point: undefined }), NOW)).toEqual({
-      problem: { field: "place", message: "Tap the map or use your location to choose where you start." },
+      problem: { field: "place", message: "Type an address, use your location or tap the map to choose where you start." },
     });
   });
 
