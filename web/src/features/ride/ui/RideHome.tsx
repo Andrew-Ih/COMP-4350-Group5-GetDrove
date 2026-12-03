@@ -104,6 +104,7 @@ export function RideHome({ initial }: { initial?: SearchQuery } = {}) {
     <AddressSearch
       label={yourAreaLabel}
       chosen={area}
+      point={point}
       locating={position.locating}
       onLocate={position.request}
       onPick={(picked) => choose(picked, true)}

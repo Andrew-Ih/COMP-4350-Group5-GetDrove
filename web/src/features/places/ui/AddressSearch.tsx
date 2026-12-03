@@ -15,6 +15,8 @@ type AddressSearchProps = {
   label: ReactNode;
   /** The area chosen so far, by its neighbourhood: shown in the field until the student types. */
   chosen?: string;
+  /** The chosen point. When it changes, however it was chosen, any half-typed address is dropped. */
+  point?: LngLat;
   locating: boolean;
   onLocate: () => void;
   onPick: (point: LngLat) => void;
@@ -32,7 +34,14 @@ type AddressSearchProps = {
  * What was typed is sent once per search, never in the URL or browser storage. It's held in
  * memory only while the matches are on screen: picking one, or typing again, drops it.
  */
-export function AddressSearch({ label, chosen, locating, onLocate, onPick }: AddressSearchProps) {
+// A new point (a map tap, the location button, or a match) starts the field afresh: anything
+// typed but not picked, and its matches, are dropped, even in the same neighbourhood, so the
+// field always shows where the point is.
+export function AddressSearch(props: AddressSearchProps) {
+  return <AreaField key={props.point?.join(",") ?? "none"} {...props} />;
+}
+
+function AreaField({ label, chosen, locating, onLocate, onPick }: AddressSearchProps) {
   const id = useId();
   const [query, setQuery] = useState("");
   const [message, setMessage] = useState<string>();

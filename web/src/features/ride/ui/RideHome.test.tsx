@@ -84,6 +84,15 @@ describe("RideHome", () => {
     expect(search).toMatchObject({ lat: 49.8664, lng: -97.1386 });
   });
 
+  it("a map tap replaces an address that was typed but not picked (#513)", async () => {
+    renderWithProviders(<RideHome />);
+
+    await userEvent.type(screen.getByRole("searchbox", { name: "Address or place" }), "750 Osborne");
+    await userEvent.click(screen.getByRole("button", { name: "tap the map" }));
+
+    expect(screen.getByRole("searchbox", { name: "Address or place" })).toHaveValue("Osborne Village");
+  });
+
   it("names the tapped area and searches with what the contract needs", async () => {
     renderWithProviders(<RideHome />);
 

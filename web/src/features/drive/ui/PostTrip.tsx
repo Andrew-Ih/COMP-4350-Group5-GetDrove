@@ -272,6 +272,7 @@ export function PostTrip() {
               <Ends
                 direction={direction}
                 place={point ? placeLabel(point) : undefined}
+                point={point}
                 locating={position.locating}
                 onLocate={position.request}
                 onPick={(picked) => choose(picked, true)}
@@ -461,12 +462,14 @@ function RepeatChoice({
 function Ends({
   direction,
   place,
+  point,
   locating,
   onLocate,
   onPick,
 }: {
   direction: Direction;
   place: string | undefined;
+  point: LngLat | undefined;
   locating: boolean;
   onLocate: () => void;
   onPick: (point: LngLat) => void;
@@ -483,6 +486,7 @@ function Ends({
         </span>
       }
       chosen={place}
+      point={point}
       locating={locating}
       onLocate={onLocate}
       onPick={onPick}

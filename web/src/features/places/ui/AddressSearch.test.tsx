@@ -71,6 +71,21 @@ describe("AddressSearch", () => {
     expect(onLocate).toHaveBeenCalledOnce();
   });
 
+  it("drops a half-typed address when the area is chosen another way (#513)", async () => {
+    const props = { label: "Pickup area", locating: false, onLocate: vi.fn(), onPick: vi.fn() };
+    const { rerender } = renderWithProviders(<AddressSearch {...props} chosen="Fort Rouge" point={[-97.14, 49.87]} />);
+    const field = screen.getByRole("searchbox", { name: "Address or place" });
+
+    await userEvent.type(field, "750 Osborne");
+    await userEvent.tab(); // there's text, so the draft stays while the student taps the map
+    expect(field).toHaveValue("750 Osborne");
+
+    // A map tap in the same neighbourhood: a new point, the same name.
+    rerender(<AddressSearch {...props} chosen="Fort Rouge" point={[-97.15, 49.87]} />);
+    expect(screen.getByRole("searchbox", { name: "Address or place" })).toHaveValue("Fort Rouge");
+    expect(screen.queryByRole("button", { name: "Search" })).not.toBeInTheDocument();
+  });
+
   it("shows the chosen area again when the student leaves the field without typing", async () => {
     renderSearch(vi.fn(), "Fort Rouge");
     const field = screen.getByRole("searchbox", { name: "Address or place" });
