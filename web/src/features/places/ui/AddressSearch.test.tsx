@@ -12,6 +12,10 @@ const forks = { label: "The Forks, Downtown", lat: 49.8875, lng: -97.1306 };
 
 afterEach(() => vi.restoreAllMocks());
 
+function renderSearch(onPick = vi.fn(), chosen?: string, onLocate = vi.fn()) {
+  return renderWithProviders(<AddressSearch label="Pickup area" chosen={chosen} locating={false} onLocate={onLocate} onPick={onPick} />);
+}
+
 async function search(text: string) {
   await userEvent.type(screen.getByRole("searchbox", { name: "Address or place" }), text);
   await userEvent.click(screen.getByRole("button", { name: "Search" }));
@@ -21,7 +25,7 @@ describe("AddressSearch", () => {
   it("looks up what was typed only when Search is pressed, then picks a match like a tap", async () => {
     const fetchSpy = mockFetch({ status: 200, body: { places: [osborne, forks] } });
     const onPick = vi.fn();
-    renderWithProviders(<AddressSearch onPick={onPick} />);
+    renderSearch(onPick);
 
     await userEvent.type(screen.getByRole("searchbox", { name: "Address or place" }), " 750 Osborne St ");
     expect(fetchSpy).not.toHaveBeenCalled(); // nothing while typing
@@ -44,9 +48,42 @@ describe("AddressSearch", () => {
     expect(screen.getByRole("searchbox", { name: "Address or place" })).toHaveValue(""); // not kept
   });
 
+  it("is one field: it shows the chosen area, and clears for typing when tapped", async () => {
+    const onLocate = vi.fn();
+    renderSearch(vi.fn(), "Fort Rouge", onLocate);
+    const field = screen.getByRole("searchbox", { name: "Address or place" });
+
+    expect(screen.getByText("Pickup area")).toBeInTheDocument();
+    expect(field).toHaveValue("Fort Rouge");
+    // Search only appears once something is typed.
+    expect(screen.queryByRole("button", { name: "Search" })).not.toBeInTheDocument();
+
+    await userEvent.click(field);
+    expect(field).toHaveValue("");
+    expect(field).toHaveAttribute("placeholder", "Fort Rouge"); // still says what's chosen
+
+    await userEvent.type(field, "Osb");
+    expect(screen.getByRole("button", { name: "Search" })).toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+    expect(field).toHaveValue("Fort Rouge"); // nothing picked, so the area is back
+
+    await userEvent.click(screen.getByRole("button", { name: "Use my location" }));
+    expect(onLocate).toHaveBeenCalledOnce();
+  });
+
+  it("shows the chosen area again when the student leaves the field without typing", async () => {
+    renderSearch(vi.fn(), "Fort Rouge");
+    const field = screen.getByRole("searchbox", { name: "Address or place" });
+
+    await userEvent.click(field);
+    await userEvent.tab();
+
+    expect(field).toHaveValue("Fort Rouge");
+  });
+
   it("pressing Enter searches too", async () => {
     const fetchSpy = mockFetch({ status: 200, body: { places: [osborne] } });
-    renderWithProviders(<AddressSearch onPick={vi.fn()} />);
+    renderSearch();
 
     await userEvent.type(screen.getByRole("searchbox", { name: "Address or place" }), "750 Osborne{Enter}");
 
@@ -56,7 +93,7 @@ describe("AddressSearch", () => {
 
   it("asks for more than a couple of letters, without looking anything up", async () => {
     const fetchSpy = mockFetch();
-    renderWithProviders(<AddressSearch onPick={vi.fn()} />);
+    renderSearch();
 
     await search("ab");
 
@@ -66,7 +103,7 @@ describe("AddressSearch", () => {
 
   it("says when nothing in Winnipeg matched, and that the map still works", async () => {
     mockFetch({ status: 200, body: { places: [] } });
-    renderWithProviders(<AddressSearch onPick={vi.fn()} />);
+    renderSearch();
 
     await search("123 Nowhere Rd");
 
@@ -76,7 +113,7 @@ describe("AddressSearch", () => {
 
   it("says when the lookup is down", async () => {
     mockFetch({ status: 503, body: problem(503, "geocoding_unavailable", "Down") });
-    renderWithProviders(<AddressSearch onPick={vi.fn()} />);
+    renderSearch();
 
     await search("750 Osborne St");
 
@@ -85,7 +122,7 @@ describe("AddressSearch", () => {
 
   it("says when offline", async () => {
     mockFetch(OFFLINE);
-    renderWithProviders(<AddressSearch onPick={vi.fn()} />);
+    renderSearch();
 
     await search("750 Osborne St");
 
@@ -94,7 +131,7 @@ describe("AddressSearch", () => {
 
   it("hides the old matches when the student types again", async () => {
     mockFetch({ status: 200, body: { places: [osborne, forks] } });
-    renderWithProviders(<AddressSearch onPick={vi.fn()} />);
+    renderSearch();
 
     await search("750 Osborne");
     await screen.findByRole("list", { name: "Matching places" });
@@ -105,7 +142,7 @@ describe("AddressSearch", () => {
 
   it("clears the message when the student types again", async () => {
     mockFetch({ status: 200, body: { places: [] } });
-    renderWithProviders(<AddressSearch onPick={vi.fn()} />);
+    renderSearch();
 
     await search("123 Nowhere Rd");
     await screen.findByText(NOT_FOUND_MESSAGE);

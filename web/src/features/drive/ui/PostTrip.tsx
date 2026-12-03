@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, CheckCircle2, Clock, LocateFixed, Lock, Repeat as RepeatIcon } from "lucide-react";
+import { CalendarDays, CheckCircle2, Clock, Lock, Repeat as RepeatIcon } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useMemo, useState } from "react";
 
@@ -18,7 +18,7 @@ import {
 import { type ApiError, NETWORK_ERROR } from "@/shared/api";
 import { cn } from "@/shared/lib/cn";
 import { CAMPUS, type LngLat, type MapMarker, type MapRoute, MapView, WINNIPEG_VIEW } from "@/shared/map";
-import { AppHeader, Button, buttonStyles, MapLayout, PrivacyNote, Spinner } from "@/shared/ui";
+import { AppHeader, Button, buttonStyles, MapLayout, PrivacyNote } from "@/shared/ui";
 
 import { useMyDrivingTrips, usePostTrip, usePostTripSeries, useTripRoute } from "../hooks/usePostTrip";
 import {
@@ -268,17 +268,16 @@ export function PostTrip() {
                 ))}
               </div>
 
+              {/* Only the neighbourhood is saved with the trip (placeLabel), never the address. */}
               <Ends
                 direction={direction}
                 place={point ? placeLabel(point) : undefined}
                 locating={position.locating}
                 onLocate={position.request}
+                onPick={(picked) => choose(picked, true)}
               />
 
-              {/* Only the neighbourhood is saved with the trip (placeLabel), never the address. */}
-              <AddressSearch className="mt-3" onPick={(picked) => choose(picked, true)} />
-
-              <fieldset className="mt-1 grid grid-cols-2 gap-3">
+              <fieldset className="mt-3 grid grid-cols-2 gap-3">
                 <legend className="sr-only">When you leave</legend>
                 <label className="flex items-center gap-3 rounded-lg bg-surface-muted px-4 py-3">
                   <CalendarDays aria-hidden="true" className="size-5 shrink-0" />
@@ -464,33 +463,30 @@ function Ends({
   place,
   locating,
   onLocate,
+  onPick,
 }: {
   direction: Direction;
   place: string | undefined;
   locating: boolean;
   onLocate: () => void;
+  onPick: (point: LngLat) => void;
 }) {
+  // Type an address, use your location, or tap the map: all three in the one row (#257).
   const placeRow = (
-    <div className="flex items-center gap-4 py-3">
-      <span aria-hidden="true" className="size-3 shrink-0 rounded-full bg-ink" />
-      <div className="min-w-0 flex-1">
-        <p className="flex items-center gap-2 text-sm font-semibold text-ink-soft">
+    <AddressSearch
+      label={
+        <span className="flex items-center gap-2">
           {ENDS[direction].place}
           <span className="inline-flex items-center gap-1 text-xs">
             <Lock aria-hidden="true" className="size-3" /> Private
           </span>
-        </p>
-        <p className={cn("truncate text-lg font-bold", !place && "text-subtle")}>{place ?? "Tap the map or use your location"}</p>
-      </div>
-      <button
-        type="button"
-        onClick={onLocate}
-        aria-label="Use my location"
-        className="flex size-10 shrink-0 items-center justify-center rounded-full hover:bg-line"
-      >
-        {locating ? <Spinner className="size-5" /> : <LocateFixed className="size-5" />}
-      </button>
-    </div>
+        </span>
+      }
+      chosen={place}
+      locating={locating}
+      onLocate={onLocate}
+      onPick={onPick}
+    />
   );
   const campusRow = (
     <div className="flex items-center gap-4 py-3">

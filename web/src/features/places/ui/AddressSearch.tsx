@@ -1,28 +1,52 @@
 "use client";
 
-import { MapPin, Search } from "lucide-react";
-import { type FormEvent, useId, useState } from "react";
+import { LocateFixed, MapPin } from "lucide-react";
+import { type FormEvent, type ReactNode, useId, useState } from "react";
 
+import { cn } from "@/shared/lib/cn";
 import type { LngLat } from "@/shared/map";
-import { Button } from "@/shared/ui";
+import { Button, Spinner } from "@/shared/ui";
 
 import { useFindPlaces } from "../hooks/useFindPlaces";
 import { MIN_QUERY_LENGTH, NOT_FOUND_MESSAGE, placeErrorMessage, placePoint, TOO_SHORT_MESSAGE } from "../model/places";
 
+type AddressSearchProps = {
+  /** The row's name, e.g. "Pickup area". */
+  label: ReactNode;
+  /** The area chosen so far, by its neighbourhood: shown in the field until the student types. */
+  chosen?: string;
+  locating: boolean;
+  onLocate: () => void;
+  onPick: (point: LngLat) => void;
+};
+
 /**
- * Choose your area by typing an address or a place (#257), as an alternative to tapping the
- * map or sharing your location. The user types, presses Search and picks one of the matches;
- * picking one calls `onPick` with its point, exactly like tapping the map there.
+ * The "your area" row of the ride and post-trip forms: where the student chooses their
+ * area by typing an address or a place (#257), by sharing their location (the button on the
+ * right), or by tapping the map. It's one field: it shows the chosen area, and tapping it
+ * clears it for typing (the chosen area stays as the placeholder). The student types, presses
+ * Search (or Enter) and picks one of the matches; picking one calls `onPick` with its point,
+ * exactly like tapping the map there. Leaving the field without picking, or Escape, shows the
+ * chosen area again.
  *
  * What was typed is sent once per search, never in the URL or browser storage. It's held in
  * memory only while the matches are on screen: picking one, or typing again, drops it.
  */
-export function AddressSearch({ onPick, className }: { onPick: (point: LngLat) => void; className?: string }) {
+export function AddressSearch({ label, chosen, locating, onLocate, onPick }: AddressSearchProps) {
   const id = useId();
   const [query, setQuery] = useState("");
   const [message, setMessage] = useState<string>();
   const [showMatches, setShowMatches] = useState(false);
+  const [editing, setEditing] = useState(false);
   const search = useFindPlaces();
+
+  function stopEditing() {
+    setEditing(false);
+    setQuery("");
+    setMessage(undefined);
+    setShowMatches(false);
+    search.reset(); // drops what was typed and the matches
+  }
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -47,48 +71,69 @@ export function AddressSearch({ onPick, className }: { onPick: (point: LngLat) =
   const places = showMatches ? (search.data?.places ?? []) : [];
 
   return (
-    <div className={className}>
-      <form role="search" aria-label="Find an address" onSubmit={submit} className="flex items-center gap-2">
-        <label htmlFor={`${id}-address`} className="sr-only">
-          Address or place
-        </label>
-        <div className="flex min-w-0 flex-1 items-center gap-2 rounded-md bg-surface-muted px-3">
-          <Search aria-hidden="true" className="size-4 shrink-0 text-ink-soft" />
-          <input
-            id={`${id}-address`}
-            type="search"
-            enterKeyHint="search"
-            autoComplete="off"
-            maxLength={200}
-            placeholder="Or type an address"
-            value={query}
-            onChange={(event) => {
-              setQuery(event.target.value);
-              setMessage(undefined);
-              // Old matches, or a search still running, are for what was typed before: drop
-              // them, so a late answer never shows matches for text that has since changed.
-              setShowMatches(false);
-              search.reset();
-            }}
-            className="h-10 min-w-0 flex-1 bg-transparent font-semibold outline-none placeholder:text-subtle"
-          />
+    <div className="py-3">
+      <div className="flex items-start gap-4">
+        <span aria-hidden="true" className="mt-1.5 size-3 shrink-0 rounded-full bg-ink" />
+        <div className="min-w-0 flex-1">
+          <div className="text-sm font-semibold text-ink-soft">{label}</div>
+          <form role="search" aria-label="Find an address" onSubmit={submit} className="flex items-center gap-2">
+            <label htmlFor={`${id}-address`} className="sr-only">
+              Address or place
+            </label>
+            <input
+              id={`${id}-address`}
+              type="search"
+              enterKeyHint="search"
+              autoComplete="off"
+              maxLength={200}
+              placeholder={editing && chosen ? chosen : "Type an address, or tap the map"}
+              value={editing ? query : (chosen ?? "")}
+              onFocus={() => setEditing(true)}
+              // Keep typing mode while there's text: tapping a match blurs the field first.
+              onBlur={() => query.trim() === "" && stopEditing()}
+              onKeyDown={(event) => {
+                if (event.key === "Escape") {
+                  stopEditing();
+                  event.currentTarget.blur();
+                }
+              }}
+              onChange={(event) => {
+                setEditing(true);
+                setQuery(event.target.value);
+                setMessage(undefined);
+                // Old matches, or a search still running, are for what was typed before: drop
+                // them, so a late answer never shows matches for text that has since changed.
+                setShowMatches(false);
+                search.reset();
+              }}
+              className="h-9 min-w-0 flex-1 truncate bg-transparent text-lg font-bold outline-none placeholder:text-subtle"
+            />
+            {editing && query.trim() !== "" && (
+              <Button type="submit" size="sm" variant="dark" loading={search.isPending}>
+                Search
+              </Button>
+            )}
+          </form>
         </div>
-        <Button type="submit" size="sm" variant="dark" loading={search.isPending}>
-          Search
-        </Button>
-      </form>
+        <button
+          type="button"
+          onClick={onLocate}
+          aria-label="Use my location"
+          className="flex size-10 shrink-0 items-center justify-center rounded-full hover:bg-line"
+        >
+          {locating ? <Spinner className="size-5" /> : <LocateFixed className="size-5" />}
+        </button>
+      </div>
 
       {places.length > 0 && (
-        <ul aria-label="Matching places" className="mt-2 divide-y divide-line rounded-md border border-line bg-surface">
+        <ul aria-label="Matching places" className="mt-2 ml-7 divide-y divide-line rounded-md border border-line bg-surface">
           {places.map((place) => (
             <li key={`${place.label}-${place.lat}-${place.lng}`}>
               <button
                 type="button"
                 onClick={() => {
                   onPick(placePoint(place));
-                  setShowMatches(false);
-                  setQuery("");
-                  search.reset(); // drops what was typed and the matches
+                  stopEditing();
                 }}
                 className="flex w-full items-center gap-3 px-3 py-2.5 text-left font-semibold hover:bg-surface-muted"
               >
@@ -100,11 +145,11 @@ export function AddressSearch({ onPick, className }: { onPick: (point: LngLat) =
         </ul>
       )}
 
-      <p role="status" className="mt-1 min-h-5 text-sm font-semibold text-danger">
+      <p role="status" className={cn("ml-7 text-sm font-semibold text-danger", message && "mt-1")}>
         {message ?? ""}
       </p>
       {places.length > 0 && (
-        <p className="text-xs text-subtle">
+        <p className="mt-1 ml-7 text-xs text-subtle">
           Addresses from{" "}
           <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" className="underline">
             OpenStreetMap

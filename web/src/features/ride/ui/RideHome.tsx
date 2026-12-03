@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Clock, LocateFixed } from "lucide-react";
+import { ArrowRight, Clock } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 
@@ -8,7 +8,7 @@ import { useCurrentUser } from "@/features/auth";
 import { AddressSearch } from "@/features/places";
 import { cn } from "@/shared/lib/cn";
 import { CAMPUS, type LngLat, type MapMarker, MapView, WINNIPEG_VIEW } from "@/shared/map";
-import { AppHeader, Button, MapLayout, PrivacyNote, Spinner } from "@/shared/ui";
+import { AppHeader, Button, MapLayout, PrivacyNote } from "@/shared/ui";
 
 import { type PositionError, useCurrentPosition } from "../hooks/useCurrentPosition";
 import {
@@ -39,8 +39,8 @@ function greeting(now: Date = new Date()): string {
 }
 
 /**
- * The rider home (#98): choose an area on the map (or by typing an address, #257), a
- * direction and a time, then search.
+ * The rider home (#98): choose an area (by typing an address in the pickup or drop-off row,
+ * #257, sharing your location, or tapping the map), a direction and a time, then search.
  * Collects exactly what GET /api/trips/search needs: lat, lng, direction and time.
  * `initial` is a previous search (from the results page's "Change search"), to start from.
  */
@@ -84,7 +84,7 @@ export function RideHome({ initial }: { initial?: SearchQuery } = {}) {
 
   function findRides() {
     if (!point) {
-      setError("Tap the map or use your location to choose your area.");
+      setError("Type an address, use your location or tap the map to choose your area.");
       return;
     }
     const time = toSearchTime(when.date, when.time);
@@ -99,24 +99,15 @@ export function RideHome({ initial }: { initial?: SearchQuery } = {}) {
     router.push(`/ride/results?${toQueryString({ lat: point[1], lng: point[0], direction, time })}`);
   }
 
+  // Type an address, use your location, or tap the map: all three in the one row (#257).
   const yourAreaRow = (
-    <div className="flex items-center gap-4 py-3">
-      <span aria-hidden="true" className="size-3 shrink-0 rounded-full bg-ink" />
-      <div className="min-w-0 flex-1">
-        <p className="text-sm font-semibold text-ink-soft">{yourAreaLabel}</p>
-        <p className={cn("truncate text-lg font-bold", !area && "text-subtle")}>
-          {area ?? "Tap the map or use your location"}
-        </p>
-      </div>
-      <button
-        type="button"
-        onClick={position.request}
-        aria-label="Use my location"
-        className="flex size-10 shrink-0 items-center justify-center rounded-full hover:bg-line"
-      >
-        {position.locating ? <Spinner className="size-5" /> : <LocateFixed className="size-5" />}
-      </button>
-    </div>
+    <AddressSearch
+      label={yourAreaLabel}
+      chosen={area}
+      locating={position.locating}
+      onLocate={position.request}
+      onPick={(picked) => choose(picked, true)}
+    />
   );
 
   const campusRow = (
@@ -175,9 +166,7 @@ export function RideHome({ initial }: { initial?: SearchQuery } = {}) {
               {direction === "to_campus" ? campusRow : yourAreaRow}
             </div>
 
-            <AddressSearch className="mt-3" onPick={(picked) => choose(picked, true)} />
-
-            <fieldset className="mt-1 rounded-lg bg-surface-muted px-5 py-3">
+            <fieldset className="mt-3 rounded-lg bg-surface-muted px-5 py-3">
               <legend className="sr-only">When</legend>
               <div className="flex items-center gap-4">
                 <Clock aria-hidden="true" className="size-5 shrink-0" />
