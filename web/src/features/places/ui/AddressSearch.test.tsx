@@ -86,6 +86,29 @@ describe("AddressSearch", () => {
     expect(screen.queryByRole("button", { name: "Search" })).not.toBeInTheDocument();
   });
 
+  it("drops it even when the new selection has the same coordinates (Use my location again)", async () => {
+    const props = { label: "Pickup area", chosen: "Fort Rouge", locating: false, onLocate: vi.fn(), onPick: vi.fn() };
+    const { rerender } = renderWithProviders(<AddressSearch {...props} point={[-97.14, 49.87]} />);
+
+    await userEvent.type(screen.getByRole("searchbox", { name: "Address or place" }), "750 Osborne");
+    await userEvent.tab();
+
+    // The same spot again, as a new selection.
+    rerender(<AddressSearch {...props} point={[-97.14, 49.87]} />);
+    expect(screen.getByRole("searchbox", { name: "Address or place" })).toHaveValue("Fort Rouge");
+  });
+
+  it("keeps what's being typed when the page re-renders with the same selection", async () => {
+    const point: [number, number] = [-97.14, 49.87];
+    const props = { label: "Pickup area", chosen: "Fort Rouge", locating: false, onLocate: vi.fn(), onPick: vi.fn(), point };
+    const { rerender } = renderWithProviders(<AddressSearch {...props} />);
+
+    await userEvent.type(screen.getByRole("searchbox", { name: "Address or place" }), "750 Osb");
+    rerender(<AddressSearch {...props} locating />);
+
+    expect(screen.getByRole("searchbox", { name: "Address or place" })).toHaveValue("750 Osb");
+  });
+
   it("shows the chosen area again when the student leaves the field without typing", async () => {
     renderSearch(vi.fn(), "Fort Rouge");
     const field = screen.getByRole("searchbox", { name: "Address or place" });
