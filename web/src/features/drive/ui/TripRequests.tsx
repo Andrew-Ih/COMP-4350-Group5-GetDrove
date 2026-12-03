@@ -5,6 +5,7 @@ import Link from "next/link";
 import { type ReactNode, useMemo, useState } from "react";
 
 import { useCurrentUser } from "@/features/auth";
+import { TripChatLink } from "@/features/chat";
 import { CancelTrip } from "@/features/my-trips";
 import type { ApiError } from "@/shared/api";
 import { cn } from "@/shared/lib/cn";
@@ -90,6 +91,7 @@ export function TripRequests({ tripId }: { tripId: string }) {
               <>
                 <TripCard trip={trip} accepted={accepted} />
                 <TripDayLink trip={trip} />
+                {accepted.length > 0 && trip.status !== "cancelled" && <TripChatLink tripId={trip.id} className="mt-3" />}
                 <div className="mt-4 empty:hidden">
                   <CancelTrip trip={trip} onCancelled={afterCancel.cancelled} onFailed={afterCancel.failed} />
                 </div>

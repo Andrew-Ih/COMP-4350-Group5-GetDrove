@@ -236,13 +236,12 @@ sequenceDiagram
     Streams->>Notify: UserRegistered (consumer group "notifications")
     Notify->>Email: Verification email with a 24-hour link
     Email->>Student: "Verify your GetDrove account"
-    Student->>Web: Opens the link
+    Student->>Web: Opens the link and presses "Verify my email"
     Web->>Accounts: POST /api/accounts/auth/verify
-    Accounts-->>Web: Verified
-    Student->>Web: Log in
-    Web->>Accounts: POST /api/accounts/auth/login
-    Accounts-->>Web: Access token (body) + refresh cookie
+    Accounts-->>Web: Verified and logged in: access token (body) + refresh cookie
 ```
+
+The page only verifies when the student presses the button, never on load: UofM email is scanned by Microsoft 365, which opens every link first and would otherwise use it up (#511). Verifying logs the student in (ADR 0028), so there's no separate log-in step.
 
 If Notifications is down, `UserRegistered` waits in the stream and the email goes out when it's back. Asking for a new link publishes `VerificationEmailRequested`, which takes the same path.
 

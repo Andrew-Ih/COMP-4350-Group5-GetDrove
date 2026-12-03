@@ -47,7 +47,7 @@ describe("AppHeader", () => {
     expect(bell).not.toHaveAttribute("aria-current");
   });
 
-  it("links to the payment card, driver status and auto-accept from the account menu", async () => {
+  it("links to the payment card, driver status, auto-accept and earnings from the account menu", async () => {
     renderWithProviders(<AppHeader userName="Priya" />);
 
     await userEvent.click(screen.getByRole("button", { name: "Account" }));
@@ -55,6 +55,10 @@ describe("AppHeader", () => {
     expect(screen.getByRole("menuitem", { name: "Payment card" })).toHaveAttribute("href", "/account/card");
     expect(screen.getByRole("menuitem", { name: "Driver status" })).toHaveAttribute("href", "/account/driver");
     expect(screen.getByRole("menuitem", { name: "Auto-accept" })).toHaveAttribute("href", "/account/auto-accept");
+    expect(screen.getByRole("menuitem", { name: "Earnings" })).toHaveAttribute("href", "/drive/earnings");
+
+    await userEvent.click(screen.getByRole("button", { name: "Open menu" }));
+    expect(screen.getByRole("link", { name: "Earnings" })).toHaveAttribute("href", "/drive/earnings");
   });
 
   it("links admins to the driver applications", async () => {

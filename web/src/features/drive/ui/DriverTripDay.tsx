@@ -5,6 +5,8 @@ import Link from "next/link";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 
 import { useCurrentUser } from "@/features/auth";
+import { TripChatLink } from "@/features/chat";
+import { RatePrompt } from "@/features/ratings";
 import type { ApiError } from "@/shared/api";
 import { cn } from "@/shared/lib/cn";
 import { CAMPUS, type LngLat, type MapMarker, type MapRoute, MapView } from "@/shared/map";
@@ -229,6 +231,9 @@ function DayPanel({ day, now, busy, pendingAction, error, onAction }: DayPanelPr
           <p className="mt-1 text-ink-soft">{outcomeLine(day)}. Every rider is charged their share, no-shows included.</p>
         </div>
       )}
+      {day.status === "completed" && <RatePrompt tripId={day.tripId} className="mt-6" />}
+
+      {day.passengers.length > 0 && <TripChatLink tripId={day.tripId} className="mt-6" />}
 
       <Link href={tripRequestsHref(day.tripId)} className="mt-6 inline-block font-bold underline underline-offset-2">
         Back to the trip&apos;s requests
