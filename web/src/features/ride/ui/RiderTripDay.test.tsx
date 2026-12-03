@@ -99,6 +99,7 @@ describe("RiderTripDay", () => {
     expect(screen.getByText("Black Mazda 3")).toBeInTheDocument();
     expect(screen.getByLabelText("Plate GDR418")).toBeInTheDocument();
     expect(screen.getByText("4.8")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Trip chat" })).toHaveAttribute("href", `/trips/${TRIP_ID}/chat`);
     const trip = screen.getByRole("list", { name: "Your trip" });
     expect(trip).toHaveTextContent(/Pickup · .*Osborne St & River Ave.*Drop-off · .*University Centre/);
     expect(await screen.findByText("pickup Osborne St & River Ave")).toBeInTheDocument();

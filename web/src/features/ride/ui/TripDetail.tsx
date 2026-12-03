@@ -7,6 +7,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 
 import { useCurrentUser } from "@/features/auth";
+import { TripChatLink } from "@/features/chat";
 import type { ApiError } from "@/shared/api";
 import { cn } from "@/shared/lib/cn";
 import { CAMPUS, type LngLat, type MapMarker, type MapRoute, MapView } from "@/shared/map";
@@ -243,6 +244,7 @@ function Trip({
         <Link href={riderTripDayHref(tripId)} className={buttonStyles({ size: "md", fullWidth: true })}>
           {dayLink}
         </Link>
+        <TripChatLink tripId={tripId} />
       </Message>
     );
   }
@@ -511,6 +513,7 @@ function RequestArea({
             {dayLink}
           </Link>
         )}
+        <TripChatLink tripId={tripId} />
         {confirming ? (
           <div role="group" aria-label="Cancel your seat?" className="space-y-3 rounded-lg border-2 border-line p-4">
             <p className="font-semibold">Cancel your seat? {driver} will be told, and the seat goes back to other riders.</p>

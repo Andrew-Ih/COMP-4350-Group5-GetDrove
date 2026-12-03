@@ -5,6 +5,7 @@ import Link from "next/link";
 import { type ReactNode, useMemo } from "react";
 
 import { useCurrentUser } from "@/features/auth";
+import { TripChatLink } from "@/features/chat";
 import { type TripDay, type TripDayPassenger, useTripDay } from "@/features/drive";
 import type { ApiError } from "@/shared/api";
 import { cn } from "@/shared/lib/cn";
@@ -22,7 +23,7 @@ import { carLine, headline, myEntry, riderStatusLabel, stops } from "../model/ri
  * refreshes every 15 seconds, so the status changes when the driver starts the trip,
  * picks the rider up, and completes it.
  *
- * The trip chat (#64) and share link (#80) buttons go here once those screens exist.
+ * The share link (#80) button goes here once that screen exists.
  */
 export function RiderTripDay({ tripId }: { tripId: string }) {
   const me = useCurrentUser();
@@ -146,6 +147,8 @@ function DayPanel({ day, me }: { day: TripDay; me: TripDayPassenger | undefined 
           </li>
         ))}
       </ol>
+
+      <TripChatLink tripId={day.tripId} className="mt-6" />
 
       <Link href="/trips" className="mt-8 inline-block font-bold underline underline-offset-2">
         My trips
