@@ -16,6 +16,7 @@ import { placeHandlers } from "./places";
 import { ratingHandlers } from "./ratings";
 import { requestHandlers } from "./requests";
 import { MOCK_TOKEN, mockSessionState, sessionHandlers } from "./session";
+import { shareHandlers } from "./share";
 import { riderRequestHandlers, withMyRequest } from "./riderRequests";
 import { riderTripDayHandlers } from "./riderTripDay";
 import { tripDayHandlers } from "./tripDay";
@@ -64,6 +65,7 @@ function tomorrowAt830(): string {
 }
 export const handlers = [
   ...riderTripDayHandlers, // first: a rider's trip day that plays out on its own (#162): see riderTripDay.ts
+  ...shareHandlers, // sharing that trip with someone outside the app (#78), before the other trip mocks: see share.ts
   ...chatHandlers, // the trip chat (#64): see chat.ts
   ...autoAcceptHandlers, // the driver's auto-accept rules (#45): see autoAccept.ts
   ...driveHandlers, // posting a trip (#96), and the driver's side of My trips: see drive.ts
