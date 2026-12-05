@@ -172,7 +172,7 @@
           "sharing"
         ],
         "summary": "A shared trip",
-        "description": "No login: this is what the share link opens (#80). Poll it for the status. Once the trip is completed or cancelled, or the link expires, it's 410 and the page says the trip has ended (#81).",
+        "description": "No login: this is what the share link opens (#80). Poll it for the status. Once the trip is completed or cancelled, or the link expires, it's 410 and the page says the trip has ended (#81). A 200 response has only scheduled or in_progress status. It contains no contact details, home addresses, coordinates or other riders.",
         "operationId": "shared_trip_shared__token__get",
         "parameters": [
           {
@@ -231,6 +231,25 @@
                   "detail": "The trip has ended or the link expired",
                   "instance": "/shared/{token}",
                   "code": "share_link_expired",
+                  "requestId": "b1e2c3d4e5f6"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Accounts cannot supply the public trip details (code `accounts_unavailable`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Service Unavailable",
+                  "status": 503,
+                  "detail": "Accounts cannot supply the public trip details",
+                  "instance": "/shared/{token}",
+                  "code": "accounts_unavailable",
                   "requestId": "b1e2c3d4e5f6"
                 }
               }
@@ -947,7 +966,7 @@
             }
           },
           "503": {
-            "description": "Matching is unavailable right now (code `routing_unavailable`)",
+            "description": "Matching is unavailable, or Accounts cannot establish block status. When block status is unknown, do not release search results; fail with 503 (#174) (code `routing_unavailable / accounts_unavailable`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -957,7 +976,7 @@
                   "type": "about:blank",
                   "title": "Service Unavailable",
                   "status": 503,
-                  "detail": "Matching is unavailable right now",
+                  "detail": "Matching is unavailable, or Accounts cannot establish block status. When block status is unknown, do not release search results; fail with 503 (#174)",
                   "instance": "/search",
                   "code": "routing_unavailable",
                   "requestId": "b1e2c3d4e5f6"
@@ -2922,7 +2941,7 @@
             }
           },
           "503": {
-            "description": "The pickup or detour can't be worked out right now, or the price or saved card can't be checked (code `routing_unavailable / payments_unavailable`)",
+            "description": "The pickup or detour can't be worked out right now, or the price or saved card can't be checked, or Accounts cannot establish block status. Unknown block status refuses the operation without saving a request (#174) (code `routing_unavailable / payments_unavailable / accounts_unavailable`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -2932,7 +2951,7 @@
                   "type": "about:blank",
                   "title": "Service Unavailable",
                   "status": 503,
-                  "detail": "The pickup or detour can't be worked out right now, or the price or saved card can't be checked",
+                  "detail": "The pickup or detour can't be worked out right now, or the price or saved card can't be checked, or Accounts cannot establish block status. Unknown block status refuses the operation without saving a request (#174)",
                   "instance": "/{trip_id}/requests",
                   "code": "routing_unavailable",
                   "requestId": "b1e2c3d4e5f6"
@@ -3749,6 +3768,12 @@
             "minimum": 0.0,
             "title": "Ratingcount"
           },
+          "tripCount": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Tripcount",
+            "description": "Completed trips, as a driver or rider (#168)."
+          },
           "noShowCount": {
             "type": "integer",
             "minimum": 0.0,
@@ -3761,6 +3786,7 @@
           "firstName",
           "rating",
           "ratingCount",
+          "tripCount",
           "noShowCount"
         ],
         "title": "RiderSummary"
@@ -3966,8 +3992,13 @@
       "SharedTrip": {
         "properties": {
           "status": {
-            "$ref": "#/components/schemas/TripStatus",
-            "description": "scheduled, in_progress or completed."
+            "type": "string",
+            "enum": [
+              "scheduled",
+              "in_progress"
+            ],
+            "title": "Status",
+            "description": "Only active trips are returned. Completed or cancelled trips return 410 share_link_expired, never a completed/cancelled SharedTrip (#81)."
           },
           "direction": {
             "$ref": "#/components/schemas/Direction"

@@ -43,10 +43,12 @@ async def share_trip(trip_id: UUID, user: AuthenticatedUser) -> ShareLink:
     summary="A shared trip",
     description="No login: this is what the share link opens (#80). Poll it for the status. "
     "Once the trip is completed or cancelled, or the link expires, it's 410 and the page "
-    "says the trip has ended (#81).",
+    "says the trip has ended (#81). A 200 response has only scheduled or in_progress "
+    "status. It contains no contact details, home addresses, coordinates or other riders.",
     responses={
         404: _problem("Not a valid share link", "share_link_not_found"),
         410: _problem("The trip has ended or the link expired", "share_link_expired"),
+        503: _problem("Accounts cannot supply the public trip details", "accounts_unavailable"),
     },
 )
 async def shared_trip(token: Annotated[str, Path(min_length=10, max_length=512)]) -> SharedTrip:

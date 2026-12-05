@@ -4,8 +4,10 @@ from uuid import uuid4
 
 import pytest
 from httpx import ASGITransport, AsyncClient
+from pydantic import ValidationError
 
 from common_security.testing import TestAuth
+from trips.adapters.api.schemas import AutoAcceptRules, RiderSummary, SharedTrip, SharedTripVehicle
 from trips.infrastructure.main import create_app
 
 
@@ -30,6 +32,64 @@ def test_spec_documents_sharing_and_blocking() -> None:
     assert "not_accepted_rider" in share["403"]["description"]
     assert "share_link_expired" in shared["410"]["description"]
     assert "blocked" in request["403"]["description"]
+
+
+def test_required_block_checks_document_fail_closed_accounts_errors() -> None:
+    paths = create_app().openapi()["paths"]
+    for path, method in [("/search", "get"), ("/{trip_id}/requests", "post")]:
+        response = paths[path][method]["responses"]["503"]
+        assert "accounts_unavailable" in response["description"]
+        assert "block status" in response["description"]
+    assert set(AutoAcceptRules.model_fields) == {"enabled", "max_detour_minutes", "min_rating"}
+    assert "trip_count" in RiderSummary.model_fields
+
+
+def test_share_contract_restricts_active_states_and_public_fields() -> None:
+    paths = create_app().openapi()["paths"]
+    assert "/api/public/share/{token}" not in paths
+    assert "security" not in paths["/shared/{token}"]["get"]
+    assert SharedTrip.model_json_schema()["properties"]["status"]["enum"] == [
+        "scheduled",
+        "in_progress",
+    ]
+    assert set(SharedTrip.model_fields) == {
+        "status",
+        "direction",
+        "departure_at",
+        "driver_first_name",
+        "vehicle",
+        "rider_first_name",
+        "pickup_label",
+        "planned_pickup_at",
+        "planned_arrival_at",
+        "campus_label",
+    }
+    assert set(SharedTripVehicle.model_fields) == {"make", "model", "colour", "plate"}
+    assert (
+        "accounts_unavailable" in paths["/shared/{token}"]["get"]["responses"]["503"]["description"]
+    )
+
+
+@pytest.mark.parametrize("status", ["scheduled", "in_progress", "completed", "cancelled"])
+def test_only_active_trips_can_be_successful_public_responses(status: str) -> None:
+    payload = {
+        "status": status,
+        "direction": "to_campus",
+        "departureAt": "2026-07-06T12:45:00Z",
+        "driverFirstName": "Driver",
+        "vehicle": None,
+        "riderFirstName": "Rider",
+        "pickupLabel": "Public meeting point",
+        "plannedPickupAt": None,
+        "plannedArrivalAt": None,
+        "campusLabel": "Campus",
+    }
+    if status in {"scheduled", "in_progress"}:
+        assert SharedTrip.model_validate(payload).status == status
+    else:
+        with pytest.raises(ValidationError) as error:
+            SharedTrip.model_validate(payload)
+        assert [e["loc"] for e in error.value.errors()] == [("status",)]
 
 
 async def test_sharing_needs_a_login(client: AsyncClient) -> None:

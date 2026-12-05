@@ -294,8 +294,10 @@ class Rating(ApiModel):
     comment: str | None
     created_at: AwareDatetime
     visible_from: AwareDatetime | None = Field(
-        description="When the other person can see it: once both have rated, or 72 hours "
-        "after the trip. Null until one of those happens."
+        description="When this rating became visible for this driver-rider pair: once both "
+        "rated, or at/after 72 hours from trip completion. Null while hidden. Ratings "
+        "submitted after that threshold are immediately visible from creation; "
+        "visibility never predates the rating's creation."
     )
 
 
@@ -306,7 +308,7 @@ class PendingRating(ApiModel):
     ratee_id: UUID
     ratee_first_name: str = Field(examples=["Maya"])
     ratee_role: Literal["driver", "rider"]
-    closes_at: AwareDatetime = Field(description="Rating is possible until then (7 days).")
+    closes_at: AwareDatetime = Field(description="7 days after trip completion.")
 
 
 class PendingRatings(ApiModel):

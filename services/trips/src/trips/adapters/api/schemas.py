@@ -331,6 +331,7 @@ class RiderSummary(ApiModel):
         ge=1, le=5, description="Average rating; null if they have no ratings yet."
     )
     rating_count: int = Field(ge=0)
+    trip_count: int = Field(ge=0, description="Completed trips, as a driver or rider (#168).")
     no_show_count: int = Field(ge=0)
 
 
@@ -538,7 +539,10 @@ class SharedTrip(ApiModel):
     """What someone outside the app sees from a share link (#80): no contact details, no
     home addresses, no other riders."""
 
-    status: TripStatus = Field(description="scheduled, in_progress or completed.")
+    status: Literal["scheduled", "in_progress"] = Field(
+        description="Only active trips are returned. Completed or cancelled trips return "
+        "410 share_link_expired, never a completed/cancelled SharedTrip (#81)."
+    )
     direction: Direction
     departure_at: AwareDatetime
     driver_first_name: str = Field(examples=["Andrew"])

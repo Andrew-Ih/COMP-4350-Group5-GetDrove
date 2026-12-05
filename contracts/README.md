@@ -97,12 +97,15 @@ trips are `GET /api/trips/requests/mine`) and gains `when`; `POST /api/trips` ca
 
 ## Sprint 3 contracts
 
+Feature #74 has a [task-by-task readiness review and policy decision list](../docs/api/ratings-and-safety-readiness.md).
+
 Endpoints return 501 until the task in brackets implements them.
 
 | Contract | Service | Consumers | Status |
 |---|---|---|---|
 | The trip day: `GET /api/trips/{tripId}/day`, `POST .../start`, `POST .../passengers/{requestId}/picked-up` and `/no-show`, `POST .../complete` (#156, for #157 and #162) | Trips | Frontend | Written |
 | `TripStarted`, `RiderPickedUp`, `RiderNoShow`, `TripCompleted` (#156) | Trips | Payments (#71, #155), Accounts (#170), Notifications (#158, #62), Routing (#161) | Written |
+| Optional `direction` on `TripCompleted` v1, populated for new completions so Accounts can list pending ratings (#167, #168) | Trips | Accounts | Written |
 | `RequestExpired`: a pending request expires when the driver starts the trip first (#156), and the bell's `request_expired` type (#158) | Trips, Notifications | Notifications, frontend | Written |
 | The bell's trip-day types: `trip_started`, `rider_picked_up`, `rider_no_show`, `trip_completed` (#158) | Notifications | Frontend | Written |
 | Earnings: `GET /api/payments/earnings` and `/earnings/trips` (#164, for #166); removing a card: `DELETE /api/payments/methods/{id}` (#464) | Payments | Frontend | Written |
@@ -114,3 +117,30 @@ Endpoints return 501 until the task in brackets implements them.
 | Who a user blocked or was blocked by: `GET /internal/blocks?userId=` (#174) | Accounts | Trips | Written |
 | `UserBlocked` (#173) | Accounts | None yet | Written |
 | Sharing a trip: `POST /api/trips/{tripId}/share` and the no-login `GET /api/trips/shared/{token}` (#79, #80, #81, for the share page); `403 blocked` on requesting a seat (#174) | Trips | Frontend | Written |
+
+### Completed-trip direction for ratings (#167)
+
+`TripCompleted` v1 adds `direction` (`to_campus` or `from_campus`). The Trips producer
+always fills it from the completed occurrence, including recurring trips. The shared
+reader accepts an absent or null direction as **unknown** for existing outbox and stream
+events. There is no inferred or default direction. This follows the additive-field rule
+in [events](../libs/events/README.md): the event type and version stay unchanged.
+
+During a mixed deployment, older readers ignore the additional field; newer readers
+accept older producers' payloads. Existing Payments, Notifications and Routing handlers
+do not depend on direction and keep processing either form. Persisted old envelopes
+are not rewritten or automatically replayed by this change.
+
+For #167, `PendingRating.direction` remains required. Accounts must retain an unknown
+direction as unknown and defer that pending entry until it can be reconciled from trusted
+trip metadata. A reconciliation/backfill mechanism needs agreement before historical
+entries can be listed; neither guessing a direction nor making the API field nullable is
+part of this contract. Rolling out the updated Trips producer first reduces that backlog.
+
+The event already supplies the trip and driver IDs, departure/completion timestamps and
+each accepted rider's ID and pickup/no-show outcome. Those fields identify rating pairs,
+exclude no-shows and anchor rating windows (#167), and support completed-trip counts
+(#168) without needing direction. First names come from Accounts' own users. No rating
+contents or visibility event is added here: #167 and #168 share the Accounts boundary
+and must reuse its visibility rule when reputation is implemented. API contracts,
+ratings persistence and reputation aggregation are unchanged by this addition.

@@ -47,7 +47,7 @@ export interface paths {
         };
         /**
          * A shared trip
-         * @description No login: this is what the share link opens (#80). Poll it for the status. Once the trip is completed or cancelled, or the link expires, it's 410 and the page says the trip has ended (#81).
+         * @description No login: this is what the share link opens (#80). Poll it for the status. Once the trip is completed or cancelled, or the link expires, it's 410 and the page says the trip has ended (#81). A 200 response has only scheduled or in_progress status. It contains no contact details, home addresses, coordinates or other riders.
          */
         get: operations["shared_trip_shared__token__get"];
         put?: never;
@@ -797,6 +797,11 @@ export interface components {
             rating: number | null;
             /** Ratingcount */
             ratingCount: number;
+            /**
+             * Tripcount
+             * @description Completed trips, as a driver or rider (#168).
+             */
+            tripCount: number;
             /** Noshowcount */
             noShowCount: number;
         };
@@ -912,8 +917,12 @@ export interface components {
          *     home addresses, no other riders.
          */
         SharedTrip: {
-            /** @description scheduled, in_progress or completed. */
-            status: components["schemas"]["TripStatus"];
+            /**
+             * Status
+             * @description Only active trips are returned. Completed or cancelled trips return 410 share_link_expired, never a completed/cancelled SharedTrip (#81).
+             * @enum {string}
+             */
+            status: "scheduled" | "in_progress";
             direction: components["schemas"]["Direction"];
             /**
              * Departureat
@@ -1463,6 +1472,26 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
+            /** @description Accounts cannot supply the public trip details (code `accounts_unavailable`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Service Unavailable",
+                     *       "status": 503,
+                     *       "detail": "Accounts cannot supply the public trip details",
+                     *       "instance": "/shared/{token}",
+                     *       "code": "accounts_unavailable",
+                     *       "requestId": "b1e2c3d4e5f6"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
     post_trip__post: {
@@ -2007,7 +2036,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Matching is unavailable right now (code `routing_unavailable`) */
+            /** @description Matching is unavailable, or Accounts cannot establish block status. When block status is unknown, do not release search results; fail with 503 (#174) (code `routing_unavailable / accounts_unavailable`) */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -2018,7 +2047,7 @@ export interface operations {
                      *       "type": "about:blank",
                      *       "title": "Service Unavailable",
                      *       "status": 503,
-                     *       "detail": "Matching is unavailable right now",
+                     *       "detail": "Matching is unavailable, or Accounts cannot establish block status. When block status is unknown, do not release search results; fail with 503 (#174)",
                      *       "instance": "/search",
                      *       "code": "routing_unavailable",
                      *       "requestId": "b1e2c3d4e5f6"
@@ -3872,7 +3901,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The pickup or detour can't be worked out right now, or the price or saved card can't be checked (code `routing_unavailable / payments_unavailable`) */
+            /** @description The pickup or detour can't be worked out right now, or the price or saved card can't be checked, or Accounts cannot establish block status. Unknown block status refuses the operation without saving a request (#174) (code `routing_unavailable / payments_unavailable / accounts_unavailable`) */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -3883,7 +3912,7 @@ export interface operations {
                      *       "type": "about:blank",
                      *       "title": "Service Unavailable",
                      *       "status": 503,
-                     *       "detail": "The pickup or detour can't be worked out right now, or the price or saved card can't be checked",
+                     *       "detail": "The pickup or detour can't be worked out right now, or the price or saved card can't be checked, or Accounts cannot establish block status. Unknown block status refuses the operation without saving a request (#174)",
                      *       "instance": "/{trip_id}/requests",
                      *       "code": "routing_unavailable",
                      *       "requestId": "b1e2c3d4e5f6"

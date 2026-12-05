@@ -73,7 +73,7 @@ function request(
   return {
     id,
     status,
-    rider: { id: `r-${id}`, firstName: name, rating: name === "Sofia" ? null : 4.9, ratingCount: 8, noShowCount: name === "Ethan" ? 1 : 0 },
+    rider: { id: `r-${id}`, firstName: name, rating: name === "Sofia" ? null : 4.9, ratingCount: 8, tripCount: 0, noShowCount: name === "Ethan" ? 1 : 0 },
     pickup: { label: pickup, lat: 49.87, lng: -97.14 },
     pickupOrder,
     detourSeconds,

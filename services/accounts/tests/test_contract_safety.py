@@ -6,7 +6,7 @@ from uuid import uuid4
 import pytest
 from httpx import ASGITransport, AsyncClient
 
-from accounts.adapters.api.schemas import PublicProfile, RateRequest
+from accounts.adapters.api.schemas import InternalBlocks, PublicProfile, RateRequest
 from accounts.infrastructure.main import create_app
 from common_security.testing import TestAuth
 
@@ -44,6 +44,40 @@ def test_spec_documents_ratings_blocks_and_reports() -> None:
     )
     assert "post" in paths["/reports"]
     assert "get" in paths["/internal/blocks"]
+
+
+def test_rating_and_block_contracts_keep_pair_and_directional_semantics() -> None:
+    paths = create_app().openapi()["paths"]
+    rating = paths["/ratings"]["post"]["description"]
+    assert "authenticated rater, ratee" in rating
+    assert "each eligible rider" in rating and "per driver-rider pair" in rating
+    assert "72 hours after completion" in rating
+    assert "immediately visible" in rating and "Hidden ratings" in rating
+    assert set(paths["/blocks/{user_id}"]) == {"put", "delete"}
+    assert "outgoing block" in paths["/blocks/{user_id}"]["delete"]["description"]
+    lookup = paths["/internal/blocks"]["get"]
+    assert [p["name"] for p in lookup["parameters"]] == ["userId"]
+    assert "incoming blocks" in lookup["description"]
+    assert set(InternalBlocks.model_fields) == {"user_id", "blocked_user_ids"}
+
+
+def test_pending_rating_shape_is_compatible_with_the_merged_frontend() -> None:
+    spec = create_app().openapi()["components"]["schemas"]
+    assert set(spec["PendingRating"]["required"]) == {
+        "tripId",
+        "departureAt",
+        "direction",
+        "rateeId",
+        "rateeFirstName",
+        "rateeRole",
+        "closesAt",
+    }
+    assert spec["RateRequest"]["properties"]["stars"]["minimum"] == 1
+    assert spec["RateRequest"]["properties"]["stars"]["maximum"] == 5
+    assert {s["type"] for s in spec["Rating"]["properties"]["visibleFrom"]["anyOf"]} == {
+        "string",
+        "null",
+    }
 
 
 @pytest.mark.parametrize(("method", "path", "body"), ENDPOINTS)

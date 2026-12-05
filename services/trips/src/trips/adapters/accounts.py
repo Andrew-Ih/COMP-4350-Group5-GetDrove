@@ -26,6 +26,7 @@ class _User(BaseModel):
     first_name: str = Field(alias="firstName", strict=True)
     rating: float | None = Field(ge=1, le=5)
     rating_count: int = Field(alias="ratingCount", strict=True, ge=0)
+    trip_count: int = Field(alias="tripCount", strict=True, ge=0)
     no_show_count: int = Field(alias="noShowCount", strict=True, ge=0)
     vehicle: _Vehicle | None = None  # approved drivers only, with the plate
 
@@ -64,6 +65,7 @@ class HTTPRiderProfileService:
                         first_name=user.first_name,
                         rating=user.rating,
                         rating_count=user.rating_count,
+                        trip_count=user.trip_count,
                         no_show_count=user.no_show_count,
                     )
 

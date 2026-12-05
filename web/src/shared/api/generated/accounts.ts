@@ -29,7 +29,7 @@ export interface paths {
         put?: never;
         /**
          * Rate someone after a trip
-         * @description 1-5 stars and an optional comment for the driver (as a rider) or a rider (as the driver) of a completed trip you were on. One rating per person per trip, within 7 days. Double-blind: the other person sees it only once they've rated you too, or 72 hours after the trip (`visibleFrom`).
+         * @description 1-5 stars and an optional comment for the driver (as a rider) or a rider (as the driver) of a completed trip you were on. No-show riders cannot rate or be rated. One rating per (trip, authenticated rater, ratee): a driver can rate each eligible rider separately; riders cannot rate each other. Submit within 7 days after completion. Double-blind per driver-rider pair: hidden until both have rated or the clock reaches 72 hours after completion, even if the other person never rates. A rating submitted after that threshold is immediately visible. Hidden ratings do not contribute to public reputation (`visibleFrom`).
          */
         post: operations["rate_ratings_post"];
         delete?: never;
@@ -47,7 +47,7 @@ export interface paths {
         };
         /**
          * People I can still rate
-         * @description One entry per person on your recently completed trips that you haven't rated yet, for the "Rate your trip" prompt (#169).
+         * @description One entry per person on your recently completed trips that you haven't rated yet, for the "Rate your trip" prompt (#169). Only eligible driver-rider pairs, excluding no-shows, within the 7-day completion window. No other party's rating contents or submission status is exposed.
          */
         get: operations["pending_ratings_ratings_pending_get"];
         put?: never;
@@ -91,7 +91,7 @@ export interface paths {
         post?: never;
         /**
          * Unblock someone
-         * @description Unblocking someone who isn't blocked does nothing.
+         * @description Removes only your outgoing block. Unblocking someone who isn't blocked does nothing. Their block of you, if any, remains effective.
          */
         delete: operations["unblock_blocks__user_id__delete"];
         options?: never;
@@ -128,7 +128,7 @@ export interface paths {
         };
         /**
          * Who a user blocked or was blocked by
-         * @description Called by Trips to leave blocked users out of search and refuse their requests (#174).
+         * @description Called by Trips to leave blocked users out of search and refuse their requests (#174). Returns the union of outgoing and incoming blocks for one user, without duplicates. Internal service access only; never exposed through the public gateway. An unavailable or invalid response must not be interpreted as an empty list.
          */
         get: operations["internal_blocks_internal_blocks_get"];
         put?: never;
@@ -814,7 +814,7 @@ export interface components {
             /**
              * Closesat
              * Format: date-time
-             * @description Rating is possible until then (7 days).
+             * @description 7 days after trip completion.
              */
             closesAt: string;
         };
@@ -974,7 +974,7 @@ export interface components {
             createdAt: string;
             /**
              * Visiblefrom
-             * @description When the other person can see it: once both have rated, or 72 hours after the trip. Null until one of those happens.
+             * @description When this rating became visible for this driver-rider pair: once both rated, or at/after 72 hours from trip completion. Null while hidden. Ratings submitted after that threshold are immediately visible from creation; visibility never predates the rating's creation.
              */
             visibleFrom: string | null;
         };

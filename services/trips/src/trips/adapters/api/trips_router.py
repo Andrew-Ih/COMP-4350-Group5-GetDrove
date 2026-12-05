@@ -282,8 +282,9 @@ def _auto_accept_out(rules: auto_accept.AutoAcceptRules) -> AutoAcceptRules:
         **UNAUTHORIZED,
         **INVALID,
         503: _problem(
-            "Matching is unavailable right now",
-            "routing_unavailable",
+            "Matching is unavailable, or Accounts cannot establish block status. "
+            "When block status is unknown, do not release search results; fail with 503 (#174)",
+            "routing_unavailable / accounts_unavailable",
         ),
     },
 )
@@ -470,6 +471,7 @@ def _driver_request_response(item: DriverRequest) -> DriverRequestView:
             first_name=item.rider.first_name,
             rating=item.rider.rating,
             rating_count=item.rider.rating_count,
+            trip_count=item.rider.trip_count,
             no_show_count=item.rider.no_show_count,
         ),
         pickup=DriverPickup(
@@ -827,8 +829,9 @@ async def complete_trip(trip_id: UUID, user: AuthenticatedUser, service: TripDay
         ),
         503: _problem(
             "The pickup or detour can't be worked out right now, or the price or saved card "
-            "can't be checked",
-            "routing_unavailable / payments_unavailable",
+            "can't be checked, or Accounts cannot establish block status. Unknown block "
+            "status refuses the operation without saving a request (#174)",
+            "routing_unavailable / payments_unavailable / accounts_unavailable",
         ),
     },
 )

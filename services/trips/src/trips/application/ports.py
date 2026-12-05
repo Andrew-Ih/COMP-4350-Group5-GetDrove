@@ -155,6 +155,7 @@ class RiderProfile:
     rating: float | None
     rating_count: int
     no_show_count: int
+    trip_count: int = 0
 
 
 @dataclass(frozen=True)

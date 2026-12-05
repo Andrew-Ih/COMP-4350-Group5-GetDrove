@@ -83,6 +83,7 @@ def accounts(names: Mapping[UUID, str], fail: str | None = None) -> Handler:
                         "firstName": names[rider_id],
                         "rating": 4.5,
                         "ratingCount": 12,
+                        "tripCount": 18,
                         "noShowCount": 1,
                     }
                     for rider_id in ids
@@ -215,6 +216,7 @@ async def test_each_request_shows_rider_pickup_detour_and_cost(api: API) -> None
     assert item["rider"]["firstName"] == "Priya"
     assert item["rider"]["rating"] == 4.5
     assert item["rider"]["ratingCount"] == 12
+    assert item["rider"]["tripCount"] == 18
     assert item["rider"]["noShowCount"] == 1
     assert item["pickup"]["label"] == "Pickup 1"
     assert item["detourSeconds"] == 180
