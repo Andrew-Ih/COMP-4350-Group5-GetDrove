@@ -220,7 +220,8 @@ class PassengerOutcome(EventModel):
 class TripCompleted(EventPayload):
     """The driver confirmed the trip happened (#156). Every accepted rider is marked by then.
     Consumers: Payments (captures the holds of riders who were picked up, #71), Notifications
-    (closes the trip chat, #62; tells the riders, #158), Routing (forgets the plan)."""
+    (closes the trip chat, #62; tells the riders, #158), Routing (forgets the plan),
+    Accounts (opens rating windows, #167; counts completed trips, #168)."""
 
     event_type: ClassVar[str] = "TripCompleted"
     event_version: ClassVar[int] = 1
@@ -230,3 +231,10 @@ class TripCompleted(EventPayload):
     departure_at: datetime
     completed_at: datetime
     passengers: list[PassengerOutcome]
+    direction: Literal["to_campus", "from_campus"] | None = Field(
+        default=None,
+        description="Which way this completed occurrence went (#167). Trips always sets it "
+        "on new events. Missing or null on older events means unknown, never an inferred "
+        "direction. Accounts records these completions for reputation counting but creates "
+        "no pending ratings for them. No historical backfill.",
+    )

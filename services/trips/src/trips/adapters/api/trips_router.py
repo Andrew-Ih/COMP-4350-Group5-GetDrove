@@ -282,8 +282,8 @@ def _auto_accept_out(rules: auto_accept.AutoAcceptRules) -> AutoAcceptRules:
         **UNAUTHORIZED,
         **INVALID,
         503: _problem(
-            "Matching is unavailable right now",
-            "routing_unavailable",
+            "Matching or block checks are unavailable right now",
+            "routing_unavailable / accounts_unavailable",
         ),
     },
 )
@@ -827,8 +827,9 @@ async def complete_trip(trip_id: UUID, user: AuthenticatedUser, service: TripDay
         ),
         503: _problem(
             "The pickup or detour can't be worked out right now, or the price or saved card "
-            "can't be checked",
-            "routing_unavailable / payments_unavailable",
+            "can't be checked, or Accounts cannot establish block status. Unknown block "
+            "status refuses the operation without saving a request (#174)",
+            "routing_unavailable / payments_unavailable / accounts_unavailable",
         ),
     },
 )
