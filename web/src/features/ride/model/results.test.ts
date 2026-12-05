@@ -6,6 +6,7 @@ import {
   formatMoney,
   formatWalk,
   resultsHeading,
+  riderRoutes,
   routeCoordinates,
   searchSummary,
   seatsLeft,
@@ -137,4 +138,33 @@ it("reads the route's points in the map's order", () => {
       properties: { tripId: "t", distanceMeters: 1, durationSeconds: 1 },
     }),
   ).toEqual([[-97.15, 49.88], [-97.1366, 49.8075]]);
+});
+
+describe("riderRoutes", () => {
+  const route: [number, number][] = [
+    [-97.15, 49.89],
+    [-97.15, 49.85],
+    [-97.14, 49.81],
+  ];
+
+  it("draws the whole route bold until there's a pickup point", () => {
+    expect(riderRoutes(route, undefined, "to_campus")).toEqual([{ id: "trip", coordinates: route, style: "primary" }]);
+  });
+
+  it("going to campus, the rider's part is from the pickup on; the driver's before it is light", () => {
+    const [driver, rider] = riderRoutes(route, [-97.149, 49.87], "to_campus");
+    expect(driver).toMatchObject({ id: "trip-driver", style: "light" });
+    expect(rider).toMatchObject({ id: "trip", style: "primary" });
+    expect(driver?.coordinates[0]).toEqual([-97.15, 49.89]);
+    expect(driver?.coordinates.at(-1)).toEqual(rider?.coordinates[0]);
+    expect(rider?.coordinates.at(-1)).toEqual([-97.14, 49.81]);
+  });
+
+  it("going home, the rider's part ends at the drop-off; the driver's after it is light", () => {
+    const [driver, rider] = riderRoutes(route, [-97.149, 49.87], "from_campus");
+    expect(driver?.coordinates.at(-1)).toEqual([-97.14, 49.81]);
+    expect(rider?.coordinates[0]).toEqual([-97.15, 49.89]);
+    expect(driver?.style).toBe("light");
+    expect(rider?.style).toBe("primary");
+  });
 });
