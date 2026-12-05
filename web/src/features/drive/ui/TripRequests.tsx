@@ -7,6 +7,7 @@ import { type ReactNode, useMemo, useState } from "react";
 import { useCurrentUser } from "@/features/auth";
 import { TripChatLink } from "@/features/chat";
 import { CancelTrip } from "@/features/my-trips";
+import { ReportOrBlock } from "@/features/safety";
 import type { ApiError } from "@/shared/api";
 import { cn } from "@/shared/lib/cn";
 import { CAMPUS, type LngLat, type MapMarker, type MapRoute, MapView } from "@/shared/map";
@@ -207,7 +208,10 @@ function Requests({ trip, tripId, status, error, onRetry, refreshing, pending, a
                   <p className="font-bold">{r.rider.firstName}</p>
                   <p className="truncate text-sm text-ink-soft">{r.pickup.label}</p>
                 </div>
-                {pickupOrderLabel(r.pickupOrder) && <span className="shrink-0 text-sm font-semibold text-brand">{pickupOrderLabel(r.pickupOrder)}</span>}
+                <div className="flex shrink-0 flex-col items-end justify-between gap-1 self-stretch">
+                  {pickupOrderLabel(r.pickupOrder) && <span className="text-sm font-semibold text-brand">{pickupOrderLabel(r.pickupOrder)}</span>}
+                  <ReportOrBlock userId={r.rider.id} firstName={r.rider.firstName} role="rider" tripId={tripId} look="compact" />
+                </div>
               </li>
             ))}
           </ul>
