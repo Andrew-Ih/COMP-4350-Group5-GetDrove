@@ -52,7 +52,7 @@ async def test_all_riders_are_loaded_in_one_call() -> None:
 
     assert calls == [[str(first), str(second)]]
     assert profiles[first] == RiderProfile(
-        id=first, first_name="Priya", rating=4.5, rating_count=8, no_show_count=1, trip_count=12
+        id=first, first_name="Priya", rating=4.5, rating_count=8, no_show_count=1
     )
     assert set(profiles) == {first, second}
 
@@ -64,26 +64,6 @@ async def test_a_rider_is_asked_for_once() -> None:
     await lookup(echo(calls), [rider, rider])
 
     assert calls == [[str(rider)]]
-
-
-@pytest.mark.parametrize("count", [0, 7])
-async def test_completed_trip_count_is_preserved(count: int) -> None:
-    rider = uuid4()
-    profiles = await lookup(
-        lambda request: httpx.Response(200, json={"users": [user(rider, tripCount=count)]}),
-        [rider],
-    )
-    assert profiles[rider].trip_count == count
-
-
-@pytest.mark.parametrize("count", [-1, "7", True, None])
-async def test_invalid_completed_trip_counts_are_not_fabricated(count: object) -> None:
-    rider = uuid4()
-    with pytest.raises(AccountsUnavailableError):
-        await lookup(
-            lambda request: httpx.Response(200, json={"users": [user(rider, tripCount=count)]}),
-            [rider],
-        )
 
 
 async def test_no_riders_means_no_call() -> None:

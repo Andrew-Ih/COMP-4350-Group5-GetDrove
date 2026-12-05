@@ -36,7 +36,7 @@ function request(id: string, status: "pending" | "accepted", pickupOrder: number
   return {
     id,
     status,
-    rider: { id: `r-${id}`, firstName: id, rating: 4.8, ratingCount: 10, tripCount: 0, noShowCount: 0 },
+    rider: { id: `r-${id}`, firstName: id, rating: 4.8, ratingCount: 10, noShowCount: 0 },
     pickup: { label: "Osborne St & River Ave", lat: 49.8768, lng: -97.1438 },
     pickupOrder,
     detourSeconds: 180,
@@ -65,12 +65,12 @@ describe("formatDetour", () => {
 
 describe("riderLine", () => {
   it("shows the rating and no-shows", () => {
-    expect(riderLine({ id: "r", firstName: "Ethan", rating: 4.6, ratingCount: 9, tripCount: 0, noShowCount: 1 })).toBe("★ 4.6 · 1 no-show");
-    expect(riderLine({ id: "r", firstName: "Amara", rating: 5, ratingCount: 3, tripCount: 0, noShowCount: 0 })).toBe("★ 5.0 · 0 no-shows");
+    expect(riderLine({ id: "r", firstName: "Ethan", rating: 4.6, ratingCount: 9, noShowCount: 1 })).toBe("★ 4.6 · 1 no-show");
+    expect(riderLine({ id: "r", firstName: "Amara", rating: 5, ratingCount: 3, noShowCount: 0 })).toBe("★ 5.0 · 0 no-shows");
   });
 
   it("calls a rider without ratings a new rider", () => {
-    expect(riderLine({ id: "r", firstName: "Sofia", rating: null, ratingCount: 0, tripCount: 0, noShowCount: 0 })).toBe("New rider · 0 no-shows");
+    expect(riderLine({ id: "r", firstName: "Sofia", rating: null, ratingCount: 0, noShowCount: 0 })).toBe("New rider · 0 no-shows");
   });
 });
 

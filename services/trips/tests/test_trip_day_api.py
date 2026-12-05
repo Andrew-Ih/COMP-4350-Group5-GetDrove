@@ -154,7 +154,6 @@ async def api(trips_database: str) -> AsyncIterator[DayAPI]:
                             "firstName": "Driver" if user_id == str(trip.driver_id) else "Rider",
                             "rating": 4.5,
                             "ratingCount": 2,
-                            "tripCount": 3,
                             "noShowCount": 0,
                             "vehicle": {
                                 "make": "Honda",

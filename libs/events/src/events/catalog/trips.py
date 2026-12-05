@@ -235,5 +235,6 @@ class TripCompleted(EventPayload):
         default=None,
         description="Which way this completed occurrence went (#167). Trips always sets it "
         "on new events. Missing or null on older events means unknown, never an inferred "
-        "direction; ratings need trusted metadata before listing those trips as pending.",
+        "direction. Accounts records these completions for reputation counting but creates "
+        "no pending ratings for them. No historical backfill.",
     )

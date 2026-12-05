@@ -29,7 +29,7 @@ export interface paths {
         put?: never;
         /**
          * Share my trip
-         * @description An accepted rider gets a link to send to someone outside the app, showing the driver's first name, the car, their pickup point, planned times and the trip's status. Asking again returns a new link; older ones keep working until they expire.
+         * @description An accepted rider who has not been marked no-show gets a link to send to someone outside the app, showing the driver's first name, the car, their pickup point, planned times and the trip's status. Asking again returns a new link; older ones share the same expiry and revocation rules. Cancellation, removal or no-show invalidates the rider's links.
          */
         post: operations["share_trip__trip_id__share_post"];
         delete?: never;
@@ -47,7 +47,7 @@ export interface paths {
         };
         /**
          * A shared trip
-         * @description No login: this is what the share link opens (#80). Poll it for the status. Once the trip is completed or cancelled, or the link expires, it's 410 and the page says the trip has ended (#81). A 200 response has only scheduled or in_progress status. It contains no contact details, home addresses, coordinates or other riders.
+         * @description No login: this is what the share link opens (#80). Poll it for the status. Rider cancellation, removal or no-show, trip completion/cancellation, or token expiry returns 410 share_link_expired (#81). A 200 response has only scheduled or in_progress status. It contains no contact details, home addresses, coordinates or other riders.
          */
         get: operations["shared_trip_shared__token__get"];
         put?: never;
@@ -797,11 +797,6 @@ export interface components {
             rating: number | null;
             /** Ratingcount */
             ratingCount: number;
-            /**
-             * Tripcount
-             * @description Completed trips, as a driver or rider (#168).
-             */
-            tripCount: number;
             /** Noshowcount */
             noShowCount: number;
         };
@@ -907,7 +902,7 @@ export interface components {
             /**
              * Expiresat
              * Format: date-time
-             * @description Planned arrival plus 2 hours. The link also stops working as soon as the trip is completed or cancelled (#81).
+             * @description Planned arrival plus 2 hours, or departure plus 2 hours if planned arrival is unavailable. The link also stops working after rider cancellation, removal or no-show, or trip completion/cancellation (#81).
              */
             expiresAt: string;
         };
@@ -1298,7 +1293,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Only riders accepted on this trip can share it (code `not_accepted_rider`) */
+            /** @description Only riders accepted on this trip and not marked no-show can share it (code `not_accepted_rider`) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -1309,7 +1304,7 @@ export interface operations {
                      *       "type": "about:blank",
                      *       "title": "Forbidden",
                      *       "status": 403,
-                     *       "detail": "Only riders accepted on this trip can share it",
+                     *       "detail": "Only riders accepted on this trip and not marked no-show can share it",
                      *       "instance": "/{trip_id}/share",
                      *       "code": "not_accepted_rider",
                      *       "requestId": "b1e2c3d4e5f6"
@@ -1426,7 +1421,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The trip has ended or the link expired (code `share_link_expired`) */
+            /** @description The rider cancelled, was removed or marked no-show, the trip ended, or the link expired (code `share_link_expired`) */
             410: {
                 headers: {
                     [name: string]: unknown;
@@ -1437,7 +1432,7 @@ export interface operations {
                      *       "type": "about:blank",
                      *       "title": "Gone",
                      *       "status": 410,
-                     *       "detail": "The trip has ended or the link expired",
+                     *       "detail": "The rider cancelled, was removed or marked no-show, the trip ended, or the link expired",
                      *       "instance": "/shared/{token}",
                      *       "code": "share_link_expired",
                      *       "requestId": "b1e2c3d4e5f6"
@@ -2036,7 +2031,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Matching is unavailable, or Accounts cannot establish block status. When block status is unknown, do not release search results; fail with 503 (#174) (code `routing_unavailable / accounts_unavailable`) */
+            /** @description Matching or block checks are unavailable right now (code `routing_unavailable / accounts_unavailable`) */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -2047,7 +2042,7 @@ export interface operations {
                      *       "type": "about:blank",
                      *       "title": "Service Unavailable",
                      *       "status": 503,
-                     *       "detail": "Matching is unavailable, or Accounts cannot establish block status. When block status is unknown, do not release search results; fail with 503 (#174)",
+                     *       "detail": "Matching or block checks are unavailable right now",
                      *       "instance": "/search",
                      *       "code": "routing_unavailable",
                      *       "requestId": "b1e2c3d4e5f6"

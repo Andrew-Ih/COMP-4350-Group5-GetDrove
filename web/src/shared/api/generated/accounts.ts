@@ -29,7 +29,7 @@ export interface paths {
         put?: never;
         /**
          * Rate someone after a trip
-         * @description 1-5 stars and an optional comment for the driver (as a rider) or a rider (as the driver) of a completed trip you were on. No-show riders cannot rate or be rated. One rating per (trip, authenticated rater, ratee): a driver can rate each eligible rider separately; riders cannot rate each other. Submit within 7 days after completion. Double-blind per driver-rider pair: hidden until both have rated or the clock reaches 72 hours after completion, even if the other person never rates. A rating submitted after that threshold is immediately visible. Hidden ratings do not contribute to public reputation (`visibleFrom`).
+         * @description 1-5 stars and an optional comment for the driver (as a rider) or a rider (as the driver) of a completed trip you were on. No-show riders cannot rate or be rated. One rating per (trip, authenticated rater, ratee): a driver can rate each eligible rider separately; riders cannot rate each other. Submit while now < completedAt + 7 days (closesAt is exclusive). A missing completion event returns trip_not_completed. Double-blind per driver-rider pair: hidden until both have rated or the clock reaches 72 hours after completion, even if the other person never rates. A rating submitted after that threshold is immediately visible. Hidden ratings do not contribute to public reputation (`visibleFrom`).
          */
         post: operations["rate_ratings_post"];
         delete?: never;
@@ -85,7 +85,7 @@ export interface paths {
         get?: never;
         /**
          * Block someone
-         * @description From then on, neither of you sees the other's trips in search, and neither can request a seat on the other's trips (#174). Blocking someone already blocked does nothing. They aren't told. Publishes `UserBlocked`.
+         * @description From then on, neither of you sees the other's trips in search, and neither can request a seat on the other's trips (#174). Blocking someone already blocked does nothing. Existing pending/accepted bookings remain unchanged, as do ordinary cancellation, chat, history and rating access. They aren't told. Publishes `UserBlocked`.
          */
         put: operations["block_blocks__user_id__put"];
         post?: never;
@@ -110,7 +110,7 @@ export interface paths {
         put?: never;
         /**
          * Report someone
-         * @description Stored for the team to review. The reported user is never told and can't see it.
+         * @description Stored for the team to review. The reported user is never told and can't see it. The optional tripId is stored without verifying the referenced trip. Repeated reports are allowed. No moderation API this sprint.
          */
         post: operations["report_reports_post"];
         delete?: never;
@@ -814,7 +814,7 @@ export interface components {
             /**
              * Closesat
              * Format: date-time
-             * @description 7 days after trip completion.
+             * @description Exclusive deadline: completedAt + 7 days. Rating requires now < closesAt.
              */
             closesAt: string;
         };
@@ -1010,7 +1010,7 @@ export interface components {
             userId: string;
             /**
              * Tripid
-             * @description The trip it happened on, if any.
+             * @description Optional trip context, stored as supplied without verification.
              */
             tripId?: string | null;
             /**

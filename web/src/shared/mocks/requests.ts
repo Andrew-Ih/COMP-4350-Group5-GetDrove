@@ -37,7 +37,7 @@ function tomorrowAt(hours: number, minutes: number): Date {
 }
 
 function rider(id: string, firstName: string, rating: number | null, noShowCount: number) {
-  return { id, firstName, rating, ratingCount: rating === null ? 0 : 12, tripCount: 0, noShowCount };
+  return { id, firstName, rating, ratingCount: rating === null ? 0 : 12, noShowCount };
 }
 
 function request(

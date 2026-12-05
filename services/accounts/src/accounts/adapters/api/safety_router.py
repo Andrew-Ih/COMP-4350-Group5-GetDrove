@@ -45,7 +45,8 @@ USER_NOT_FOUND: Responses = {404: _problem("No user with this ID", "user_not_fou
     description="1-5 stars and an optional comment for the driver (as a rider) or a rider "
     "(as the driver) of a completed trip you were on. No-show riders cannot rate or be rated. "
     "One rating per (trip, authenticated rater, ratee): a driver can rate each eligible rider "
-    "separately; riders cannot rate each other. Submit within 7 days after completion. "
+    "separately; riders cannot rate each other. Submit while now < completedAt + 7 days "
+    "(closesAt is exclusive). A missing completion event returns trip_not_completed. "
     "Double-blind per driver-rider pair: hidden until both have rated or the clock reaches "
     "72 hours after completion, even if the other person never rates. A rating submitted "
     "after that threshold is immediately visible. Hidden ratings do not contribute to "
@@ -92,7 +93,8 @@ async def my_blocks(user: AuthenticatedUser) -> BlockedUsers:
     summary="Block someone",
     description="From then on, neither of you sees the other's trips in search, and neither "
     "can request a seat on the other's trips (#174). Blocking someone already blocked does "
-    "nothing. They aren't told. Publishes `UserBlocked`.",
+    "nothing. Existing pending/accepted bookings remain unchanged, as do ordinary "
+    "cancellation, chat, history and rating access. They aren't told. Publishes `UserBlocked`.",
     responses={
         **UNAUTHORIZED,
         **USER_NOT_FOUND,
@@ -119,7 +121,9 @@ async def unblock(user_id: UUID, user: AuthenticatedUser) -> None:
     "",
     status_code=201,
     summary="Report someone",
-    description="Stored for the team to review. The reported user is never told and can't see it.",
+    description="Stored for the team to review. The reported user is never told and can't "
+    "see it. The optional tripId is stored without verifying the referenced trip. Repeated "
+    "reports are allowed. No moderation API this sprint.",
     responses={
         **UNAUTHORIZED,
         **USER_NOT_FOUND,

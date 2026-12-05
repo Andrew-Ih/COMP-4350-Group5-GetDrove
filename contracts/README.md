@@ -97,8 +97,6 @@ trips are `GET /api/trips/requests/mine`) and gains `when`; `POST /api/trips` ca
 
 ## Sprint 3 contracts
 
-Feature #74 has a [task-by-task readiness review and policy decision list](../docs/api/ratings-and-safety-readiness.md).
-
 Endpoints return 501 until the task in brackets implements them.
 
 | Contract | Service | Consumers | Status |
@@ -118,29 +116,38 @@ Endpoints return 501 until the task in brackets implements them.
 | `UserBlocked` (#173) | Accounts | None yet | Written |
 | Sharing a trip: `POST /api/trips/{tripId}/share` and the no-login `GET /api/trips/shared/{token}` (#79, #80, #81, for the share page); `403 blocked` on requesting a seat (#174) | Trips | Frontend | Written |
 
-### Completed-trip direction for ratings (#167)
+### Decisions: ratings and safety (#74)
 
-`TripCompleted` v1 adds `direction` (`to_campus` or `from_campus`). The Trips producer
-always fills it from the completed occurrence, including recurring trips. The shared
-reader accepts an absent or null direction as **unknown** for existing outbox and stream
-events. There is no inferred or default direction. This follows the additive-field rule
-in [events](../libs/events/README.md): the event type and version stay unchanged.
+These contracts adopt Andrew's review decisions D1–D10; their feature implementation
+remains in the tasks above.
 
-During a mixed deployment, older readers ignore the additional field; newer readers
-accept older producers' payloads. Existing Payments, Notifications and Routing handlers
-do not depend on direction and keep processing either form. Persisted old envelopes
-are not rewritten or automatically replayed by this change.
+| Decision | Rule |
+|---|---|
+| D1: historical completions | Missing/null `TripCompleted.direction` stays unknown: record the completion for reputation counting, but create no pending ratings. No historical backfill or guessed direction. |
+| D2/D3: no-show threshold | One configurable Trips backend threshold applies across all drivers, default **3**. Exclude from auto-accept when `noShowCount >= threshold`. Use a lifetime count, with no reset or appeal. If the count is unknown, leave the otherwise valid request pending for manual review. No per-driver threshold. |
+| D4: rating deadline | Accept while `now < completedAt + 7 days`; `closesAt` is exclusive. Ineligible pair: 403 `not_on_trip`; no completion event received: 409 `trip_not_completed`; window closed: 409 `rating_closed`. Keep existing duplicate/self-rating codes. |
+| D5: completed-trip counts | Count the driver and `picked_up` riders only, once per event ID. No-show riders get no completed trip. The driver counts even with no picked-up riders (including all-no-show trips). Deduplicate by event ID only. |
+| D6/D7: blocking | Affect search and new requests only, in both directions. Existing pending/accepted bookings remain unchanged. Preserve ordinary cancellation rules, chat, history and rating access. |
+| D8: reports | Store the optional `tripId` as supplied, without verifying the referenced trip. Repeated reports are allowed. No moderation API this sprint. Reports remain private to the team, not the reported user. |
+| D9: share revocation | Return 410 `share_link_expired` after rider cancellation, removal or no-show, trip completion/cancellation, or token expiry. A no-show invalidates the link even if booking status remains accepted. |
+| D10: share expiry/privacy | Expire two hours after planned arrival, or two hours after departure if planned arrival is unavailable. Preserve the existing `SharedTrip` field allowlist; no contacts, home addresses, coordinates or other riders. |
 
-For #167, `PendingRating.direction` remains required. Accounts must retain an unknown
-direction as unknown and defer that pending entry until it can be reconciled from trusted
-trip metadata. A reconciliation/backfill mechanism needs agreement before historical
-entries can be listed; neither guessing a direction nor making the API field nullable is
-part of this contract. Rolling out the updated Trips producer first reduces that backlog.
+Ratings are unique per `(trip, authenticated rater, ratee)`, so a driver may rate each
+eligible rider. Visibility is independent per driver–rider pair: both submissions or
+`now >= completedAt + 72 hours`, including when the other person never rates. A late
+submission is visible from creation. Hidden ratings affect neither public average nor
+count. Accounts' ratings and reputation implementation must share this visibility rule.
 
-The event already supplies the trip and driver IDs, departure/completion timestamps and
-each accepted rider's ID and pickup/no-show outcome. Those fields identify rating pairs,
-exclude no-shows and anchor rating windows (#167), and support completed-trip counts
-(#168) without needing direction. First names come from Accounts' own users. No rating
-contents or visibility event is added here: #167 and #168 share the Accounts boundary
-and must reuse its visibility rule when reputation is implemented. API contracts,
-ratings persistence and reputation aggregation are unchanged by this addition.
+Keep PUT/DELETE blocks and the single-user internal lookup returning both block
+directions. Required block checks fail closed with 503 `accounts_unavailable`, not an
+unfiltered/empty successful search or a saved pending request. This differs from an
+unknown no-show count, which allows manual pending review.
+
+`TripCompleted` stays v1 under the [additive-field rule](../libs/events/README.md).
+New producers always populate the completed occurrence's direction. Older readers ignore
+the addition; newer readers accept missing/null. Existing consumer transactions and
+event-ID deduplication remain unchanged; do not rewrite old envelopes or replay side effects.
+
+Before public sharing ships, redact share tokens from application and gateway/access
+logs: common-web currently logs raw paths. This security prerequisite is not implemented
+by the contract amendments.

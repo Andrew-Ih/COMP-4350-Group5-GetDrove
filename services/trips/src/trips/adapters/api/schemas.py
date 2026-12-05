@@ -331,7 +331,6 @@ class RiderSummary(ApiModel):
         ge=1, le=5, description="Average rating; null if they have no ratings yet."
     )
     rating_count: int = Field(ge=0)
-    trip_count: int = Field(ge=0, description="Completed trips, as a driver or rider (#168).")
     no_show_count: int = Field(ge=0)
 
 
@@ -523,8 +522,9 @@ class ShareLink(ApiModel):
     url: str = Field(examples=["https://getdrove.duckdns.org/shared/Yk3…"])
     token: str = Field(description="Signed; part of `url`.")
     expires_at: AwareDatetime = Field(
-        description="Planned arrival plus 2 hours. The link also stops working as soon as the "
-        "trip is completed or cancelled (#81)."
+        description="Planned arrival plus 2 hours, or departure plus 2 hours if planned "
+        "arrival is unavailable. The link also stops working after rider cancellation, "
+        "removal or no-show, or trip completion/cancellation (#81)."
     )
 
 

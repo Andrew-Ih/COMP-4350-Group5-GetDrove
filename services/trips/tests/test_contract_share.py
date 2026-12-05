@@ -7,7 +7,7 @@ from httpx import ASGITransport, AsyncClient
 from pydantic import ValidationError
 
 from common_security.testing import TestAuth
-from trips.adapters.api.schemas import AutoAcceptRules, RiderSummary, SharedTrip, SharedTripVehicle
+from trips.adapters.api.schemas import AutoAcceptRules, SharedTrip, SharedTripVehicle, ShareLink
 from trips.infrastructure.main import create_app
 
 
@@ -39,9 +39,24 @@ def test_required_block_checks_document_fail_closed_accounts_errors() -> None:
     for path, method in [("/search", "get"), ("/{trip_id}/requests", "post")]:
         response = paths[path][method]["responses"]["503"]
         assert "accounts_unavailable" in response["description"]
-        assert "block status" in response["description"]
+        assert "block" in response["description"]
     assert set(AutoAcceptRules.model_fields) == {"enabled", "max_detour_minutes", "min_rating"}
-    assert "trip_count" in RiderSummary.model_fields
+    assert paths["/search"]["get"]["responses"]["503"]["description"].startswith(
+        "Matching or block checks are unavailable right now"
+    )
+
+
+def test_share_expiry_contract_includes_rider_revocation_and_departure_fallback() -> None:
+    paths = create_app().openapi()["paths"]
+    shared = paths["/shared/{token}"]["get"]
+    assert (
+        "not marked no-show" in paths["/{trip_id}/share"]["post"]["responses"]["403"]["description"]
+    )
+    assert "cancellation, removal or no-show" in shared["description"]
+    assert "share_link_expired" in shared["responses"]["410"]["description"]
+    expiry = ShareLink.model_json_schema(by_alias=True)["properties"]["expiresAt"]["description"]
+    assert "departure plus 2 hours" in expiry
+    assert "rider cancellation, removal or no-show" in expiry
 
 
 def test_share_contract_restricts_active_states_and_public_fields() -> None:

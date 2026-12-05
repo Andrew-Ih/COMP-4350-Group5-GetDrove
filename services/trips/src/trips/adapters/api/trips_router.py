@@ -282,8 +282,7 @@ def _auto_accept_out(rules: auto_accept.AutoAcceptRules) -> AutoAcceptRules:
         **UNAUTHORIZED,
         **INVALID,
         503: _problem(
-            "Matching is unavailable, or Accounts cannot establish block status. "
-            "When block status is unknown, do not release search results; fail with 503 (#174)",
+            "Matching or block checks are unavailable right now",
             "routing_unavailable / accounts_unavailable",
         ),
     },
@@ -471,7 +470,6 @@ def _driver_request_response(item: DriverRequest) -> DriverRequestView:
             first_name=item.rider.first_name,
             rating=item.rider.rating,
             rating_count=item.rider.rating_count,
-            trip_count=item.rider.trip_count,
             no_show_count=item.rider.no_show_count,
         ),
         pickup=DriverPickup(
