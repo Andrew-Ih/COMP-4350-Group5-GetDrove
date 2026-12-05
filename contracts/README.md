@@ -118,8 +118,8 @@ Endpoints return 501 until the task in brackets implements them.
 
 ### Decisions: ratings and safety (#74)
 
-These contracts adopt Andrew's review decisions D1–D10; their feature implementation
-remains in the tasks above.
+These decisions were agreed upon during the #522 review. Feature implementation remains
+in the tasks above.
 
 | Decision | Rule |
 |---|---|
