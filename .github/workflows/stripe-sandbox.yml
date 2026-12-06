@@ -6,7 +6,9 @@
 #
 # Needs the repository secret STRIPE_TEST_SECRET_KEY. Without it the run is skipped with a
 # warning rather than failing. A failed run posts to Discord, like the deploy alert.
-# Run it by hand from the Actions tab after changing the payment code.
+# Run it by hand from the Actions tab after changing the payment code. GitHub only schedules
+# it, and only shows "Run workflow", once this file is on main; before that, run the tests
+# locally (docs/testing/regression.md).
 name: Stripe sandbox
 
 on:
