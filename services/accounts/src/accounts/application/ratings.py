@@ -23,9 +23,7 @@ class RecordTripCompletion:
     def __init__(self, repository: RatingRepository) -> None:
         self._repository = repository
 
-    async def __call__(self, trip: CompletedTrip, *, event_id: UUID) -> None:
-        if not await self._repository.record_completion_event(event_id, trip):
-            return
+    async def __call__(self, trip: CompletedTrip) -> None:
         if not await self._repository.record_completion(trip):
             return  # replay cannot reopen or extend a window, or repair historical direction
         if trip.direction is None:
@@ -55,11 +53,11 @@ class SubmitRating:
                 raise TripNotCompletedError()
             rider_id = trip.pair_rider(rater_id, ratee_id)
             window = await uow.ratings.window(trip_id, rider_id, for_update=True)
-            if window is None:
-                raise NotOnTripError()
             # Sample after the lock: waiting must not let a submission cross the deadline.
             now = self._clock.now()
             trip.require_open(now)
+            if window is None:
+                raise NotOnTripError()
             if await uow.ratings.find(trip_id, rater_id, ratee_id) is not None:
                 raise AlreadyRatedError()
             if len(await uow.users.get_many([rater_id, ratee_id])) != 2:

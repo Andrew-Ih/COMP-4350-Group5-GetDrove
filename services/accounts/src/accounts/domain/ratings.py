@@ -56,6 +56,8 @@ class CompletedTrip:
         raise NotOnTripError()
 
     def require_open(self, now: datetime) -> None:
+        if self.direction is None:
+            raise RatingClosedError()
         if now < self.completed_at:
             raise TripNotCompletedError()
         if now >= self.completed_at + SUBMISSION_WINDOW:

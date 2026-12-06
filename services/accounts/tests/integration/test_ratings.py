@@ -18,7 +18,6 @@ from accounts.adapters.persistence.tables import (
     rating_completions,
     rating_windows,
     ratings,
-    trip_completion_events,
 )
 from accounts.adapters.persistence.user_repository import SqlUserRepository
 from accounts.adapters.rating_events import register_rating_handlers
@@ -51,7 +50,7 @@ async def context(session):
         FIXED_NOW,
         "from_campus",
     )
-    await RecordTripCompletion(SqlRatingRepository(session))(trip, event_id=uuid4())
+    await RecordTripCompletion(SqlRatingRepository(session))(trip)
     await session.commit()
     clock, auth, app = FakeClock(), TestAuth(), create_app()
     auth.install(app)
@@ -71,8 +70,8 @@ async def test_pending_both_roles_privacy_order_and_multiple_riders(context, ses
     older = replace(trip, trip_id=uuid4(), departure_at=trip.departure_at - timedelta(days=1))
     historical = replace(trip, trip_id=uuid4(), direction=None)
     repo = SqlRatingRepository(session)
-    await RecordTripCompletion(repo)(older, event_id=uuid4())
-    await RecordTripCompletion(repo)(historical, event_id=uuid4())
+    await RecordTripCompletion(repo)(older)
+    await RecordTripCompletion(repo)(historical)
     await session.commit()
     response = await client.get("/ratings/pending", headers=auth.headers(user_id=driver.id))
     assert response.status_code == 200
@@ -336,7 +335,7 @@ async def test_trip_completed_delivery_replay_and_atomic_retry(session, redis_ur
         patch.setattr(SqlRatingRepository, "add_window", fail_window)
         await consumer.process_once(block_ms=0)
     assert await session.scalar(select(func.count()).select_from(rating_completions)) == 0
-    assert await session.scalar(select(func.count()).select_from(trip_completion_events)) == 0
+    assert await session.scalar(select(func.count()).select_from(rating_windows)) == 0
     assert await session.scalar(select(func.count()).select_from(consumer_tables.processed)) == 0
     await consumer.process_once(block_ms=0)
     # Same event ID and another delivery with a new ID cannot reopen the pair window.
@@ -365,28 +364,15 @@ async def test_trip_completed_delivery_replay_and_atomic_retry(session, redis_ur
     completion = await SqlRatingRepository(session).completion(payload.trip_id)
     assert completion.rider_ids == (rider,) and completion.direction == "to_campus"
     assert (await SqlRatingRepository(session).completion(historical.trip_id)).direction is None
-    facts = {
-        row["event_id"]: row
-        for row in (await session.execute(select(trip_completion_events))).mappings()
-    }
-    assert set(facts) == {
+    empty = await SqlRatingRepository(session).completion(no_shows.trip_id)
+    assert empty.driver_id == driver and empty.rider_ids == () and empty.direction is None
+    processed = await session.scalars(select(consumer_tables.processed.c.event_id))
+    assert set(processed) == {
         event.event_id,
         distinct_event.event_id,
         historical_event.event_id,
         no_show_event.event_id,
     }
-    assert (
-        facts[event.event_id]["trip_id"]
-        == facts[distinct_event.event_id]["trip_id"]
-        == payload.trip_id
-    )
-    assert (
-        facts[event.event_id]["rider_ids"] == facts[distinct_event.event_id]["rider_ids"] == [rider]
-    )
-    assert facts[historical_event.event_id]["direction"] is None
-    assert facts[no_show_event.event_id]["driver_id"] == driver
-    assert facts[no_show_event.event_id]["rider_ids"] == []
-    assert facts[no_show_event.event_id]["direction"] is None
     await redis.aclose()
 
 
@@ -490,3 +476,54 @@ async def test_database_uniqueness_does_not_depend_on_the_application_lock(conte
     # The same driver may still rate another rider on this occurrence.
     await repo.add(replace(first, id=uuid4(), ratee_id=people[2].id), people[2].id)
     assert await session.scalar(select(func.count()).select_from(ratings)) == 2
+
+
+@pytest.mark.parametrize(
+    "case,status,code",
+    [
+        ("driver", 409, "rating_closed"),
+        ("rider", 409, "rating_closed"),
+        ("outsider", 403, "not_on_trip"),
+        ("no_show", 403, "not_on_trip"),
+        ("riders", 403, "not_on_trip"),
+        ("driver_self", 422, "cannot_rate_self"),
+        ("rider_self", 422, "cannot_rate_self"),
+    ],
+)
+async def test_historical_completion_errors_preserve_eligibility_and_self_validation(
+    context,
+    session,
+    case,
+    status,
+    code,
+):
+    client, auth, _, people, trip = context
+    historical = replace(trip, trip_id=uuid4(), direction=None)
+    await RecordTripCompletion(SqlRatingRepository(session))(historical)
+    await session.commit()
+    driver, rider, sibling, no_show, outsider = people
+    rater, ratee = {
+        "driver": (driver.id, rider.id),
+        "rider": (rider.id, driver.id),
+        "outsider": (outsider.id, driver.id),
+        "no_show": (driver.id, no_show.id),
+        "riders": (rider.id, sibling.id),
+        "driver_self": (driver.id, driver.id),
+        "rider_self": (rider.id, rider.id),
+    }[case]
+    response = await client.post(
+        "/ratings", json=body(historical, ratee), headers=auth.headers(user_id=rater)
+    )
+    assert response.status_code == status and response.json()["code"] == code
+    assert await session.scalar(select(func.count()).select_from(ratings)) == 0
+    assert (
+        await session.scalar(
+            select(func.count())
+            .select_from(rating_windows)
+            .where(rating_windows.c.trip_id == historical.trip_id)
+        )
+        == 0
+    )
+    pending = await client.get("/ratings/pending", headers=auth.headers(user_id=rater))
+    assert pending.status_code == 200
+    assert all(p["tripId"] != str(historical.trip_id) for p in pending.json()["items"])

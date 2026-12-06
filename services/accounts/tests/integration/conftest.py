@@ -112,7 +112,7 @@ async def session(database_url: str) -> AsyncIterator[AsyncSession]:
         await conn.execute(
             text(
                 "TRUNCATE accounts.users, accounts.outbox, accounts.rating_completions, "
-                "accounts.trip_completion_events, accounts.processed_events, "
+                "accounts.processed_events, "
                 "accounts.failed_events CASCADE"
             )
         )

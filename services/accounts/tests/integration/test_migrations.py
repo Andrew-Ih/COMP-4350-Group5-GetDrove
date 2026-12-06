@@ -17,7 +17,6 @@ ACCOUNTS_TABLES = {
     "reputation",
     "outbox",
     "rating_completions",
-    "trip_completion_events",
     "rating_windows",
     "ratings",
     "processed_events",

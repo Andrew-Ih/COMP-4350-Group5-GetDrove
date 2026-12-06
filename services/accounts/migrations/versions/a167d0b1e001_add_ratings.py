@@ -48,19 +48,6 @@ def upgrade() -> None:
     sa.PrimaryKeyConstraint('trip_id', name=op.f('pk_rating_completions')),
     schema='accounts'
     )
-    op.create_table('trip_completion_events',
-    sa.Column('event_id', sa.Uuid(), nullable=False),
-    sa.Column('trip_id', sa.Uuid(), nullable=False),
-    sa.Column('driver_id', sa.Uuid(), nullable=False),
-    sa.Column('rider_ids', postgresql.ARRAY(sa.Uuid()), nullable=False),
-    sa.Column('departure_at', sa.DateTime(timezone=True), nullable=False),
-    sa.Column('completed_at', sa.DateTime(timezone=True), nullable=False),
-    sa.Column('direction', sa.String(length=20), nullable=True),
-    sa.CheckConstraint("direction IN ('to_campus', 'from_campus')", name=op.f('ck_trip_completion_events_direction')),
-    sa.PrimaryKeyConstraint('event_id', name=op.f('pk_trip_completion_events')),
-    schema='accounts'
-    )
-    op.create_index('ix_trip_completion_events_trip_id', 'trip_completion_events', ['trip_id'], unique=False, schema='accounts')
     op.create_table('rating_windows',
     sa.Column('trip_id', sa.Uuid(), nullable=False),
     sa.Column('rider_id', sa.Uuid(), nullable=False),
@@ -100,8 +87,6 @@ def downgrade() -> None:
     op.drop_index('ix_rating_windows_reveals_at', table_name='rating_windows', schema='accounts')
     op.drop_table('rating_windows', schema='accounts')
     op.drop_table('rating_completions', schema='accounts')
-    op.drop_index('ix_trip_completion_events_trip_id', table_name='trip_completion_events', schema='accounts')
-    op.drop_table('trip_completion_events', schema='accounts')
     op.drop_table('processed_events', schema='accounts')
     op.drop_table('failed_events', schema='accounts')
     # ### end Alembic commands ###

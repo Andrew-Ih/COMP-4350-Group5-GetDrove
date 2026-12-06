@@ -41,7 +41,7 @@ async def setup():
         FIXED_NOW,
         "to_campus",
     )
-    await RecordTripCompletion(uow.ratings)(trip, event_id=uuid4())
+    await RecordTripCompletion(uow.ratings)(trip)
     return uow, clock, trip, outsider.id
 
 
@@ -160,10 +160,9 @@ async def test_late_submission_is_immediately_visible_but_not_backdated(setup):
 async def test_replay_cannot_extend_windows_or_backfill_historical_direction(setup):
     uow, clock, trip, _ = setup
     historical = replace(trip, trip_id=uuid4(), direction=None)
-    await RecordTripCompletion(uow.ratings)(historical, event_id=uuid4())
+    await RecordTripCompletion(uow.ratings)(historical)
     await RecordTripCompletion(uow.ratings)(
         replace(historical, direction="from_campus", completed_at=clock.now() + timedelta(days=1)),
-        event_id=uuid4(),
     )
     assert await uow.ratings.completion(historical.trip_id) == historical
     assert {p.trip_id for p in await ListPendingRatings(uow, clock)(trip.driver_id)} == {
@@ -189,28 +188,45 @@ def test_comment_limit_and_visibility_before_creation():
     )
 
 
-async def test_per_event_facts_are_immutable_and_independent_of_the_rating_snapshot(setup):
-    uow, _clock, trip, _ = setup
-    historical = replace(trip, trip_id=uuid4(), direction=None)
-    first_event, second_event = uuid4(), uuid4()
-    record = RecordTripCompletion(uow.ratings)
-    await record(historical, event_id=first_event)
-    changed = replace(historical, direction="from_campus", rider_ids=(trip.rider_ids[1],))
-    await record(changed, event_id=first_event)
-    assert uow.ratings.completion_events[first_event] == historical
-    await record(changed, event_id=second_event)
-    assert uow.ratings.completion_events[second_event] == changed
-    assert await uow.ratings.completion(historical.trip_id) == historical
-    assert not any(key[0] == historical.trip_id for key in uow.ratings.windows)
-
-
 async def test_completion_without_picked_up_riders_is_retained_without_rating_prompts(setup):
     uow, clock, trip, _ = setup
-    event_id = uuid4()
     empty = replace(trip, trip_id=uuid4(), rider_ids=())
-    await RecordTripCompletion(uow.ratings)(empty, event_id=event_id)
-    assert uow.ratings.completion_events[event_id] == empty
+    await RecordTripCompletion(uow.ratings)(empty)
     assert await uow.ratings.completion(empty.trip_id) == empty
     assert all(
         p.trip_id != empty.trip_id for p in await ListPendingRatings(uow, clock)(trip.driver_id)
     )
+
+
+@pytest.mark.parametrize(
+    "case,error",
+    [
+        ("driver", RatingClosedError),
+        ("rider", RatingClosedError),
+        ("outsider", NotOnTripError),
+        ("no_show", NotOnTripError),
+        ("riders", NotOnTripError),
+        ("driver_self", CannotRateSelfError),
+        ("rider_self", CannotRateSelfError),
+    ],
+)
+async def test_historical_completion_errors_preserve_eligibility_and_self_validation(
+    setup, case, error
+):
+    uow, clock, trip, outsider = setup
+    historical = replace(trip, trip_id=uuid4(), direction=None)
+    await RecordTripCompletion(uow.ratings)(historical)
+    rater, ratee = {
+        "driver": (trip.driver_id, trip.rider_ids[0]),
+        "rider": (trip.rider_ids[0], trip.driver_id),
+        "outsider": (outsider, trip.driver_id),
+        "no_show": (trip.driver_id, outsider),
+        "riders": trip.rider_ids,
+        "driver_self": (trip.driver_id, trip.driver_id),
+        "rider_self": (trip.rider_ids[0], trip.rider_ids[0]),
+    }[case]
+    with pytest.raises(error):
+        await SubmitRating(uow, clock)(rater, historical.trip_id, ratee, 4, None)
+    assert not uow.committed and not uow.ratings.rows
+    assert not any(key[0] == historical.trip_id for key in uow.ratings.windows)
+    assert all(p.trip_id != historical.trip_id for p in await ListPendingRatings(uow, clock)(rater))

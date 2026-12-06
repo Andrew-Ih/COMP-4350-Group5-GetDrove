@@ -112,7 +112,9 @@ Events are saved to the `outbox` table in the same transaction as the change, th
 Accounts consumes `TripCompleted` from `events.trips`. The completion projection and
 pair windows commit with the consumer's event-ID marker; retries cannot extend a
 window. Missing direction is retained as unknown, with no rating windows or prompts
-and no historical backfill. Only the driver and picked-up riders form rating pairs.
+and no historical backfill. Eligible historical pairs receive 409 `rating_closed`;
+ineligible pairs still receive 403 `not_on_trip`, and self-ratings retain their 422 error.
+Only the driver and picked-up riders form rating pairs.
 
 Each driver-rider window serializes submissions using a row lock. The unique
 `(trip_id, rater_id, ratee_id)` constraint is a second safeguard. A reciprocal submission
@@ -130,21 +132,24 @@ reopening rating windows.
 
 ### Integration with #168
 
-Reuse the existing `TripCompleted` handler and consumer transaction. Each envelope's
-ID, trip, driver, picked-up rider IDs, departure/completion times and nullable direction
-are retained immutably in `trip_completion_events`, even if that trip already has a
-rating snapshot. Repeated event IDs add nothing. Different event IDs remain separate
-(D5), including historical events without direction and trips with no eligible riders.
-The first per-trip `rating_completions` snapshot alone controls rating eligibility;
-later envelopes cannot reopen its windows or backfill its direction.
+#168 will extend the existing `TripCompleted` handler in `adapters/rating_events.py`
+to update reputation counters using the supplied session, in the same transaction as
+`processed_events`, the completion snapshot and rating windows. The consumer's event-ID
+marker deduplicates the whole handler. Counter updates must run for each new event ID,
+including direction-less completions, independently of `RecordTripCompletion`'s
+per-trip guard against reopening windows. Do not register a second handler for that
+event type/version; the shared consumer would replace the existing registration.
 
-#168 can process the retained facts in its own database transaction, recording which
-completion event IDs its counters have applied. That lets it include facts received
-before #168 was deployed without replaying Redis or reimplementing event parsing,
-participant selection or transport deduplication. The consumer's `processed_events`
-marker means facts were retained, not that reputation was updated. #168 must keep
-those two responsibilities separate. It need not register a second stream handler
-(which would replace the existing handler for that event type/version).
+**Deployment dependency:** coordinate the Accounts release containing #167 with #168
+before enabling this consumer, so eligible completions contribute to reputation as
+required by D5. Merging #167 first is safe, but deploying it alone acknowledges completion events and
+records their IDs without updating counters. Adding #168 later will not automatically
+re-run those events: Redis group offsets and `processed_events` already mark them as
+handled. `rating_completions` is one snapshot per trip, not a per-event accounting log,
+and cannot reconstruct separate D5 counts for different event IDs on the same trip.
+If #167 has already been deployed alone, the team must explicitly address that rollout
+gap before relying on completed-trip counts. This PR adds no counters, event replay,
+backfill or reconciliation mechanism, and does not invent historical direction values.
 
 For averages, group `visible_received(user_ids, now)` by ratee and use each rating ID
 once to compute sum/count. Profile/internal-profile reads must use this clock-aware
@@ -154,7 +159,7 @@ could lag that boundary. Do not read unfiltered ratings or wait for a new event.
 Effective visibility is `max(created_at, reveals_at)`, matching the query's two timestamp
 predicates. #167 adds no counters, aggregation, accounting workers or visibility events.
 
-Migration `a167d0b1e001` (after `22fbf82057ee`) adds `trip_completion_events`,
-`rating_completions`, `rating_windows`, `ratings`, and the shared consumer's `processed_events` and
+Migration `a167d0b1e001` (after `22fbf82057ee`) adds `rating_completions`,
+`rating_windows`, `ratings`, and the shared consumer's `processed_events` and
 `failed_events`. Apply it before starting the updated Accounts service. No existing
 rows or contracts change, and no new events are published.

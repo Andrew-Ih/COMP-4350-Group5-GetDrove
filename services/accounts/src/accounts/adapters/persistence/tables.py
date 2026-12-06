@@ -192,22 +192,6 @@ rating_completions = Table(
     CheckConstraint("direction IN ('to_campus', 'from_campus')", name="direction"),
 )
 
-# Immutable facts per envelope, separate from the first per-trip rating snapshot.
-# #168 can consume these by event ID without replaying Redis or guessing direction.
-trip_completion_events = Table(
-    "trip_completion_events",
-    metadata,
-    Column("event_id", Uuid, primary_key=True),
-    Column("trip_id", Uuid, nullable=False),
-    Column("driver_id", Uuid, nullable=False),
-    Column("rider_ids", ARRAY(Uuid), nullable=False),
-    Column("departure_at", DateTime(timezone=True), nullable=False),
-    Column("completed_at", DateTime(timezone=True), nullable=False),
-    Column("direction", String(20), nullable=True),
-    CheckConstraint("direction IN ('to_campus', 'from_campus')", name="direction"),
-    Index("ix_trip_completion_events_trip_id", "trip_id"),
-)
-
 # One lock and visibility boundary per driver-rider pair, not per whole trip.
 rating_windows = Table(
     "rating_windows",

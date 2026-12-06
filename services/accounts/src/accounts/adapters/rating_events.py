@@ -32,5 +32,4 @@ def register_rating_handlers(consumer: StreamConsumer) -> None:
                 data.completed_at,
                 data.direction,
             ),
-            event_id=event.event_id,
         )

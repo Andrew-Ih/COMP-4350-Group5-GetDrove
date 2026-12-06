@@ -193,15 +193,8 @@ class FakeRatings:
     def __init__(self, users: FakeUsers) -> None:
         self.users = users
         self.completions: dict[UUID, CompletedTrip] = {}
-        self.completion_events: dict[UUID, CompletedTrip] = {}
         self.windows: dict[tuple[UUID, UUID], RatingWindow] = {}
         self.rows: dict[tuple[UUID, UUID, UUID], Rating] = {}
-
-    async def record_completion_event(self, event_id: UUID, trip: CompletedTrip) -> bool:
-        if event_id in self.completion_events:
-            return False
-        self.completion_events[event_id] = trip
-        return True
 
     async def record_completion(self, trip: CompletedTrip) -> bool:
         if trip.trip_id in self.completions:

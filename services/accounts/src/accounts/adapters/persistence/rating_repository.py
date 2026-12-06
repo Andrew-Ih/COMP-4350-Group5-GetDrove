@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from accounts.adapters.persistence.tables import rating_completions as completions
 from accounts.adapters.persistence.tables import rating_windows as windows
-from accounts.adapters.persistence.tables import ratings, trip_completion_events, users
+from accounts.adapters.persistence.tables import ratings, users
 from accounts.domain.ratings import CompletedTrip, Direction, PendingRating, Rating, RatingWindow
 
 
@@ -32,15 +32,6 @@ def _rating(row: RowMapping) -> Rating:
 class SqlRatingRepository:
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
-
-    async def record_completion_event(self, event_id: UUID, trip: CompletedTrip) -> bool:
-        result = await self._session.execute(
-            pg_insert(trip_completion_events)
-            .values(event_id=event_id, **asdict(trip))
-            .on_conflict_do_nothing(index_elements=[trip_completion_events.c.event_id])
-            .returning(trip_completion_events.c.event_id)
-        )
-        return result.scalar_one_or_none() is not None
 
     async def record_completion(self, trip: CompletedTrip) -> bool:
         result = await self._session.execute(
