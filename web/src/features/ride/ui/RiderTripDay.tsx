@@ -9,6 +9,7 @@ import { TripChatLink } from "@/features/chat";
 import { RatePrompt } from "@/features/ratings";
 import { canShareTrip, ShareTrip } from "@/features/share";
 import { type TripDay, type TripDayPassenger, useTripDay } from "@/features/drive";
+import { ReportOrBlock } from "@/features/safety";
 import type { ApiError } from "@/shared/api";
 import { cn } from "@/shared/lib/cn";
 import { CAMPUS, type LngLat, type MapMarker, type MapRoute, MapView } from "@/shared/map";
@@ -154,6 +155,7 @@ function DayPanel({ day, me }: { day: TripDay; me: TripDayPassenger | undefined 
       {canShareTrip(day.status, me?.status) && <ShareTrip tripId={day.tripId} className="mt-6" />}
 
       <TripChatLink tripId={day.tripId} className="mt-6" />
+      <ReportOrBlock userId={day.driver.id} firstName={day.driver.firstName} role="driver" tripId={day.tripId} look="button" className="mt-3" />
 
       <Link href="/trips" className="mt-8 inline-block font-bold underline underline-offset-2">
         My trips
