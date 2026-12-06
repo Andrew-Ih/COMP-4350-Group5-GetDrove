@@ -12,7 +12,7 @@ from typing import cast
 
 from fastapi import FastAPI
 from redis.asyncio import Redis
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+from sqlalchemy.ext.asyncio import async_sessionmaker
 from stripe import HTTPXClient
 
 from common_security.dependencies import install_security
@@ -30,6 +30,7 @@ from payments.adapters.persistence.tables import outbox
 from payments.adapters.saved_cards import CustomerSavedCardLookup
 from payments.application.earnings import Term
 from payments.application.ports import SavedCardLookup
+from payments.infrastructure.database import create_database_engine
 from payments.infrastructure.gateway import create_payment_gateway
 from payments.infrastructure.hold_worker import HoldWorker
 from payments.infrastructure.settings import get_settings
@@ -41,7 +42,7 @@ logger = logging.getLogger(__name__)
 def create_app(saved_cards: SavedCardLookup | None = None) -> FastAPI:
     settings = get_settings()
 
-    engine = create_async_engine(settings.database_url, pool_pre_ping=True, hide_parameters=True)
+    engine = create_database_engine(settings.database_url)
     sessions = async_sessionmaker(engine, expire_on_commit=False)
     stripe_http = HTTPXClient(timeout=10)
     gateway = create_payment_gateway(settings, stripe_http) if settings.stripe_secret_key else None
