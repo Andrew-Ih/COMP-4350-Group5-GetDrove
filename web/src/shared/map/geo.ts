@@ -40,3 +40,27 @@ export function boundsOf(points: LngLat[]): [LngLat, LngLat] {
     [Math.max(...lngs), Math.max(...lats)],
   ];
 }
+
+/**
+ * Splits a route where it passes closest to `point`, e.g. a rider's pickup: the part
+ * before and the part after, both including the closest point so they join up. Distances
+ * are planar with longitude scaled for latitude, which is plenty within a city.
+ */
+export function splitRouteAt(route: LngLat[], point: LngLat): { before: LngLat[]; after: LngLat[] } {
+  if (route.length < 2) return { before: [], after: route };
+  const scale = Math.cos((point[1] * Math.PI) / 180);
+  let best = { index: 0, t: 0, distance: Infinity };
+  for (let i = 0; i < route.length - 1; i++) {
+    const [ax, ay] = [route[i]![0] * scale, route[i]![1]];
+    const [bx, by] = [route[i + 1]![0] * scale, route[i + 1]![1]];
+    const [px, py] = [point[0] * scale, point[1]];
+    const lengthSquared = (bx - ax) ** 2 + (by - ay) ** 2;
+    const t = lengthSquared === 0 ? 0 : Math.max(0, Math.min(1, ((px - ax) * (bx - ax) + (py - ay) * (by - ay)) / lengthSquared));
+    const distance = (ax + t * (bx - ax) - px) ** 2 + (ay + t * (by - ay) - py) ** 2;
+    if (distance < best.distance) best = { index: i, t, distance };
+  }
+  const a = route[best.index]!;
+  const b = route[best.index + 1]!;
+  const closest: LngLat = [a[0] + best.t * (b[0] - a[0]), a[1] + best.t * (b[1] - a[1])];
+  return { before: [...route.slice(0, best.index + 1), closest], after: [closest, ...route.slice(best.index + 1)] };
+}
