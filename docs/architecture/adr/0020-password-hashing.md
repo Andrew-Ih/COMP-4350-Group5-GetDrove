@@ -35,4 +35,4 @@ Hash passwords with **Argon2id** using **`argon2-cffi`**, in Python, inside Acco
 
 - Each hash takes tens of milliseconds and 64 MiB of memory, so sign-up and login are slower than other endpoints and count against the load-test budget. Parameters can be tuned later; existing hashes keep working because the parameters are stored in each hash.
 - Hashing doesn't protect against a password being logged before it's hashed. Code review must check that passwords, tokens and emails are never logged. Using Pydantic's `SecretStr` for password fields would hide them from accidental logging, but it changes the generated contract, so it needs the frontend's agreement first.
-- Weak passwords can still be guessed from a leaked hash; the contract's 10-character minimum limits this. Rate limiting login attempts isn't in Sprint 1.
+- Weak passwords can still be guessed from a leaked hash; the contract's 10-character minimum limits this. Rate limiting login attempts isn't in Sprint 1; Sprint 3 added it at the gateway (#190, [deployment](../../deployment/deployment.md#rate-limiting-on-login-signup-and-resend-190)).

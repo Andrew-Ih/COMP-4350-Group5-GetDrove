@@ -31,13 +31,27 @@ function isProblem(body: unknown): body is Problem {
   );
 }
 
+/** The code of the problem for a 429 from the gateway's rate limit (#190). */
+export const RATE_LIMITED = "rate_limited";
+
 /**
  * Turns any failed response into a Problem. Responses that aren't Problem Details
- * (e.g. a 502 page from the gateway while a service restarts) get a generic one.
+ * (e.g. a 502 page from the gateway while a service restarts, or its 429 when logging
+ * in too often) get one made here.
  */
 export function toProblem(response: Response, body: unknown): Problem {
   if (isProblem(body)) {
     return body;
+  }
+  if (response.status === 429) {
+    return {
+      type: "about:blank",
+      title: "Too Many Requests",
+      status: 429,
+      detail: "Too many attempts. Wait a minute, then try again.",
+      instance: new URL(response.url || "http://unknown/").pathname,
+      code: RATE_LIMITED,
+    };
   }
   const unavailable = response.status === 502 || response.status === 503;
   return {
