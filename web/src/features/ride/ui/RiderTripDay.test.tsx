@@ -101,6 +101,7 @@ describe("RiderTripDay", () => {
     expect(screen.getByRole("button", { name: "Report or block Andrew" })).toBeInTheDocument();
     expect(screen.getByText("4.8")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Trip chat" })).toHaveAttribute("href", `/trips/${TRIP_ID}/chat`);
+    expect(screen.getByRole("button", { name: "Share your trip" })).toBeInTheDocument();
     const trip = screen.getByRole("list", { name: "Your trip" });
     expect(trip).toHaveTextContent(/Pickup · .*Osborne St & River Ave.*Drop-off · .*University Centre/);
     expect(await screen.findByText("pickup Osborne St & River Ave")).toBeInTheDocument();
@@ -130,6 +131,7 @@ describe("RiderTripDay", () => {
 
     expect(await screen.findByRole("heading", { name: "You were marked as a no-show" })).toBeInTheDocument();
     expect(screen.getByText(/No-shows are charged their full share/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Share your trip" })).not.toBeInTheDocument();
     expect(await screen.findByText("missed Osborne St & River Ave")).toBeInTheDocument();
   });
 
@@ -139,6 +141,7 @@ describe("RiderTripDay", () => {
 
     expect(await screen.findByRole("heading", { name: "Trip complete" })).toBeInTheDocument();
     expect(screen.getByText(/Your share will be charged to your card/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Share your trip" })).not.toBeInTheDocument();
   });
 
   it("sends the driver to their own page", async () => {

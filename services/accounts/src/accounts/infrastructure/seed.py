@@ -22,7 +22,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from accounts.adapters.clock import SystemClock
 from accounts.adapters.document_storage import FileDocumentStorage
@@ -36,6 +36,7 @@ from accounts.application.seed_drivers import (
     SeedDrivers,
     SeedDriversResult,
 )
+from accounts.infrastructure.database import create_database_engine
 from accounts.infrastructure.settings import get_settings
 from common_web import DomainError, InvalidInputError
 
@@ -111,7 +112,7 @@ async def _main(
     raw_json: str, password: str, make_admin: bool
 ) -> tuple[SeedResult, SeedDriversResult]:
     settings = get_settings()
-    engine = create_async_engine(settings.database_url)
+    engine = create_database_engine(settings.database_url)
     try:
         return await seed(
             raw_json,

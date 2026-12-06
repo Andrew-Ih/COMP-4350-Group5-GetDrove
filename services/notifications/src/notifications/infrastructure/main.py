@@ -13,7 +13,7 @@ from datetime import timedelta
 import httpx
 from fastapi import FastAPI
 from redis.asyncio import Redis
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from common_security.dependencies import install_security
 from common_web.app import install
@@ -31,6 +31,7 @@ from notifications.adapters.events.reminder_handlers import reminder_handlers
 from notifications.adapters.persistence.tables import consumer as consumer_tables
 from notifications.adapters.reminder_scheduler import ReminderScheduler
 from notifications.application.send_verification_email import SendVerificationEmail
+from notifications.infrastructure.database import create_database_engine
 from notifications.infrastructure.settings import get_settings
 
 logger = logging.getLogger(__name__)
@@ -73,7 +74,7 @@ def create_app() -> FastAPI:
     settings = get_settings()
 
     # One connection pool for the whole service; it only connects when first used.
-    engine = create_async_engine(settings.database_url, pool_pre_ping=True)
+    engine = create_database_engine(settings.database_url)
     sessions = async_sessionmaker(engine, expire_on_commit=False)
     # Every email goes through this one sender, minus the addresses it's told to skip
     # (the demo accounts in production, #415).
