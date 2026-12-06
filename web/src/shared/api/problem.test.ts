@@ -25,6 +25,14 @@ describe("toProblem", () => {
     expect(problem.code).toBe("service_unavailable");
   });
 
+  it("turns the gateway's rate limit into rate_limited, asking to wait (#190)", () => {
+    const response = new Response("Too Many Requests", { status: 429, statusText: "Too Many Requests" });
+    const problem = toProblem(response, "Too Many Requests");
+    expect(problem.status).toBe(429);
+    expect(problem.code).toBe("rate_limited");
+    expect(problem.detail).toBe("Too many attempts. Wait a minute, then try again.");
+  });
+
   it("turns any other non-problem body into unexpected_error", () => {
     const response = new Response(null, { status: 500 });
     expect(toProblem(response, undefined).code).toBe("unexpected_error");
