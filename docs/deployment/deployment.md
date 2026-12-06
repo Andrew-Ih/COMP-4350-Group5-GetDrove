@@ -173,7 +173,7 @@ for i in $(seq 1 15); do
 done
 ```
 
-The first 10 answer `401`, the rest `429`; a minute later logging in works again.
+The first 10 answer `401`, then mostly `429`. After the burst of 10, Traefik frees one request every 6 seconds (10 a minute), so if the loop runs slowly an odd `401` can appear among the `429`s; within a minute logging in works normally again.
 
 ## 3. Secrets
 

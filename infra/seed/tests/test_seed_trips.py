@@ -114,10 +114,14 @@ class FakeApi:
         self.asked: list[tuple[str, str, dict[str, Any]]] = []  # (rider, trip id, body)
         self.accepted: list[tuple[str, str]] = []  # (driver, request id)
         self.detail_params: list[dict[str, str]] = []
+        self.rate_limited = 0  # how many logins the gateway refuses with 429 first (#190)
 
     def handle(self, request: httpx.Request) -> httpx.Response:
         path = request.url.path
         if path == "/api/accounts/auth/login":
+            if self.rate_limited:
+                self.rate_limited -= 1
+                return httpx.Response(429, text="Too Many Requests")
             email = json.loads(request.content)["email"]
             if email in self.bad_logins:
                 return httpx.Response(401, json={"code": "invalid_credentials"})
@@ -454,6 +458,29 @@ def test_it_waits_for_trips_to_hear_the_driver_was_approved() -> None:
     assert report.ok
     assert len(api.posted) == 2
     assert waits == [2.0, 2.0]
+
+
+def test_it_waits_out_the_sites_login_rate_limit() -> None:
+    api = FakeApi()
+    api.rate_limited = 2
+    waits: list[float] = []
+
+    report = run(api, driver("Maya", plan(("mon",), time(8, 0))), waits=waits)
+
+    assert report.ok
+    assert waits == [7.0, 7.0]
+
+
+def test_it_says_so_if_the_rate_limit_never_lets_up() -> None:
+    api = FakeApi()
+    api.rate_limited = 100
+    waits: list[float] = []
+
+    report = run(api, driver("Maya", plan(("mon",), time(8, 0))), waits=waits)
+
+    assert report.drivers[0].error is not None
+    assert "rate limit" in report.drivers[0].error
+    assert len(waits) == script.LOGIN_TRIES - 1
 
 
 def test_it_gives_up_if_the_approval_never_arrives() -> None:
