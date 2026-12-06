@@ -78,6 +78,7 @@ section 7 for the seat concurrency test). Those rules are in the testing strateg
 | Every deploy to the live site (a release merged into `main`) | [Deploy](../../.github/workflows/deploy.yml) | `/health` of the home page and every service over HTTPS, a real route from OSRM, then the Playwright smoke test against https://getdrove.duckdns.org |
 | By hand | Actions tab, or `bash scripts/check.sh` locally | CI can be run on any branch with "Run workflow"; `scripts/check.sh` runs the same checks on a laptop before pushing |
 | Pull requests into `develop` and `main`, and every Monday | [CodeQL](../../.github/workflows/codeql.yml) | Security analysis of the Python and TypeScript code (#179) |
+| Pull requests into and pushes to `develop` and `main` | [Trivy](../../.github/workflows/trivy.yml) | Known vulnerabilities in the eight images' packages, HIGH and CRITICAL with a fix (#188) |
 
 Running the suite again after the merge matters because a pull request is tested against
 `develop` as it was when the branch was last updated. Our ruleset makes pull requests into
