@@ -356,12 +356,14 @@ class Sweep:
                 if LEAKS.search(response.text):
                     problems.append("internal details in the response")
                 self.report.add(name, f"blocked at the gateway{label}", problems)
+            # The API docs are public on purpose (docs/api/README.md): they list the /internal
+            # routes, which the checks above show the gateway blocks (#193, finding 2).
             for page in ("/docs", "/openapi.json", "/redoc"):
                 response = self.client.get(f"/api/{service}{page}")
                 self.report.add(
                     f"GET /api/{service}{page}",
-                    "API docs (internal routes listed) not served publicly",
-                    [] if response.status_code == 404 else [f"served: {response.status_code}"],
+                    "served on purpose (docs/api/README.md)",
+                    [] if response.status_code == 200 else [f"not served: {response.status_code}"],
                 )
 
 

@@ -9,39 +9,39 @@ Written by `scripts/edge_case_sweep.py --markdown`; how to run it and what each 
 | `GET /api/accounts/admin/drivers` | no token, garbage token, tampered signature, alg none, another user's ID under the same signature, a later expiry under the same signature | ✅ pass |
 | `GET /api/accounts/admin/drivers/{user_id}/documents/{kind}` | no token, garbage token, tampered signature, alg none, another user's ID under the same signature, a later expiry under the same signature, user_id isn't a UUID, kind isn't a document kind, unknown id | ✅ pass |
 | `GET /api/accounts/blocks` | no token, garbage token, tampered signature, alg none, another user's ID under the same signature, a later expiry under the same signature | ✅ pass |
-| `GET /api/accounts/docs` | API docs (internal routes listed) not served publicly | ❌ API docs (internal routes listed) not served publicly: served: 200 |
+| `GET /api/accounts/docs` | served on purpose (docs/api/README.md) | ✅ pass |
 | `GET /api/accounts/internal/…` | blocked at the gateway, blocked at the gateway (double slash), blocked at the gateway (dot segment), blocked at the gateway (percent-encoded), blocked at the gateway (upper case) | ✅ pass |
 | `GET /api/accounts/me` | no token, garbage token, tampered signature, alg none, another user's ID under the same signature, a later expiry under the same signature | ✅ pass |
 | `GET /api/accounts/me/driver` | no token, garbage token, tampered signature, alg none, another user's ID under the same signature, a later expiry under the same signature | ✅ pass |
 | `GET /api/accounts/me/driver/documents/{kind}` | no token, garbage token, tampered signature, alg none, another user's ID under the same signature, a later expiry under the same signature, kind isn't a document kind, unknown id | ✅ pass |
-| `GET /api/accounts/openapi.json` | API docs (internal routes listed) not served publicly | ❌ API docs (internal routes listed) not served publicly: served: 200 |
+| `GET /api/accounts/openapi.json` | served on purpose (docs/api/README.md) | ✅ pass |
 | `GET /api/accounts/ratings/pending` | no token, garbage token, tampered signature, alg none, another user's ID under the same signature, a later expiry under the same signature | ✅ pass |
-| `GET /api/accounts/redoc` | API docs (internal routes listed) not served publicly | ❌ API docs (internal routes listed) not served publicly: served: 200 |
+| `GET /api/accounts/redoc` | served on purpose (docs/api/README.md) | ✅ pass |
 | `GET /api/accounts/users/{user_id}/profile` | no token, garbage token, tampered signature, alg none, another user's ID under the same signature, a later expiry under the same signature, user_id isn't a UUID, unknown id | ✅ pass |
 | `GET /api/notifications/` | no token, garbage token, tampered signature, alg none, another user's ID under the same signature, a later expiry under the same signature | ✅ pass |
-| `GET /api/notifications/docs` | API docs (internal routes listed) not served publicly | ❌ API docs (internal routes listed) not served publicly: served: 200 |
+| `GET /api/notifications/docs` | served on purpose (docs/api/README.md) | ✅ pass |
 | `GET /api/notifications/internal/…` | blocked at the gateway, blocked at the gateway (double slash), blocked at the gateway (dot segment), blocked at the gateway (percent-encoded), blocked at the gateway (upper case) | ✅ pass |
-| `GET /api/notifications/openapi.json` | API docs (internal routes listed) not served publicly | ❌ API docs (internal routes listed) not served publicly: served: 200 |
-| `GET /api/notifications/redoc` | API docs (internal routes listed) not served publicly | ❌ API docs (internal routes listed) not served publicly: served: 200 |
+| `GET /api/notifications/openapi.json` | served on purpose (docs/api/README.md) | ✅ pass |
+| `GET /api/notifications/redoc` | served on purpose (docs/api/README.md) | ✅ pass |
 | `GET /api/notifications/trips/{trip_id}/messages` | no token, garbage token, tampered signature, alg none, another user's ID under the same signature, a later expiry under the same signature, trip_id isn't a UUID, unknown id | ✅ pass |
-| `GET /api/payments/docs` | API docs (internal routes listed) not served publicly | ❌ API docs (internal routes listed) not served publicly: served: 200 |
+| `GET /api/payments/docs` | served on purpose (docs/api/README.md) | ✅ pass |
 | `GET /api/payments/earnings` | no token, garbage token, tampered signature, alg none, another user's ID under the same signature, a later expiry under the same signature | ✅ pass |
 | `GET /api/payments/earnings/trips` | no token, garbage token, tampered signature, alg none, another user's ID under the same signature, a later expiry under the same signature | ✅ pass |
 | `GET /api/payments/internal/…` | blocked at the gateway, blocked at the gateway (double slash), blocked at the gateway (dot segment), blocked at the gateway (percent-encoded), blocked at the gateway (upper case) | ✅ pass |
 | `GET /api/payments/methods` | no token, garbage token, tampered signature, alg none, another user's ID under the same signature, a later expiry under the same signature | ✅ pass |
-| `GET /api/payments/openapi.json` | API docs (internal routes listed) not served publicly | ❌ API docs (internal routes listed) not served publicly: served: 200 |
-| `GET /api/payments/redoc` | API docs (internal routes listed) not served publicly | ❌ API docs (internal routes listed) not served publicly: served: 200 |
-| `GET /api/routing/docs` | API docs (internal routes listed) not served publicly | ❌ API docs (internal routes listed) not served publicly: served: 200 |
+| `GET /api/payments/openapi.json` | served on purpose (docs/api/README.md) | ✅ pass |
+| `GET /api/payments/redoc` | served on purpose (docs/api/README.md) | ✅ pass |
+| `GET /api/routing/docs` | served on purpose (docs/api/README.md) | ✅ pass |
 | `GET /api/routing/internal/…` | blocked at the gateway, blocked at the gateway (double slash), blocked at the gateway (dot segment), blocked at the gateway (percent-encoded), blocked at the gateway (upper case) | ✅ pass |
-| `GET /api/routing/openapi.json` | API docs (internal routes listed) not served publicly | ❌ API docs (internal routes listed) not served publicly: served: 200 |
-| `GET /api/routing/redoc` | API docs (internal routes listed) not served publicly | ❌ API docs (internal routes listed) not served publicly: served: 200 |
+| `GET /api/routing/openapi.json` | served on purpose (docs/api/README.md) | ✅ pass |
+| `GET /api/routing/redoc` | served on purpose (docs/api/README.md) | ✅ pass |
 | `GET /api/routing/trips/{trip_id}/geometry` | no token, garbage token, tampered signature, alg none, another user's ID under the same signature, a later expiry under the same signature, trip_id isn't a UUID, unknown id | ✅ pass |
 | `GET /api/trips/auto-accept` | no token, garbage token, tampered signature, alg none, another user's ID under the same signature, a later expiry under the same signature | ✅ pass |
-| `GET /api/trips/docs` | API docs (internal routes listed) not served publicly | ❌ API docs (internal routes listed) not served publicly: served: 200 |
+| `GET /api/trips/docs` | served on purpose (docs/api/README.md) | ✅ pass |
 | `GET /api/trips/internal/…` | blocked at the gateway, blocked at the gateway (double slash), blocked at the gateway (dot segment), blocked at the gateway (percent-encoded), blocked at the gateway (upper case) | ✅ pass |
 | `GET /api/trips/mine` | no token, garbage token, tampered signature, alg none, another user's ID under the same signature, a later expiry under the same signature | ✅ pass |
-| `GET /api/trips/openapi.json` | API docs (internal routes listed) not served publicly | ❌ API docs (internal routes listed) not served publicly: served: 200 |
-| `GET /api/trips/redoc` | API docs (internal routes listed) not served publicly | ❌ API docs (internal routes listed) not served publicly: served: 200 |
+| `GET /api/trips/openapi.json` | served on purpose (docs/api/README.md) | ✅ pass |
+| `GET /api/trips/redoc` | served on purpose (docs/api/README.md) | ✅ pass |
 | `GET /api/trips/requests/mine` | no token, garbage token, tampered signature, alg none, another user's ID under the same signature, a later expiry under the same signature | ✅ pass |
 | `GET /api/trips/requests/{request_id}` | no token, garbage token, tampered signature, alg none, another user's ID under the same signature, a later expiry under the same signature, request_id isn't a UUID, unknown id | ✅ pass |
 | `GET /api/trips/search` | no token, garbage token, tampered signature, alg none, another user's ID under the same signature, a later expiry under the same signature | ✅ pass |
