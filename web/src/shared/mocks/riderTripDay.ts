@@ -113,12 +113,13 @@ const ROUTE: RouteFeature = {
   properties: { tripId: RIDER_DEMO_TRIP_ID, distanceMeters: 9_300, durationSeconds: 24 * 60 },
 };
 
-/** What the rider demo trip's share link shows (#80), from the same trip day. */
+/** What the rider demo trip's share link shows (#80), from the same trip day. Only asked
+ * for while the trip is active: once it ends, the share mock answers 410. */
 export function riderDemoSharedTrip(): SharedTrip {
   const day = riderDay();
   const pickup = riderRequest().pickup;
   return {
-    status: day.status,
+    status: day.status === "in_progress" ? "in_progress" : "scheduled",
     direction: day.direction,
     departureAt: day.departureAt,
     driverFirstName: day.driver.firstName,

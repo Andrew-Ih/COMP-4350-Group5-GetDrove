@@ -32,7 +32,7 @@ describe("share model", () => {
   it("describes the ride for someone outside the app", () => {
     expect(sharedHeadline(trip())).toBe("Maya has a ride to campus");
     expect(sharedHeadline(trip({ status: "in_progress" }))).toBe("Maya's ride to campus is under way");
-    expect(sharedHeadline(trip({ direction: "from_campus", status: "completed" }))).toBe("Maya's ride home from campus is complete");
+    expect(sharedHeadline(trip({ direction: "from_campus" }))).toBe("Maya has a ride home from campus");
     expect(sharedStatusLabel(trip({ status: "in_progress" }))).toBe("Under way");
     expect(carDescription(trip())).toBe("Black Mazda 3");
     expect(carDescription(trip({ vehicle: null }))).toBeUndefined();

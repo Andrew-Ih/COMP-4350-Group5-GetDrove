@@ -24,20 +24,15 @@ export function formatWhen(iso: string, now: Date): string {
   return `${day}, ${formatTime(iso)}`;
 }
 
-/** "Scheduled", "Under way", "Completed" or "Cancelled". */
+/** "Scheduled" or "Under way". A link to a trip that has ended returns 410 instead (#81). */
 export function sharedStatusLabel(trip: SharedTrip): string {
-  if (trip.status === "in_progress") return "Under way";
-  if (trip.status === "completed") return "Completed";
-  if (trip.status === "cancelled") return "Cancelled";
-  return "Scheduled";
+  return trip.status === "in_progress" ? "Under way" : "Scheduled";
 }
 
 /** The big line on the shared page: whose ride it is and where it stands. */
 export function sharedHeadline(trip: SharedTrip): string {
   const where = trip.direction === "to_campus" ? "to campus" : "home from campus";
   if (trip.status === "in_progress") return `${trip.riderFirstName}'s ride ${where} is under way`;
-  if (trip.status === "completed") return `${trip.riderFirstName}'s ride ${where} is complete`;
-  if (trip.status === "cancelled") return `${trip.riderFirstName}'s ride ${where} was cancelled`;
   return `${trip.riderFirstName} has a ride ${where}`;
 }
 
