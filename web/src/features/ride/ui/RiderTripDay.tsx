@@ -15,8 +15,9 @@ import { CAMPUS, type LngLat, type MapMarker, type MapRoute, MapView } from "@/s
 import { AppHeader, Avatar, Badge, Button, buttonStyles, Eyebrow, MapLayout, PrivacyNote, Spinner } from "@/shared/ui";
 
 import { useRoute, useSeatRequest } from "../hooks/useTripDetail";
-import { routeCoordinates } from "../model/results";
+import { riderRoutes, routeCoordinates } from "../model/results";
 import { carLine, headline, myEntry, riderStatusLabel, stops } from "../model/riderTripDay";
+import { RouteLegend } from "./RouteLegend";
 
 /**
  * The rider's screen on the day of a trip they have a seat on (#162, mockup 07 without the
@@ -45,9 +46,11 @@ export function RiderTripDay({ tripId }: { tripId: string }) {
     return list;
   }, [day.data?.campusLabel, pickup, mine]);
 
+  // The rider's own part of the route stands out from the driver's (#465).
+  const direction = day.data?.direction ?? "to_campus";
   const routes = useMemo<MapRoute[]>(
-    () => (route.data ? [{ id: "trip", coordinates: routeCoordinates(route.data), style: "primary" }] : []),
-    [route.data],
+    () => (route.data ? riderRoutes(routeCoordinates(route.data), pickup && [pickup.lng, pickup.lat], direction) : []),
+    [route.data, pickup, direction],
   );
   const fitTo = useMemo(() => {
     if (!pickup) return undefined;
@@ -59,7 +62,12 @@ export function RiderTripDay({ tripId }: { tripId: string }) {
     <>
       <AppHeader userName={me.data?.firstName ?? ""} isAdmin={me.data?.roles.includes("admin") ?? false} />
       <MapLayout
-        map={<MapView routes={routes} markers={markers} fitTo={fitTo} />}
+        map={
+          <div className="relative h-full">
+            <MapView routes={routes} markers={markers} fitTo={fitTo} />
+            {routes.length > 1 && <RouteLegend direction={direction} />}
+          </div>
+        }
         panel={
           <>
             {day.status === "pending" && (

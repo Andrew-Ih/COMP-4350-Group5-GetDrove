@@ -1,6 +1,6 @@
 import type { components as Routing } from "@/shared/api/generated/routing";
 import type { components as Trips } from "@/shared/api/generated/trips";
-import type { LngLat } from "@/shared/map";
+import { type LngLat, type MapRoute, splitRouteAt } from "@/shared/map";
 
 import { areaName, type SearchQuery, WHEN_LABEL } from "./search";
 
@@ -88,4 +88,19 @@ export function seatsLeft(seats: number): string {
 /** A route's points from the Routing service, in the map's [lng, lat] order. */
 export function routeCoordinates(route: RouteFeature): LngLat[] {
   return route.geometry.coordinates.map(([lng, lat]) => [lng, lat] as LngLat);
+}
+
+/**
+ * The trip's route on a rider's map (#465): their own part (pickup to campus, or campus to
+ * drop-off) bold, and the driver's part before the pickup or after the drop-off light.
+ * Without a pickup point yet, the whole route is bold.
+ */
+export function riderRoutes(route: LngLat[], pickup: LngLat | undefined, direction: "to_campus" | "from_campus"): MapRoute[] {
+  if (!pickup || route.length < 2) return [{ id: "trip", coordinates: route, style: "primary" }];
+  const { before, after } = splitRouteAt(route, pickup);
+  const [driversPart, ridersPart] = direction === "to_campus" ? [before, after] : [after, before];
+  return [
+    { id: "trip-driver", coordinates: driversPart, style: "light" },
+    { id: "trip", coordinates: ridersPart, style: "primary" },
+  ];
 }

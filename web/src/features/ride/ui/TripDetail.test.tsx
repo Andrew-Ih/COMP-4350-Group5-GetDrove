@@ -188,6 +188,10 @@ describe("TripDetail", () => {
     const map = screen.getByRole("list", { name: "map" });
     expect(await within(map).findByText("route trip")).toBeInTheDocument();
     expect(within(map).getByText("pickup Osborne St & River Ave")).toBeInTheDocument();
+    // The rider's part from the pickup stands out from the driver's part before it (#465).
+    expect(within(map).getByText("route trip-driver")).toBeInTheDocument();
+    expect(screen.getByRole("list", { name: "Map key" })).toHaveTextContent("Your ride");
+    expect(screen.getByRole("list", { name: "Map key" })).toHaveTextContent("Driver, before your pickup");
     expect(within(map).getAllByText(/^stop\s*$/)).toHaveLength(2); // the other points, without labels
     expect(within(map).getByText("route walk")).toBeInTheDocument();
     expect(within(map).getByText("you You")).toBeInTheDocument();
