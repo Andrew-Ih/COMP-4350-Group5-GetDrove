@@ -187,7 +187,6 @@ Migration `a167d0b1e001` (after `22fbf82057ee`) adds `rating_completions`,
 `failed_events`. Apply it before starting the updated Accounts service. No existing
 rows or contracts change, and no new events are published.
 
-
 ## Blocking and reporting (#173)
 
 Authenticated users can block with `PUT /api/accounts/blocks/{userId}` and unblock
@@ -211,3 +210,11 @@ Trips search and seat-request enforcement is the separate consumer task #174;
 existing bookings, cancellation, chat, history and ratings stay unchanged.
 
 The `a173b10c0001` migration adds `accounts.blocks` and `accounts.reports`.
+
+### Known limitation: report retention
+
+Reports currently reference the reporter with `ON DELETE CASCADE`. Deleting a
+reporter's account therefore also deletes the reports they submitted about other
+users. Reports are also deleted when the reported account is deleted. Preserving
+safety records after account deletion would require a separate retention decision
+and migration, such as making the reporter reference nullable with `ON DELETE SET NULL`.

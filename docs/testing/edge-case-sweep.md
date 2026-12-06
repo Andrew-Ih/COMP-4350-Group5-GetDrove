@@ -9,7 +9,7 @@ cases in [`scripts/edge_case_sweep_cases.py`](../../scripts/edge_case_sweep_case
 **Result (6 December 2026, local stack built from this branch: `develop` plus the Payments fix below):** 479 checks on 76 endpoints.
 There were no 500s, no internal details in any response, and every error was Problem Details. We found one bug,
 which is fixed (Payments crashed when no Stripe key was set). One finding is accepted (the API
-docs are public, which the team chose), and two features answer 501 because they aren't built
+docs are public, which the team chose), and share links answer 501 because they aren't built
 yet. The checklist for every endpoint is in
 [edge-case-sweep-results.md](edge-case-sweep-results.md).
 
@@ -52,7 +52,7 @@ automatically. It goes through the gateway, like the app does.
 |---|---|---|---|
 | 1 | **Payments crash-looped on a local stack without a Stripe key.** `docker-compose.yml` passes an unset `PAYMENTS_STRIPE_SECRET_KEY` as `""`, and the settings check refused it because it doesn't start with `sk_test_`. Payments is meant to run without Stripe (card endpoints answer `503 payments_unavailable`), so anyone without a key couldn't use the local stack. The live site has a key, so it wasn't affected. | Medium | **Fixed in #193**: an empty key now means "no Stripe". `test_an_empty_key_means_no_stripe_instead_of_a_crash` sets the variable to `""` the way Compose does; it failed before the fix. |
 | 2 | **The API docs are public.** Each service's Swagger UI (`/docs`), ReDoc (`/redoc`) and `openapi.json` are reachable through the gateway, locally and on the live site, for example `https://getdrove.duckdns.org/api/accounts/docs`. They list the `/internal` routes. Those routes still aren't reachable from outside (every attempt above failed), and the same contracts are in the repository, so this shows the API's shape but no data. | Low | **Accepted.** They're public on purpose: [docs/api/README.md](../api/README.md) points readers to them, and says the internal endpoints show up there but the gateway never exposes them. The same information is in `contracts/` in the repository, so hiding the pages wouldn't make it private. Hiding them would mean changing the live gateway's config before the final release for close to no gain. The sweep now checks that the pages *are* served, and that their `/internal` routes stay unreachable. |
-| 3 | **Endpoints that aren't built yet answer `501`:** share links (`POST /trips/{id}/share`, `GET /trips/shared/{token}`, #79), and blocks and reports (`/accounts/blocks`, `/accounts/reports`, #173). `501` isn't in their contracts. | n/a | **Not built yet.** These endpoints still refuse missing and forged tokens. The sweep reports them as "not built yet" until their issues are done, and then checks them like any other endpoint. |
+| 3 | **Endpoints that aren't built yet answer `501`:** share links (`POST /trips/{id}/share`, `GET /trips/shared/{token}`, #79). `501` isn't in their contracts. | n/a | **Not built yet.** These endpoints still refuse missing and forged tokens. The sweep reports them as "not built yet" until their issues are done, and then checks them like any other endpoint. |
 
 Nothing else failed. In particular:
 - no request produced a 500;

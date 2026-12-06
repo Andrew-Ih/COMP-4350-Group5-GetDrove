@@ -74,10 +74,6 @@ class Outcome:
 NOT_BUILT = {
     "POST /api/trips/{trip_id}/share": "#79",
     "GET /api/trips/shared/{token}": "#79",
-    "PUT /api/accounts/blocks/{user_id}": "#173",
-    "DELETE /api/accounts/blocks/{user_id}": "#173",
-    "GET /api/accounts/blocks": "#173",
-    "POST /api/accounts/reports": "#173",
 }
 
 
