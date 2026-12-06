@@ -8,7 +8,7 @@ Like ``common_security.testing``: for tests only, never used by the running serv
 """
 
 import hashlib
-from collections.abc import Collection, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from typing import Literal, Self
@@ -153,13 +153,27 @@ class FakeDriverProfiles:
 
 
 class FakeReputation:
-    """Rows only for users a test gives numbers to, like the real table."""
+    """In-memory reputation rows, including the real adapter's rating/count updates."""
 
     def __init__(self) -> None:
         self.rows: dict[UUID, Reputation] = {}
 
     async def get_many(self, user_ids: Collection[UUID]) -> dict[UUID, Reputation]:
         return {i: self.rows[i] for i in user_ids if i in self.rows}
+
+    async def lock_many(self, user_ids: Collection[UUID]) -> None:
+        for user_id in user_ids:
+            self.rows.setdefault(user_id, Reputation(user_id))
+
+    async def save_rating_totals(self, totals: Mapping[UUID, tuple[int, int]]) -> None:
+        for user_id, (total, count) in totals.items():
+            previous = self.rows.get(user_id, Reputation(user_id))
+            self.rows[user_id] = replace(previous, rating_sum=total, rating_count=count)
+
+    async def increment_completed(self, user_ids: Collection[UUID]) -> None:
+        for user_id in set(user_ids):
+            previous = self.rows.get(user_id, Reputation(user_id))
+            self.rows[user_id] = replace(previous, trip_count=previous.trip_count + 1)
 
 
 class FakeDocumentStorage:
