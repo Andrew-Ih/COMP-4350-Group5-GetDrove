@@ -6,12 +6,20 @@ script, so it can be run again after any change:
 [`scripts/edge_case_sweep.py`](../../scripts/edge_case_sweep.py), with the hand-written
 cases in [`scripts/edge_case_sweep_cases.py`](../../scripts/edge_case_sweep_cases.py).
 
-**Result (6 December 2026, local stack built from this branch: `develop` plus the Payments fix below):** 479 checks on 76 endpoints.
+**Result (6 December 2026, local stack with Accounts and Routing rebuilt from
+`task/173-blocks-and-reports`, reusing the other running local services):**
+524 checks on 77 endpoints, zero failures. Two share-link checks remain exempted as not built yet (#79).
 There were no 500s, no internal details in any response, and every error was Problem Details. We found one bug,
 which is fixed (Payments crashed when no Stripe key was set). One finding is accepted (the API
 docs are public, which the team chose), and share links answer 501 because they aren't built
 yet. The checklist for every endpoint is in
 [edge-case-sweep-results.md](edge-case-sweep-results.md).
+
+This rerun includes the hand-written cases. The CLI now shares its case registry
+with `edge_case_sweep_cases`, fixing a duplicate-module import that previously
+skipped those cases when running the script directly. All four block/report
+endpoint rows pass; blocking yourself returns `422 cannot_block_self`, and
+reporting yourself returns `422 cannot_report_self`.
 
 ## 1. What it checks
 

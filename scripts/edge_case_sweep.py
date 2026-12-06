@@ -483,5 +483,7 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
+    # Hand-written cases import this module by name; share the CLI registry with them.
+    sys.modules["edge_case_sweep"] = sys.modules[__name__]
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     sys.exit(main())
