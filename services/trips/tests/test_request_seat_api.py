@@ -39,9 +39,25 @@ PICKUP = {
 }
 
 
-def accounts_not_called(request: httpx.Request) -> httpx.Response:
-    """These drivers have no auto-accept rules, so Accounts is never asked for a rating (#43)."""
-    raise AssertionError(f"Accounts was called: {request.url}")
+def accounts(no_shows: int = 0) -> Handler:
+    """Accounts' internal user lookup: every asked-for rider is known, with no ratings yet and
+    ``no_shows`` no-shows. Only asked when the driver has auto-accept rules (#43, #171)."""
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.url.path == "/internal/users", request.url
+        users = [
+            {
+                "id": rider_id,
+                "firstName": "Priya",
+                "rating": None,
+                "ratingCount": 0,
+                "noShowCount": no_shows,
+            }
+            for rider_id in request.url.params.get_list("ids")
+        ]
+        return httpx.Response(200, json={"users": users})
+
+    return handler
 
 
 @pytest.fixture
@@ -147,6 +163,7 @@ async def request_seat(
     routing_handler: Handler | None = None,
     payments_handler: Handler | Callable[[httpx.Request], Awaitable[httpx.Response]] | None = None,
     body: dict[str, Any] | None = None,
+    accounts_handler: Handler | None = None,
 ) -> httpx.Response:
     app, auth, _ = api
     async with (
@@ -159,7 +176,8 @@ async def request_seat(
             base_url="http://payments:8000",
         ) as payments_client,
         httpx.AsyncClient(
-            transport=httpx.MockTransport(accounts_not_called), base_url="http://accounts:8000"
+            transport=httpx.MockTransport(accounts_handler or accounts()),
+            base_url="http://accounts:8000",
         ) as accounts_client,
     ):
         app.state.routing_client = routing_client
@@ -417,7 +435,7 @@ async def request_together(
             transport=httpx.MockTransport(payments()), base_url="http://payments:8000"
         ) as payments_client,
         httpx.AsyncClient(
-            transport=httpx.MockTransport(accounts_not_called), base_url="http://accounts:8000"
+            transport=httpx.MockTransport(accounts()), base_url="http://accounts:8000"
         ) as accounts_client,
     ):
         app.state.routing_client = routing_client
@@ -514,6 +532,18 @@ async def test_a_request_meeting_the_drivers_rules_is_auto_accepted(api: API) ->
             select(trips.c.seats_available).where(trips.c.id == trip.id)
         )
         assert seats.scalar_one() == 2
+
+
+async def test_a_rider_over_the_no_show_limit_stays_pending_for_the_driver(api: API) -> None:
+    """#171: 3 no-shows is over the default limit of 2, so the driver decides."""
+    trip = await add_trip(api)
+    await set_rules(api, max_detour_minutes=5)
+
+    response = await request_seat(api, trip.id, accounts_handler=accounts(no_shows=3))
+
+    assert response.status_code == 201, response.text
+    assert (response.json()["status"], response.json()["autoAccepted"]) == ("pending", False)
+    assert [event["type"] for event in await saved_events(api)] == ["SeatRequested"]
 
 
 async def test_a_request_over_the_drivers_detour_limit_stays_pending(api: API) -> None:

@@ -141,11 +141,15 @@ class FakeRules:
 
 
 class FakeRiders:
-    """Accounts: ``ratings`` maps riders to their rating; unlisted riders are unknown."""
+    """Accounts: ``ratings`` maps riders to their rating; unlisted riders are unknown. Every
+    known rider has ``no_shows`` no-shows."""
 
-    def __init__(self, ratings: dict[UUID, float | None], *, down: bool = False) -> None:
+    def __init__(
+        self, ratings: dict[UUID, float | None], *, down: bool = False, no_shows: int = 0
+    ) -> None:
         self.ratings = ratings
         self.down = down
+        self.no_shows = no_shows
         self.calls = 0
 
     async def get_many(self, rider_ids: object) -> dict[UUID, RiderProfile]:
@@ -153,7 +157,7 @@ class FakeRiders:
         if self.down:
             raise AccountsUnavailableError()
         return {
-            rider: RiderProfile(rider, "Priya", rating, 3 if rating else 0, 0)
+            rider: RiderProfile(rider, "Priya", rating, 3 if rating else 0, self.no_shows)
             for rider, rating in self.ratings.items()
         }
 
@@ -172,6 +176,8 @@ async def request_seat(
     *,
     rating: float | None = None,
     rider_known: bool = True,
+    no_shows: int = 0,
+    max_no_shows: int = 2,
     accounts_down: bool = False,
     seat_free: bool = True,
     seats_available: int = 2,
@@ -182,7 +188,9 @@ async def request_seat(
     trip = make_trip(seats_available)
     requests, events = FakeRequests(seat_free=seat_free, pickups=pickups), FakeEvents()
     routing = FakeRouting(detours)
-    riders = FakeRiders({rider: rating} if rider_known else {}, down=accounts_down)
+    riders = FakeRiders(
+        {rider: rating} if rider_known else {}, down=accounts_down, no_shows=no_shows
+    )
     use_case = RequestSeat(
         trips=FakeTrips(trip),
         requests=requests,  # type: ignore[arg-type]
@@ -192,6 +200,7 @@ async def request_seat(
         events=events,  # type: ignore[arg-type]
         auto_accept=FakeRules(rules),
         riders=riders,
+        max_no_shows=max_no_shows,
     )
     command = RequestSeatCommand(trip.id, rider, Point(49.821, -97.151), "s42", NOW)
     return Run(await use_case.execute(command), requests, events, riders, routing)
@@ -262,11 +271,41 @@ async def test_a_rider_accounts_doesnt_know_waits_for_the_driver() -> None:
     assert run.result.status is RequestStatus.PENDING
 
 
-async def test_without_a_minimum_rating_accounts_isnt_asked() -> None:
-    run = await request_seat(ON, accounts_down=True)
+async def test_without_a_minimum_rating_accounts_is_still_asked_for_no_shows() -> None:
+    run = await request_seat(ON)
 
     assert run.result.status is RequestStatus.ACCEPTED
+    assert run.riders.calls == 1
+
+
+async def test_without_rules_accounts_isnt_asked() -> None:
+    run = await request_seat(None, accounts_down=True)
+
+    assert run.result.status is RequestStatus.PENDING
     assert run.riders.calls == 0
+
+
+async def test_a_rider_at_the_no_show_limit_is_accepted() -> None:
+    run = await request_seat(ON, no_shows=2, max_no_shows=2)
+
+    assert run.result.status is RequestStatus.ACCEPTED
+
+
+async def test_a_rider_over_the_no_show_limit_waits_for_the_driver() -> None:
+    """#171: excluded from auto-accept, but the request is still made, for the driver to
+    decide, and the driver is told about it like any pending request."""
+    run = await request_seat(ON, no_shows=3, max_no_shows=2)
+
+    assert run.result.status is RequestStatus.PENDING
+    assert len(run.requests.added) == 1
+    assert run.events.requested == [run.result] and run.events.accepted == []
+
+
+async def test_if_accounts_cant_give_no_shows_the_request_waits() -> None:
+    run = await request_seat(ON, accounts_down=True)
+
+    assert run.result.status is RequestStatus.PENDING
+    assert len(run.requests.added) == 1
 
 
 async def test_if_the_last_seat_goes_first_the_request_stays_pending() -> None:

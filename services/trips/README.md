@@ -158,6 +158,12 @@ Settings: `TRIPS_PAYMENTS_URL` (default `http://localhost:8004`; Docker Compose 
 
 `TRIPS_ACCOUNTS_URL` (default `http://localhost:8001`; Docker Compose sets `http://accounts:8000`) is the Accounts service, used for the riders' names, ratings and no-shows on the driver's request list (#139).
 
+`TRIPS_AUTO_ACCEPT_MAX_NO_SHOWS` (default `2`) is the most no-shows a rider can have and still
+be auto-accepted (#171). It's the same for every driver. A rider over it, or one whose count
+Accounts can't give, waits for the driver, who sees the count on the request and can still
+accept. With auto-accept on, Accounts is now asked for every new request, not only when the
+driver set a minimum rating.
+
 ## Trip detail (#30)
 
 `GET /{tripId}?lat=&lng=&exclude=` (gateway: `GET /api/trips/{tripId}`) requires authentication and returns one trip, whatever its status:

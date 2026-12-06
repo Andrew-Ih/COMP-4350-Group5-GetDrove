@@ -1,6 +1,9 @@
 """Configuration from environment variables (prefix ``TRIPS_``), with local-dev defaults."""
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from trips.domain.auto_accept import DEFAULT_MAX_NO_SHOWS
 
 
 class Settings(BaseSettings):
@@ -11,6 +14,8 @@ class Settings(BaseSettings):
     payments_url: str = "http://localhost:8004"
     accounts_url: str = "http://localhost:8001"
     redis_url: str = "redis://localhost:6379/0"
+    # Riders with more no-shows than this aren't auto-accepted by any driver (#171).
+    auto_accept_max_no_shows: int = Field(default=DEFAULT_MAX_NO_SHOWS, ge=0)
 
 
 def get_settings() -> Settings:

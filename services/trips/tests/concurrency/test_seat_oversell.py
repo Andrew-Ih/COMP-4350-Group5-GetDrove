@@ -68,8 +68,14 @@ def payments_answers(request: httpx.Request) -> httpx.Response:
     )
 
 
-def accounts_not_called(request: httpx.Request) -> httpx.Response:
-    raise AssertionError(f"Accounts was called: {request.url}")
+def accounts(request: httpx.Request) -> httpx.Response:
+    """Every rider is known, unrated, with no no-shows: auto-accept asks for these (#171)."""
+    assert request.url.path == "/internal/users", request.url
+    users = [
+        {"id": rider_id, "firstName": "Priya", "rating": None, "ratingCount": 0, "noShowCount": 0}
+        for rider_id in request.url.params.get_list("ids")
+    ]
+    return httpx.Response(200, json={"users": users})
 
 
 @pytest.fixture
@@ -87,7 +93,7 @@ async def api() -> AsyncIterator[API]:
             transport=httpx.MockTransport(payments_answers), base_url="http://payments:8000"
         ),
         "accounts_client": httpx.AsyncClient(
-            transport=httpx.MockTransport(accounts_not_called), base_url="http://accounts:8000"
+            transport=httpx.MockTransport(accounts), base_url="http://accounts:8000"
         ),
     }
     for name, client in clients.items():
