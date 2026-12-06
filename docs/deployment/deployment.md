@@ -16,6 +16,7 @@ How the live site is deployed, which secrets it uses, how to tell whether a depl
 | [Release images](../../.github/workflows/release.yml) | A release tag (`vX.Y.Z`) pushed to `main`, or by hand | Copies the release's eight deployed images to DockerHub as `X.Y.Z` and `latest` ([below](#release-images-on-dockerhub)) | No | `DOCKERHUB_TOKEN` (and the `DOCKERHUB_USERNAME` variable) |
 | [Seed demo data](../../.github/workflows/seed-demo.yml) | By hand, from `main` | Creates the demo accounts and their trips on the live site ([infra/seed](../../infra/seed/README.md)) | Adds demo data | `DEPLOY_*`, `DEMO_ACCOUNT_PASSWORD` |
 | [CodeQL](../../.github/workflows/codeql.yml) | Pull requests into `develop` and `main`, and every Monday | Security analysis of the Python and TypeScript code | No | None |
+| [Trivy](../../.github/workflows/trivy.yml) | Pull requests into and pushes to `develop` and `main` | Scans the eight images for HIGH/CRITICAL vulnerabilities that have a fix (#188) | No | None |
 
 Each one's result is a green or red run in the Actions tab and a check on the commit. Only Deploy alerts on Discord, since only it can break the live site.
 
@@ -159,6 +160,21 @@ The production stack is the local one with these differences:
 | OSRM | Built from `infra/osrm/Dockerfile` on your machine, ports 5050/5051 for running Routing outside Docker | The same Dockerfile, built in Actions; no ports, only Routing reaches it |
 | Accounts | Temporary signing key | `ACCOUNTS_ENVIRONMENT=production`: refuses to start without the real key |
 | Limits | None | Memory limit per container, logs rotated at 3 × 10 MB |
+
+### Rate limiting on login, signup and resend (#190)
+
+Traefik limits `POST /api/accounts/auth/login`, `/signup` and `/resend-verification`, together, per IP address: **10 requests a minute on average, at most 10 at once**. Past that it answers `429 Too Many Requests` without reaching Accounts, and the app shows "Too many attempts. Wait a minute, then try again." It's set on the accounts service's labels in [`docker-compose.prod.yml`](../../infra/docker-compose.prod.yml) (router `accounts-auth`, middleware `auth-rate-limit`); the rest of Accounts isn't limited. It only exists on the live site: the local stack has no limit, so tests and load tests aren't slowed down.
+
+It slows down password guessing (10 a minute instead of hundreds) and stops anyone flooding a student's inbox with verification emails. It doesn't stop a guesser spread over many IP addresses, and students behind one shared IP (the same campus Wi-Fi) share the limit, which is why it's generous for one person. To check it after a deploy:
+
+```bash
+for i in $(seq 1 15); do
+  curl -s -o /dev/null -w "%{http_code}\n" -X POST https://getdrove.duckdns.org/api/accounts/auth/login \
+    -H 'Content-Type: application/json' -d '{"email":"nobody@myumanitoba.ca","password":"not-a-real-password"}'
+done
+```
+
+The first 10 answer `401`, then mostly `429`. After the burst of 10, Traefik frees one request every 6 seconds (10 a minute), so if the loop runs slowly an odd `401` can appear among the `429`s; within a minute logging in works normally again.
 
 ## 3. Secrets
 

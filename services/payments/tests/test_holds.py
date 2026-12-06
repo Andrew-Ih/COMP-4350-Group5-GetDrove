@@ -422,3 +422,98 @@ async def test_cancelling_far_ahead_schedule_does_not_wait_or_contact_stripe() -
     s.gateway.cancel.assert_not_awaited()
     s.gateway.retrieve_payment_intent.assert_not_awaited()
     s.events.released.assert_awaited_once()
+
+
+async def test_authorize_waits_for_its_retry_time() -> None:
+    s = Setup()
+    await s.prepare(NOW)
+    s.holds.items[s.hold.request_id] = replace(s.stored, retry_at=NOW + timedelta(seconds=30))
+    await s.use_case.authorize(s.hold.request_id, NOW + timedelta(seconds=29))
+    assert s.stored.status is HoldStatus.SCHEDULED
+    s.gateway.authorize.assert_not_awaited()
+
+
+async def test_a_card_that_needs_3d_secure_fails_the_hold() -> None:
+    s = Setup()
+    s.gateway.authorize.return_value = PaymentIntentResult(
+        "pi_test", PaymentIntentStatus.REQUIRES_ACTION
+    )
+    await s.authorize()
+    assert s.stored.status is HoldStatus.FAILED
+    assert s.stored.stripe_id == "pi_test"
+    s.events.failed.assert_awaited_once_with(s.stored, "authentication_required")
+    s.events.held.assert_not_awaited()
+
+
+async def test_capturing_an_unknown_hold_is_refused() -> None:
+    s = Setup()
+    with pytest.raises(ValueError, match="Unknown payment hold"):
+        await s.use_case.capture(uuid4())
+
+
+async def test_reconcile_stops_if_stripe_returns_a_different_payment() -> None:
+    s = Setup()
+    await s.authorize()
+    s.gateway.retrieve_payment_intent.return_value = PaymentIntentResult(
+        "pi_other", PaymentIntentStatus.REQUIRES_CAPTURE
+    )
+    with pytest.raises(HoldNeedsReconciliationError, match="different PaymentIntent"):
+        await s.use_case.capture(s.hold.request_id, reconcile=True)
+    assert s.stored.status is HoldStatus.AUTHORIZED
+    s.gateway.capture.assert_not_awaited()
+
+
+async def test_release_waits_for_its_retry_time() -> None:
+    s = Setup()
+    await s.authorize()
+    later = NOW + timedelta(seconds=30)
+    s.holds.items[s.hold.request_id] = replace(s.stored, release_requested=True, retry_at=later)
+    await s.use_case.release(s.hold.request_id, later - timedelta(seconds=1))
+    # A hold nobody is retrying is left alone too.
+    s.holds.items[s.hold.request_id] = replace(s.stored, retry_at=None)
+    await s.use_case.release(s.hold.request_id, later)
+    assert s.stored.status is HoldStatus.AUTHORIZED
+    s.gateway.retrieve_payment_intent.assert_not_awaited()
+    s.gateway.cancel.assert_not_awaited()
+
+
+async def test_releasing_a_captured_hold_stops_without_refunding_or_reporting() -> None:
+    s = Setup()
+    await s.authorize()
+    await s.use_case.capture(s.hold.request_id)
+    s.holds.items[s.hold.request_id] = replace(s.stored, release_requested=True, retry_at=NOW)
+    await s.use_case.release(s.hold.request_id, NOW)
+    assert s.stored.status is HoldStatus.CAPTURED
+    assert s.stored.retry_at is None
+    s.gateway.cancel.assert_not_awaited()
+    s.events.released.assert_not_awaited()
+
+
+@pytest.mark.parametrize(
+    "error", [PaymentDeclinedError(), AuthenticationRequiredError(), PaymentGatewayError()]
+)
+async def test_a_refused_cancel_stops_retrying_without_reporting_a_release(error) -> None:
+    s = Setup()
+    await s.authorize()
+    s.holds.items[s.hold.request_id] = replace(s.stored, release_requested=True, retry_at=NOW)
+    s.gateway.retrieve_payment_intent.return_value = PaymentIntentResult(
+        "pi_test", PaymentIntentStatus.REQUIRES_CAPTURE
+    )
+    s.gateway.cancel.side_effect = error
+    await s.use_case.release(s.hold.request_id, NOW)
+    assert s.stored.status is HoldStatus.AUTHORIZED
+    assert s.stored.retry_at is None
+    s.events.released.assert_not_awaited()
+
+
+@pytest.mark.parametrize("error", [PaymentDeclinedError(), AuthenticationRequiredError()])
+async def test_a_replayed_authorization_that_failed_means_no_money_was_held(error) -> None:
+    s = Setup()
+    await s.prepare(NOW)
+    s.holds.items[s.hold.request_id] = replace(s.stored, release_requested=True)
+    s.gateway.authorize.side_effect = error
+    await s.use_case.release(s.hold.request_id, NOW)
+    assert s.stored.status is HoldStatus.RELEASED
+    s.gateway.retrieve_payment_intent.assert_not_awaited()
+    s.gateway.cancel.assert_not_awaited()
+    s.events.released.assert_awaited_once_with(s.stored)
