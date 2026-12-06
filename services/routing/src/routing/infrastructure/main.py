@@ -119,13 +119,18 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             stop.set()
             consumer_task.cancel()
             purge_task.cancel()
-            with contextlib.suppress(asyncio.CancelledError):
-                await consumer_task
-            with contextlib.suppress(asyncio.CancelledError):
-                await purge_task
-            await cache_redis.aclose()
-            await events_redis.aclose()
-            await engine.dispose()
+            try:
+                # A consumer that stopped with an error was logged when it stopped
+                # (_log_if_consumer_stopped); raising it again here would skip the closing
+                # below and leave the connections open.
+                with contextlib.suppress(asyncio.CancelledError, Exception):
+                    await consumer_task
+                with contextlib.suppress(asyncio.CancelledError):
+                    await purge_task
+            finally:
+                await cache_redis.aclose()
+                await events_redis.aclose()
+                await engine.dispose()
 
 
 def create_app() -> FastAPI:
