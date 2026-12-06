@@ -7,13 +7,16 @@ import { useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 
 import { useCurrentUser } from "@/features/auth";
+import { TripChatLink } from "@/features/chat";
+import { ReportOrBlock } from "@/features/safety";
 import type { ApiError } from "@/shared/api";
 import { cn } from "@/shared/lib/cn";
 import { CAMPUS, type LngLat, type MapMarker, type MapRoute, MapView } from "@/shared/map";
 import { AppHeader, Avatar, Button, buttonStyles, Eyebrow, MapLayout, PrivacyNote, Spinner } from "@/shared/ui";
 
 import { useCancelSeatRequest, useProfile, useRequestSeat, useRoute, useSeatRequest, useTripDetail } from "../hooks/useTripDetail";
-import { formatClock, formatMoney, formatWalk, routeCoordinates } from "../model/results";
+import { useWalkLine } from "../hooks/useWalkLine";
+import { formatClock, formatMoney, formatWalk, riderRoutes, routeCoordinates } from "../model/results";
 import { riderTripDayHref, riderTripDayLink } from "../model/riderTripDay";
 import { AREA_RADIUS_METERS, type SearchQuery, toQueryString } from "../model/search";
 import {
@@ -30,6 +33,7 @@ import {
   seatsAndDeparture,
   type TripDetail as Detail,
 } from "../model/tripDetail";
+import { RouteLegend } from "./RouteLegend";
 
 /**
  * A trip opened from the results (#140): the driver, the pickup point and the rider's
@@ -113,8 +117,10 @@ export function TripDetail({
   );
 
   const you = useMemo<LngLat | undefined>(() => (rider ? [rider.lng, rider.lat] : undefined), [rider]);
+  const walkLine = useWalkLine(you, pickup);
   const area = useMemo(() => (you ? { center: you, radiusMeters: AREA_RADIUS_METERS } : undefined), [you]);
   const campus = (trip?.direction === "from_campus" ? trip.origin : trip?.destination) ?? undefined;
+  const direction = trip?.direction ?? "to_campus";
 
   const markers = useMemo<MapMarker[]>(() => {
     const list: MapMarker[] = [
@@ -132,11 +138,12 @@ export function TripDetail({
 
   const mapRoutes = useMemo<MapRoute[]>(() => {
     const list: MapRoute[] = [];
-    if (route.data) list.push({ id: "trip", coordinates: routeCoordinates(route.data), style: "primary" });
-    // A straight dotted line, like on the results: not the exact walking path.
-    if (pickup && you) list.push({ id: "walk", coordinates: [you, [pickup.lng, pickup.lat]], style: "walk" });
+    // The rider's own part, from the chosen pickup, stands out from the driver's (#465).
+    if (route.data) list.push(...riderRoutes(routeCoordinates(route.data), pickup && [pickup.lng, pickup.lat], direction));
+    // The walk along streets, or a straight dotted line until it arrives (#471).
+    if (walkLine) list.push({ id: "walk", coordinates: walkLine, style: "walk" });
     return list;
-  }, [route.data, pickup, you]);
+  }, [route.data, walkLine, pickup, direction]);
 
   // Fit the rider, campus and every pickup point once, so switching pickups doesn't move the map.
   const fitTo = useMemo(() => {
@@ -154,7 +161,12 @@ export function TripDetail({
     <>
       <AppHeader userName={me.data?.firstName ?? ""} isAdmin={me.data?.roles.includes("admin") ?? false} />
       <MapLayout
-        map={<MapView routes={mapRoutes} markers={markers} area={area} fitTo={fitTo} />}
+        map={
+          <div className="relative h-full">
+            <MapView routes={mapRoutes} markers={markers} area={area} fitTo={fitTo} />
+            {mapRoutes.some((r) => r.id === "trip-driver") && <RouteLegend direction={direction} />}
+          </div>
+        }
         panel={
           <>
             <Link href={back.href} className="inline-flex items-center gap-3 font-bold">
@@ -243,6 +255,7 @@ function Trip({
         <Link href={riderTripDayHref(tripId)} className={buttonStyles({ size: "md", fullWidth: true })}>
           {dayLink}
         </Link>
+        <TripChatLink tripId={tripId} />
       </Message>
     );
   }
@@ -286,6 +299,7 @@ function Trip({
           <h1 className="text-3xl leading-tight">{name ?? "Your driver"}</h1>
           {driverLine(profile, vehicle) && <p className="font-semibold">{driverLine(profile, vehicle)}</p>}
           <p className="text-ink-soft">{seatsAndDeparture(trip)}</p>
+          {name && <ReportOrBlock userId={trip.driverId} firstName={name} role="driver" tripId={tripId} className="mt-1" />}
         </div>
       </div>
 
@@ -511,6 +525,7 @@ function RequestArea({
             {dayLink}
           </Link>
         )}
+        <TripChatLink tripId={tripId} />
         {confirming ? (
           <div role="group" aria-label="Cancel your seat?" className="space-y-3 rounded-lg border-2 border-line p-4">
             <p className="font-semibold">Cancel your seat? {driver} will be told, and the seat goes back to other riders.</p>

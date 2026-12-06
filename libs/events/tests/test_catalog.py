@@ -2,18 +2,73 @@
 
 import secrets
 from datetime import UTC, datetime
-from uuid import uuid4
+from typing import ClassVar
+from uuid import UUID, uuid4
 
 import pytest
 from pydantic import ValidationError
 
-from events import EventEnvelope
+from events import EventEnvelope, EventPayload
 from events.catalog import (
     ALL_EVENTS,
+    PassengerOutcome,
     RequestAccepted,
+    TripCompleted,
     UserRegistered,
     VerificationEmailRequested,
 )
+
+
+class LegacyTripCompleted(EventPayload):
+    """The v1 payload before direction was added, to exercise an older deployed reader."""
+
+    event_type: ClassVar[str] = "TripCompleted"
+    trip_id: UUID
+    driver_id: UUID
+    departure_at: datetime
+    completed_at: datetime
+    passengers: list[PassengerOutcome]
+
+
+def _legacy_completion() -> LegacyTripCompleted:
+    now = datetime(2026, 12, 1, 15, tzinfo=UTC)
+    return LegacyTripCompleted(
+        trip_id=uuid4(),
+        driver_id=uuid4(),
+        departure_at=now,
+        completed_at=now,
+        passengers=[PassengerOutcome(request_id=uuid4(), rider_id=uuid4(), status="picked_up")],
+    )
+
+
+@pytest.mark.parametrize("direction", ["to_campus", "from_campus"])
+def test_completion_direction_round_trips_and_older_readers_ignore_it(direction: str) -> None:
+    old = _legacy_completion()
+    event = TripCompleted.model_validate({**old.model_dump(), "direction": direction})
+    envelope = EventEnvelope.wrap(event, producer="trips")
+    received = EventEnvelope.from_json(envelope.to_json())
+
+    assert envelope.version == 1
+    assert envelope.payload["direction"] == direction
+    assert received.payload_as(TripCompleted) == event
+    assert received.payload_as(LegacyTripCompleted) == old
+
+
+@pytest.mark.parametrize("explicit_null", [False, True])
+def test_legacy_completion_has_unknown_direction_without_guessing(explicit_null: bool) -> None:
+    envelope = EventEnvelope.wrap(_legacy_completion(), producer="trips")
+    if explicit_null:
+        envelope.payload["direction"] = None
+    received = EventEnvelope.from_json(envelope.to_json()).payload_as(TripCompleted)
+
+    assert received.direction is None
+    assert received.passengers
+
+
+@pytest.mark.parametrize("direction", ["sideways", "", 1])
+def test_completion_rejects_unknown_directions(direction: object) -> None:
+    with pytest.raises(ValidationError):
+        TripCompleted.model_validate({**_legacy_completion().model_dump(), "direction": direction})
 
 
 def test_user_registered_round_trips_in_camel_case() -> None:
@@ -78,6 +133,8 @@ def test_request_accepted_round_trips_in_camel_case() -> None:
         "departureAt",
         "pickupLabel",
         "direction",
+        "pickupLat",
+        "pickupLng",
         "amountCents",
         "currency",
         "autoAccepted",
@@ -101,6 +158,17 @@ def test_a_request_accepted_published_before_direction_still_reads() -> None:
     event = RequestAccepted.model_validate(_request_accepted_payload())
 
     assert event.direction is None
+
+
+def test_request_accepted_carries_the_pickup_coordinates() -> None:
+    """Routing plans the pickup order from them (#160); older events have none."""
+    event = RequestAccepted.model_validate(
+        {**_request_accepted_payload(), "pickupLat": 49.82, "pickupLng": -97.15}
+    )
+    envelope = EventEnvelope.wrap(event, producer="trips")
+
+    assert (envelope.payload["pickupLat"], envelope.payload["pickupLng"]) == (49.82, -97.15)
+    assert RequestAccepted.model_validate(_request_accepted_payload()).pickup_lat is None
 
 
 def test_request_accepted_refuses_an_unknown_direction() -> None:

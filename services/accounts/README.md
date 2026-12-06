@@ -105,3 +105,84 @@ The contract is [`contracts/openapi/accounts.json`](../../contracts/openapi/acco
 | [`VerificationEmailRequested`](../../contracts/events/verification-email-requested.v1.json) | A student asks for a new link ([#5](https://github.com/Andrew-Ih/COMP-4350-Group5-GetDrove/issues/5)); not for unknown or already-verified emails | Notifications sends the same email ([#93](https://github.com/Andrew-Ih/COMP-4350-Group5-GetDrove/issues/93)) |
 
 Events are saved to the `outbox` table in the same transaction as the change, then sent to the `events.accounts` Redis stream.
+
+## Ratings (#167)
+
+`POST /ratings` and `GET /ratings/pending` use the gateway prefix `/api/accounts`.
+Accounts consumes `TripCompleted` from `events.trips`. The completion projection and
+pair windows commit with the consumer's event-ID marker; retries cannot extend a
+window. Missing direction is retained as unknown, with no rating windows or prompts
+and no historical backfill. Eligible historical pairs receive 409 `rating_closed`;
+ineligible pairs still receive 403 `not_on_trip`, and self-ratings retain their 422 error.
+Only the driver and picked-up riders form rating pairs.
+
+Each driver-rider window serializes submissions using a row lock. The unique
+`(trip_id, rater_id, ratee_id)` constraint is a second safeguard. A reciprocal submission
+releases that pair atomically; otherwise its ratings become visible at completion +
+72 hours. Submission closes exactly at completion + seven days. Neither API exposes
+another person's hidden rating or whether they submitted.
+
+## Reputation (#168)
+
+The public profile and `GET /internal/users` refresh rating sum/count from the shared
+`RatingRepository.visible_received(user_ids, now)` query before returning, then commit
+the same totals to `reputation`. Rating submission also refreshes both participants in
+its transaction, including reciprocal and immediately-visible late submissions.
+`Reputation.rating` retains the two-decimal average, or null with count zero when unrated.
+Hidden ratings affect neither the public average nor its count. Trips' existing batch
+HTTP lookup uses the internal endpoint, so driver request lists receive the same values;
+no `RiderSummary.tripCount` field is added.
+
+Time-only release at exactly completion + 72 hours needs no new event, submission or
+background worker. An idle stored cache row retains its last observation until a rating
+submission or profile read refreshes it; every public/internal read refreshes before
+returning. Direct reads of this cache must not substitute for the clock-aware source.
+Aggregation is implemented once in `application/reputation.py`, with batch queries and
+writes rather than one query per rider.
+
+Unchanged profile reads compare cached totals with the authoritative visible-only query
+without writes or row locks, including unrated users with no reputation row. A changed
+observation locks the requested users' rows in UUID order, samples the clock again and
+recomputes before persisting; the optimistic snapshot is never written. SQL also avoids
+an UPDATE (including `updated_at`) if another writer already stored the same totals.
+Responses retain their sampled authoritative totals rather than substituting a cache
+observation that changes concurrently. Changed batches may initialize zero rows as
+stable lock keys. Queries and writes remain
+batched, with no per-user query loop. Closing a read-only transaction with COMMIT creates
+no reputation data write.
+
+Rating sum/count updates preserve completed-trip and no-show counts; atomic completion
+increments preserve rating totals. Only local database work runs under the ordered locks.
+The existing public late-cancellation placeholder is unchanged (#134); this task adds no
+no-show or late-cancellation counting/display feature.
+
+The existing `TripCompleted` handler updates counters, its completion snapshot and rating
+windows in the consumer transaction containing `processed_events`. Counter updates run
+for each new event ID, independently of the per-trip rating-window guard. They include
+the driver and distinct picked-up riders, exclude no-shows, and count the driver for an
+empty/all-no-show roster. Missing direction still increments counts but creates no rating
+windows/prompts. Repeated event IDs are skipped by the existing consumer; distinct IDs
+for the same trip count separately under D5. Failure rolls back counters and event state
+together. No second consumer, accounting ledger or worker is introduced.
+
+### Deployment dependency
+
+#168 must be present when the #167 consumer first handles completions if D5 accounting
+is to include every event. Previously acknowledged `TripCompleted` events will not
+replay automatically, and the per-trip snapshot cannot reconstruct per-event counts.
+No historical backfill, direction inference or replay mechanism is added here.
+
+The repository's latest recorded successful production deployment uses `fa711a9`
+(before #523); the normal workflow deploys main, while develop only builds images.
+There is no recorded production deployment of #167 alone. Live container versions and
+out-of-band deployments could not be verified from repository evidence, so that remains
+an unresolved rollout concern. Confirm the deployed Accounts version and any already
+processed completions before release; do not assume missing counts will repair themselves.
+
+#168 needs no new migration: the existing reputation columns and constraints support
+both aggregates and counters. API/event contracts and generated frontend types are unchanged.
+
+Migration `a167d0b1e001` (after `22fbf82057ee`) adds `rating_completions`,
+`rating_windows`, `ratings`, and the shared consumer's `processed_events` and
+`failed_events`. Apply it before starting the updated Accounts service. No existing
+rows or contracts change, and no new events are published.

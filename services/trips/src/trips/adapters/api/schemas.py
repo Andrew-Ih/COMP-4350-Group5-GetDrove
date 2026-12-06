@@ -522,8 +522,9 @@ class ShareLink(ApiModel):
     url: str = Field(examples=["https://getdrove.duckdns.org/shared/Yk3…"])
     token: str = Field(description="Signed; part of `url`.")
     expires_at: AwareDatetime = Field(
-        description="Planned arrival plus 2 hours. The link also stops working as soon as the "
-        "trip is completed or cancelled (#81)."
+        description="Planned arrival plus 2 hours, or departure plus 2 hours if planned "
+        "arrival is unavailable. The link also stops working after rider cancellation, "
+        "removal or no-show, or trip completion/cancellation (#81)."
     )
 
 
@@ -538,7 +539,10 @@ class SharedTrip(ApiModel):
     """What someone outside the app sees from a share link (#80): no contact details, no
     home addresses, no other riders."""
 
-    status: TripStatus = Field(description="scheduled, in_progress or completed.")
+    status: Literal["scheduled", "in_progress"] = Field(
+        description="Only active trips are returned. Completed or cancelled trips return "
+        "410 share_link_expired, never a completed/cancelled SharedTrip (#81)."
+    )
     direction: Direction
     departure_at: AwareDatetime
     driver_first_name: str = Field(examples=["Andrew"])

@@ -6,6 +6,10 @@ the row once its transaction commits. Two people posting at the same moment coul
 42 next time, and never sees 41. So every write locks its trip's ``trip_chat_state`` row
 first (``SELECT … FOR UPDATE``) and keeps the lock until it commits: the next write to the
 same trip waits, so IDs appear in order. Different trips don't wait for each other.
+
+Posting also takes the lock before checking who's a member (``SendChatMessage``), and the
+event that removes a rider takes it too (it writes "rider left"), so a rider removed at the
+same moment can't post after losing access.
 """
 
 from typing import Any
@@ -52,7 +56,7 @@ class SQLAlchemyTripChats:
         return None if row is None else _chat(row)
 
     async def add_message(self, trip_id: UUID, sender_id: UUID, body: str) -> ChatMessage | None:
-        chat = await self._lock(trip_id)
+        chat = await self.lock(trip_id)
         if chat is None:
             return None
         if chat.closed:
@@ -67,7 +71,7 @@ class SQLAlchemyTripChats:
         # Unlike add_message, this doesn't refuse a closed chat, on purpose: the events that
         # close a chat write their own system message just before closing it, and nothing is
         # accepted, declined or cancelled on a trip after it's completed or cancelled.
-        if await self._lock(trip_id) is None:
+        if await self.lock(trip_id) is None:
             return None
         return await self._insert(
             trip_id=trip_id,
@@ -83,7 +87,7 @@ class SQLAlchemyTripChats:
         rows = await self.session.execute(query.order_by(chat_messages.c.id).limit(limit))
         return [_message(row) for row in rows.mappings()]
 
-    async def _lock(self, trip_id: UUID) -> TripChat | None:
+    async def lock(self, trip_id: UUID) -> TripChat | None:
         """Locks the trip's chat row until this transaction ends (see the module docstring)."""
         row = (
             (

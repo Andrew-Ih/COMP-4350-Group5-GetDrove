@@ -19,6 +19,7 @@ import { maya } from "./data";
 
 type TripDay = Trips["schemas"]["TripDay"];
 type SeatRequest = Trips["schemas"]["SeatRequest"];
+type SharedTrip = Trips["schemas"]["SharedTrip"];
 type RouteFeature = Routing["schemas"]["RouteFeature"];
 
 export const RIDER_DEMO_TRIP_ID = "77777777-7777-4777-8777-777777777777";
@@ -41,6 +42,11 @@ export function resetRiderTripDay(at = Date.now()) {
 /** 0 scheduled, 1 started, 2 picked up, 3 completed. */
 function step(): number {
   return Math.min(3, Math.floor((Date.now() - startedAt) / RIDER_DEMO_STEP_MS));
+}
+
+/** Whether the rider demo trip has completed (its driver can then be rated). */
+export function riderDemoCompleted(): boolean {
+  return step() === 3;
 }
 
 function riderDay(): TripDay {
@@ -106,6 +112,25 @@ const ROUTE: RouteFeature = {
   },
   properties: { tripId: RIDER_DEMO_TRIP_ID, distanceMeters: 9_300, durationSeconds: 24 * 60 },
 };
+
+/** What the rider demo trip's share link shows (#80), from the same trip day. Only asked
+ * for while the trip is active: once it ends, the share mock answers 410. */
+export function riderDemoSharedTrip(): SharedTrip {
+  const day = riderDay();
+  const pickup = riderRequest().pickup;
+  return {
+    status: day.status === "in_progress" ? "in_progress" : "scheduled",
+    direction: day.direction,
+    departureAt: day.departureAt,
+    driverFirstName: day.driver.firstName,
+    vehicle: day.driver.vehicle,
+    riderFirstName: maya.firstName,
+    pickupLabel: pickup.label,
+    plannedPickupAt: day.passengers[0]?.plannedPickupAt ?? null,
+    plannedArrivalAt: day.plannedArrivalAt,
+    campusLabel: day.campusLabel,
+  };
+}
 
 export const riderTripDayHandlers = [
   http.get(`*/api/trips/${RIDER_DEMO_TRIP_ID}/day`, async () => {

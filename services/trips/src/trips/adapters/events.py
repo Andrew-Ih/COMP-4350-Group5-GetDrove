@@ -88,6 +88,7 @@ class OutboxTripEvents:
                 driver_id=trip.driver_id,
                 departure_at=trip.departure_at,
                 completed_at=trip.completed_at,
+                direction=trip.direction.value,
                 passengers=[
                     PassengerOutcome(
                         request_id=p.request_id,
@@ -146,6 +147,8 @@ class OutboxTripEvents:
                 # So consumers know whether the label is the pickup (to campus) or the
                 # drop-off (leaving campus, picked up on campus) (#352, #354).
                 direction=trip.direction.value,
+                pickup_lat=request.pickup.lat,
+                pickup_lng=request.pickup.lng,
                 amount_cents=request.cost.amount_cents,
                 currency=request.cost.currency,
                 auto_accepted=request.auto_accepted,
