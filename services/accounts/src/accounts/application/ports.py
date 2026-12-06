@@ -3,7 +3,7 @@
 Adapters implement these, and tests use in-memory fakes.
 """
 
-from collections.abc import Collection, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from datetime import datetime, timedelta
 from typing import Protocol, Self
 from uuid import UUID
@@ -160,6 +160,18 @@ class ReputationRepository(Protocol):
     async def get_many(self, user_ids: Collection[UUID]) -> dict[UUID, Reputation]:
         """These users' reputations, in one query. Users with no row yet are left out:
         their numbers are all zero."""
+        ...
+
+    async def lock_many(self, user_ids: Collection[UUID]) -> None:
+        """Ensure rows exist and lock them in UUID order until the caller commits."""
+        ...
+
+    async def save_rating_totals(self, totals: Mapping[UUID, tuple[int, int]]) -> None:
+        """Replace only rating sum/count, preserving completed trips and no-shows."""
+        ...
+
+    async def increment_completed(self, user_ids: Collection[UUID]) -> None:
+        """Atomically add one completion per distinct participant; never commit."""
         ...
 
 

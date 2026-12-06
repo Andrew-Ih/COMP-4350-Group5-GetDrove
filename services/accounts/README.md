@@ -122,42 +122,65 @@ releases that pair atomically; otherwise its ratings become visible at completio
 72 hours. Submission closes exactly at completion + seven days. Neither API exposes
 another person's hidden rating or whether they submitted.
 
-`RatingRepository.visible_received(user_ids, now)` is the visible-only read boundary
-for #168. Its clock predicate includes ratings released by time alone, without another
-submission or a background write. A late rating is visible from its own creation,
-never backdated. #168 must use that predicate for aggregation and handle timed releases;
-this task does not update reputation or completed-trip counters. Counter deduplication
-remains per event ID (D5), independently of the per-trip replay guard used to prevent
-reopening rating windows.
+## Reputation (#168)
 
-### Integration with #168
+The public profile and `GET /internal/users` refresh rating sum/count from the shared
+`RatingRepository.visible_received(user_ids, now)` query before returning, then commit
+the same totals to `reputation`. Rating submission also refreshes both participants in
+its transaction, including reciprocal and immediately-visible late submissions.
+`Reputation.rating` retains the two-decimal average, or null with count zero when unrated.
+Hidden ratings affect neither the public average nor its count. Trips' existing batch
+HTTP lookup uses the internal endpoint, so driver request lists receive the same values;
+no `RiderSummary.tripCount` field is added.
 
-#168 will extend the existing `TripCompleted` handler in `adapters/rating_events.py`
-to update reputation counters using the supplied session, in the same transaction as
-`processed_events`, the completion snapshot and rating windows. The consumer's event-ID
-marker deduplicates the whole handler. Counter updates must run for each new event ID,
-including direction-less completions, independently of `RecordTripCompletion`'s
-per-trip guard against reopening windows. Do not register a second handler for that
-event type/version; the shared consumer would replace the existing registration.
+Time-only release at exactly completion + 72 hours needs no new event, submission or
+background worker. An idle stored cache row retains its last observation until a rating
+submission or profile read refreshes it; every public/internal read refreshes before
+returning. Direct reads of this cache must not substitute for the clock-aware source.
+Aggregation is implemented once in `application/reputation.py`, with batch queries and
+writes rather than one query per rider.
 
-**Deployment dependency:** coordinate the Accounts release containing #167 with #168
-before enabling this consumer, so eligible completions contribute to reputation as
-required by D5. Merging #167 first is safe, but deploying it alone acknowledges completion events and
-records their IDs without updating counters. Adding #168 later will not automatically
-re-run those events: Redis group offsets and `processed_events` already mark them as
-handled. `rating_completions` is one snapshot per trip, not a per-event accounting log,
-and cannot reconstruct separate D5 counts for different event IDs on the same trip.
-If #167 has already been deployed alone, the team must explicitly address that rollout
-gap before relying on completed-trip counts. This PR adds no counters, event replay,
-backfill or reconciliation mechanism, and does not invent historical direction values.
+Unchanged profile reads compare cached totals with the authoritative visible-only query
+without writes or row locks, including unrated users with no reputation row. A changed
+observation locks the requested users' rows in UUID order, samples the clock again and
+recomputes before persisting; the optimistic snapshot is never written. SQL also avoids
+an UPDATE (including `updated_at`) if another writer already stored the same totals.
+Responses retain their sampled authoritative totals rather than substituting a cache
+observation that changes concurrently. Changed batches may initialize zero rows as
+stable lock keys. Queries and writes remain
+batched, with no per-user query loop. Closing a read-only transaction with COMMIT creates
+no reputation data write.
 
-For averages, group `visible_received(user_ids, now)` by ratee and use each rating ID
-once to compute sum/count. Profile/internal-profile reads must use this clock-aware
-source (or refresh stored aggregates from it) to reflect the exact 72-hour boundary.
-Submission-triggered updates alone would miss timed releases; a periodic refresh alone
-could lag that boundary. Do not read unfiltered ratings or wait for a new event.
-Effective visibility is `max(created_at, reveals_at)`, matching the query's two timestamp
-predicates. #167 adds no counters, aggregation, accounting workers or visibility events.
+Rating sum/count updates preserve completed-trip and no-show counts; atomic completion
+increments preserve rating totals. Only local database work runs under the ordered locks.
+The existing public late-cancellation placeholder is unchanged (#134); this task adds no
+no-show or late-cancellation counting/display feature.
+
+The existing `TripCompleted` handler updates counters, its completion snapshot and rating
+windows in the consumer transaction containing `processed_events`. Counter updates run
+for each new event ID, independently of the per-trip rating-window guard. They include
+the driver and distinct picked-up riders, exclude no-shows, and count the driver for an
+empty/all-no-show roster. Missing direction still increments counts but creates no rating
+windows/prompts. Repeated event IDs are skipped by the existing consumer; distinct IDs
+for the same trip count separately under D5. Failure rolls back counters and event state
+together. No second consumer, accounting ledger or worker is introduced.
+
+### Deployment dependency
+
+#168 must be present when the #167 consumer first handles completions if D5 accounting
+is to include every event. Previously acknowledged `TripCompleted` events will not
+replay automatically, and the per-trip snapshot cannot reconstruct per-event counts.
+No historical backfill, direction inference or replay mechanism is added here.
+
+The repository's latest recorded successful production deployment uses `fa711a9`
+(before #523); the normal workflow deploys main, while develop only builds images.
+There is no recorded production deployment of #167 alone. Live container versions and
+out-of-band deployments could not be verified from repository evidence, so that remains
+an unresolved rollout concern. Confirm the deployed Accounts version and any already
+processed completions before release; do not assume missing counts will repair themselves.
+
+#168 needs no new migration: the existing reputation columns and constraints support
+both aggregates and counters. API/event contracts and generated frontend types are unchanged.
 
 Migration `a167d0b1e001` (after `22fbf82057ee`) adds `rating_completions`,
 `rating_windows`, `ratings`, and the shared consumer's `processed_events` and

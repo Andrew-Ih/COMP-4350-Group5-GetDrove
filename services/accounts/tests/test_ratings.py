@@ -41,7 +41,7 @@ async def setup():
         FIXED_NOW,
         "to_campus",
     )
-    await RecordTripCompletion(uow.ratings)(trip)
+    await RecordTripCompletion(uow.ratings, uow.reputation)(trip)
     return uow, clock, trip, outsider.id
 
 
@@ -160,8 +160,8 @@ async def test_late_submission_is_immediately_visible_but_not_backdated(setup):
 async def test_replay_cannot_extend_windows_or_backfill_historical_direction(setup):
     uow, clock, trip, _ = setup
     historical = replace(trip, trip_id=uuid4(), direction=None)
-    await RecordTripCompletion(uow.ratings)(historical)
-    await RecordTripCompletion(uow.ratings)(
+    await RecordTripCompletion(uow.ratings, uow.reputation)(historical)
+    await RecordTripCompletion(uow.ratings, uow.reputation)(
         replace(historical, direction="from_campus", completed_at=clock.now() + timedelta(days=1)),
     )
     assert await uow.ratings.completion(historical.trip_id) == historical
@@ -191,7 +191,7 @@ def test_comment_limit_and_visibility_before_creation():
 async def test_completion_without_picked_up_riders_is_retained_without_rating_prompts(setup):
     uow, clock, trip, _ = setup
     empty = replace(trip, trip_id=uuid4(), rider_ids=())
-    await RecordTripCompletion(uow.ratings)(empty)
+    await RecordTripCompletion(uow.ratings, uow.reputation)(empty)
     assert await uow.ratings.completion(empty.trip_id) == empty
     assert all(
         p.trip_id != empty.trip_id for p in await ListPendingRatings(uow, clock)(trip.driver_id)
@@ -215,7 +215,7 @@ async def test_historical_completion_errors_preserve_eligibility_and_self_valida
 ):
     uow, clock, trip, outsider = setup
     historical = replace(trip, trip_id=uuid4(), direction=None)
-    await RecordTripCompletion(uow.ratings)(historical)
+    await RecordTripCompletion(uow.ratings, uow.reputation)(historical)
     rater, ratee = {
         "driver": (trip.driver_id, trip.rider_ids[0]),
         "rider": (trip.rider_ids[0], trip.driver_id),
