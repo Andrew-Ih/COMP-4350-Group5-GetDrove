@@ -110,6 +110,7 @@ Releases are prepared and merged by the **GitHub Manager (Andrew)**, as set out 
    git tag -a v0.2.0 -m "Release 0.2.0"
    git push origin v0.2.0
    ```
+   Pushing the tag also publishes the release's images to DockerHub ([Release images](../deployment/deployment.md#release-images-on-dockerhub)); check that its run is green.
    Then create a GitHub Release from the tag with a short summary of what's included.
    If this release is a sprint submission, also tag it as described in [Milestone submission tags](#milestone-submission-tags).
 5. Bring `main` back into `develop`, so `develop` has the release's merge commit and any fixes made during the release. Do this **after every release, even when nothing was fixed on the release branch**; otherwise the next release pull request is "behind" `main`, and clicking **Update branch** on it makes the deploy rebuild every image instead of reusing `develop`'s:
