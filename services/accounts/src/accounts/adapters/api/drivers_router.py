@@ -289,8 +289,10 @@ async def reject_driver(
         404: _problem("No user with this ID", "user_not_found"),
     },
 )
-async def public_profile(user_id: UUID, user: AuthenticatedUser, uow: Uow) -> PublicProfile:
-    summary = await GetPublicProfile(uow)(user_id)
+async def public_profile(
+    user_id: UUID, user: AuthenticatedUser, uow: Uow, clock: AppClock
+) -> PublicProfile:
+    summary = await GetPublicProfile(uow, clock)(user_id)
     vehicle = summary.vehicle
     return PublicProfile(
         id=summary.user.id,
@@ -315,9 +317,9 @@ async def public_profile(user_id: UUID, user: AuthenticatedUser, uow: Uow) -> Pu
     description="For Trips (the driver's list of requests, auto-accept). No email.",
     responses=INVALID,
 )
-async def internal_users(ids: UserIds, uow: Uow) -> InternalUsers:
+async def internal_users(ids: UserIds, uow: Uow, clock: AppClock) -> InternalUsers:
     return InternalUsers(
-        users=[_internal_user_out(summary) for summary in await LookUpUsers(uow)(ids)]
+        users=[_internal_user_out(summary) for summary in await LookUpUsers(uow, clock)(ids)]
     )
 
 

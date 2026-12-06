@@ -13,11 +13,13 @@ from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from accounts.adapters.api.dependencies import get_clock
 from accounts.adapters.persistence.rating_repository import SqlRatingRepository
+from accounts.adapters.persistence.reputation_repository import SqlReputationRepository
 from accounts.adapters.persistence.tables import consumer as consumer_tables
 from accounts.adapters.persistence.tables import (
     rating_completions,
     rating_windows,
     ratings,
+    reputation,
 )
 from accounts.adapters.persistence.user_repository import SqlUserRepository
 from accounts.adapters.rating_events import register_rating_handlers
@@ -50,7 +52,7 @@ async def context(session):
         FIXED_NOW,
         "from_campus",
     )
-    await RecordTripCompletion(SqlRatingRepository(session))(trip)
+    await RecordTripCompletion(SqlRatingRepository(session), SqlReputationRepository(session))(trip)
     await session.commit()
     clock, auth, app = FakeClock(), TestAuth(), create_app()
     auth.install(app)
@@ -70,8 +72,8 @@ async def test_pending_both_roles_privacy_order_and_multiple_riders(context, ses
     older = replace(trip, trip_id=uuid4(), departure_at=trip.departure_at - timedelta(days=1))
     historical = replace(trip, trip_id=uuid4(), direction=None)
     repo = SqlRatingRepository(session)
-    await RecordTripCompletion(repo)(older)
-    await RecordTripCompletion(repo)(historical)
+    await RecordTripCompletion(repo, SqlReputationRepository(session))(older)
+    await RecordTripCompletion(repo, SqlReputationRepository(session))(historical)
     await session.commit()
     response = await client.get("/ratings/pending", headers=auth.headers(user_id=driver.id))
     assert response.status_code == 200
@@ -267,6 +269,8 @@ async def test_concurrent_duplicate_and_reciprocal_submissions(context, session)
         (driver.id, second.id),
         (second.id, driver.id),
     }
+    stats = await SqlReputationRepository(session).get_many([driver.id, first.id, second.id])
+    assert [stats[p.id].rating_count for p in (driver, first, second)] == [1, 0, 1]
 
 
 async def test_rating_and_early_release_roll_back_together(context, session, monkeypatch):
@@ -311,7 +315,14 @@ async def test_trip_completed_delivery_replay_and_atomic_retry(session, redis_ur
     )
     register_rating_handlers(consumer)
     await consumer.ensure_groups()
-    driver, rider, no_show = uuid4(), uuid4(), uuid4()
+    participants = [
+        User.register(Email.parse(f"event{i}@myumanitoba.ca"), "unused", "Event", "User")
+        for i in range(3)
+    ]
+    for participant in participants:
+        await SqlUserRepository(session).add(participant)
+    await session.commit()
+    driver, rider, no_show = (p.id for p in participants)
     payload = TripCompleted(
         trip_id=uuid4(),
         driver_id=driver,
@@ -336,6 +347,7 @@ async def test_trip_completed_delivery_replay_and_atomic_retry(session, redis_ur
         await consumer.process_once(block_ms=0)
     assert await session.scalar(select(func.count()).select_from(rating_completions)) == 0
     assert await session.scalar(select(func.count()).select_from(rating_windows)) == 0
+    assert await session.scalar(select(func.count()).select_from(reputation)) == 0
     assert await session.scalar(select(func.count()).select_from(consumer_tables.processed)) == 0
     await consumer.process_once(block_ms=0)
     # Same event ID and another delivery with a new ID cannot reopen the pair window.
@@ -499,7 +511,9 @@ async def test_historical_completion_errors_preserve_eligibility_and_self_valida
 ):
     client, auth, _, people, trip = context
     historical = replace(trip, trip_id=uuid4(), direction=None)
-    await RecordTripCompletion(SqlRatingRepository(session))(historical)
+    await RecordTripCompletion(SqlRatingRepository(session), SqlReputationRepository(session))(
+        historical
+    )
     await session.commit()
     driver, rider, sibling, no_show, outsider = people
     rater, ratee = {
