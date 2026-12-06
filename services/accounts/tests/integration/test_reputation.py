@@ -19,6 +19,7 @@ from accounts.adapters.persistence.tables import rating_completions, rating_wind
 from accounts.adapters.persistence.unit_of_work import SqlUnitOfWork
 from accounts.adapters.persistence.user_repository import SqlUserRepository
 from accounts.adapters.rating_events import register_rating_handlers
+from accounts.application.late_cancellations import RecordDriverLateCancellation
 from accounts.application.no_shows import RecordRiderNoShow
 from accounts.application.ratings import RecordTripCompletion
 from accounts.domain.email import Email
@@ -117,6 +118,16 @@ async def test_no_shows_show_on_the_public_profile_and_internal_lookup(context, 
 
     public = await profiles(context, 1)
     assert (public["noShowCount"], public["tripCount"]) == (2, 0)
+
+
+async def test_late_cancellations_show_on_the_public_profile(context, session):
+    """#134: the count recorded from DriverLateCancellation reaches the profile."""
+    _, _, _, people = context
+    await RecordDriverLateCancellation(SqlReputationRepository(session))(people[2].id)
+    await session.commit()
+
+    public = await profiles(context, 2)
+    assert (public["lateCancellationCount"], public["noShowCount"]) == (1, 0)
 
 
 async def test_time_release_updates_stored_and_both_api_views_without_new_activity(

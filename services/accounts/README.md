@@ -123,6 +123,12 @@ Accounts also consumes `RiderNoShow` from `events.trips` and adds one to the rid
 skips event IDs it has already handled, so a redelivered event doesn't count twice. The
 count shows on the rider's profile (`noShowCount`) and in the internal user lookup.
 
+## Late cancellations (#134)
+
+`DriverLateCancellation` from `events.trips` (a trip cancelled less than an hour before
+departure) adds one to the driver's `late_cancellation_count` in `accounts.reputation`, the
+same way. It shows on the public profile as `lateCancellationCount`.
+
 Each driver-rider window serializes submissions using a row lock. The unique
 `(trip_id, rater_id, ratee_id)` constraint is a second safeguard. A reciprocal submission
 releases that pair atomically; otherwise its ratings become visible at completion +

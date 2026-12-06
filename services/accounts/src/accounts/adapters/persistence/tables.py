@@ -161,6 +161,8 @@ reputation = Table(
     Column("rating_count", Integer, nullable=False, server_default="0"),
     Column("trip_count", Integer, nullable=False, server_default="0"),
     Column("no_show_count", Integer, nullable=False, server_default="0"),
+    # Trips the student cancelled less than an hour before departure, as a driver (#134).
+    Column("late_cancellation_count", Integer, nullable=False, server_default="0"),
     Column(
         "updated_at",
         DateTime(timezone=True),
@@ -171,6 +173,7 @@ reputation = Table(
     CheckConstraint(
         "rating_count >= 0 AND trip_count >= 0 AND no_show_count >= 0", name="not_negative"
     ),
+    CheckConstraint("late_cancellation_count >= 0", name="late_cancellations_not_negative"),
     # Every rating is 1 to 5, so the average always is too.
     CheckConstraint("rating_sum BETWEEN rating_count AND 5 * rating_count", name="ratings_1_to_5"),
 )

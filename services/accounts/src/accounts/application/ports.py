@@ -178,6 +178,10 @@ class ReputationRepository(Protocol):
         """Atomically add one no-show to this rider (#170); never commit."""
         ...
 
+    async def increment_late_cancellations(self, user_id: UUID) -> None:
+        """Atomically add one late cancellation to this driver (#134); never commit."""
+        ...
+
 
 class DocumentStorage(Protocol):
     """Where driver documents are kept (ADR 0011: a Docker volume). Only Accounts reads

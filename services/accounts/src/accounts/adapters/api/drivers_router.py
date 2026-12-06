@@ -301,6 +301,7 @@ async def public_profile(
         rating_count=summary.reputation.rating_count,
         trip_count=summary.reputation.trip_count,
         no_show_count=summary.reputation.no_show_count,
+        late_cancellation_count=summary.reputation.late_cancellation_count,
         is_driver=summary.is_driver,
         # PublicVehicle has no plate field, so the plate can't reach the public profile.
         vehicle=PublicVehicle(make=vehicle.make, model=vehicle.model, colour=vehicle.colour)
