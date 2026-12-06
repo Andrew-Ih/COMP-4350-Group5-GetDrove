@@ -70,7 +70,10 @@ jobs:
           cache-from: type=gha,scope=${{ matrix.image }}
 
       - name: Scan with Trivy
-        uses: aquasecurity/trivy-action@0.28.0
+        # Pinned to a commit, not a tag: in March 2026 an attacker rewrote this action's
+        # version tags to steal CI secrets (CVE-2026-33634). This is v0.36.0, an immutable
+        # release published after the clean-up.
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: getdrove-${{ matrix.image }}:scan
           format: sarif
