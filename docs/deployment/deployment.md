@@ -13,6 +13,7 @@ How the live site is deployed, which secrets it uses, how to tell whether a depl
 | [CI](../../.github/workflows/ci.yml) | Every pull request into `develop` or `main` | Every check and test; both jobs are required to merge ([regression testing](../testing/regression.md)) | No | None |
 | [Delivery](../../.github/workflows/delivery.yml) | Every merge into `develop` | CI again, then builds and publishes the eight images ([below](#continuous-delivery-on-develop)) | No | `GITHUB_TOKEN` only |
 | [Deploy](../../.github/workflows/deploy.yml) | Every merge into `main` (a release or hotfix), or by hand | Reuses or builds the images, deploys them, smoke test, Discord alert (section 1) | **Yes** | The server, database, Stripe, JWT, email and Discord secrets (section 3) |
+| [Release images](../../.github/workflows/release.yml) | A release tag (`vX.Y.Z`) pushed to `main`, or by hand | Copies the release's eight deployed images to DockerHub as `X.Y.Z` and `latest` ([below](#release-images-on-dockerhub)) | No | `DOCKERHUB_TOKEN` (and the `DOCKERHUB_USERNAME` variable) |
 | [Seed demo data](../../.github/workflows/seed-demo.yml) | By hand, from `main` | Creates the demo accounts and their trips on the live site ([infra/seed](../../infra/seed/README.md)) | Adds demo data | `DEPLOY_*`, `DEMO_ACCOUNT_PASSWORD` |
 | [CodeQL](../../.github/workflows/codeql.yml) | Pull requests into `develop` and `main`, and every Monday | Security analysis of the Python and TypeScript code | No | None |
 
@@ -121,6 +122,20 @@ task branch ──PR (CI checks)──▶ develop ──▶ Delivery workflow
 The image build is shared with the Deploy workflow ([`build-images.yml`](../../.github/workflows/build-images.yml)), so what's published from `develop` is built exactly the way it will be built for a release. Pull requests into `develop` must pass CI before they can be merged (branch protection), so a red `develop` should be rare; if it happens, the author of the merge fixes or reverts it the same day.
 
 The workflow can also be run by hand: **Actions → Deploy → Run workflow** (from `main`). Use this to redeploy without a new release, or to roll back (section 5).
+
+### Release images on DockerHub
+
+Every release is also published on DockerHub (#189), so anyone can pull exactly what the live site runs. Pushing the release tag (`git push origin v1.0.0`, [git workflow](../process/git-workflow.md) step 4) starts the **Release images** workflow ([`.github/workflows/release.yml`](../../.github/workflows/release.yml)). It builds nothing: it copies the eight images the Deploy workflow deployed for the tagged commit from GitHub Container Registry to DockerHub, tagged with the version and `latest`:
+
+| Image | What it is |
+|---|---|
+| `<user>/getdrove-accounts`, `-trips`, `-routing`, `-payments`, `-notifications` | The five services (FastAPI) |
+| `<user>/getdrove-web` | The web app (Next.js) |
+| `<user>/getdrove-osrm-car`, `-osrm-foot` | OSRM with the Winnipeg map built in |
+
+`<user>` is the repository variable `DOCKERHUB_USERNAME`; the workflow logs in with the secret `DOCKERHUB_TOKEN` (a DockerHub access token with Read & Write). If the tag is pushed before Deploy has finished, the workflow stops and says so: run it again from **Actions → Release images → Run workflow** with the tag.
+
+**Running them.** The images are configured entirely through environment variables, and [`infra/docker-compose.prod.yml`](../../infra/docker-compose.prod.yml) shows every variable each one needs. To run a release from DockerHub with it, set `IMAGE_REGISTRY=docker.io/<user>` and `IMAGE_TAG=1.0.0` in its `.env`, along with the secrets listed in [section 3](#3-secrets). The web app's public settings (such as the Stripe publishable key) are built into the image, so the web image is the live site's.
 
 ## 2. What runs on the server
 
