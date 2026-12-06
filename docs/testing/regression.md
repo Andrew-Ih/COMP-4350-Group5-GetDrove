@@ -20,6 +20,7 @@ All of them. There's no separate, smaller regression suite:
 | Backend (pytest) | **1,838 passed**, 4 skipped | Domain and use-case unit tests, adapter tests, API and contract tests for all five services and the shared libraries, and integration tests against real PostgreSQL + PostGIS, Redis and Mailpit (testcontainers). Includes the workspace test that runs Trips, Payments and Notifications together for a failed payment (`tests/integration/`) and the seat concurrency tests (`services/trips/tests/concurrency/`). |
 | Frontend (Vitest) | **482 passed** in 53 files | Model, hook, component, API-layer and mock-API tests |
 | Smoke test helpers (Playwright project `unit`) | 5 passed | The Winnipeg-time helper the browser smoke test uses |
+| Browser flows (Playwright, `e2e/*.flow.ts`) | 3 | In CI on every pull request, against the web app built in **mock mode** (#435): a rider asks for a seat until the driver accepts, sees it on the trip page and in the bell, and the map draws the trip's route; a rider without a card is sent to add one; a driver accepts a request for the last seat |
 | Browser smoke test (Playwright, `e2e/`) | 1 | Against the **live site after each deploy**: a demo rider logs in and searches for a ride |
 
 Alongside the tests, the same runs fail on: formatting and lint (Ruff, ESLint), types (mypy
@@ -79,7 +80,7 @@ the result anyway.
 | **testcontainers** | Throwaway PostgreSQL + PostGIS, Redis, Mailpit and stripe-mock containers for integration tests |
 | **httpx** (`ASGITransport`) | Calling each service's real FastAPI app in tests |
 | **Vitest** + React Testing Library + MSW | Frontend tests and coverage |
-| **Playwright** | The browser smoke test after a deploy |
+| **Playwright** | The browser flows on every pull request (mock mode), and the smoke test after a deploy |
 | **Ruff, mypy, import-linter, ESLint, TypeScript** | Static checks that run in the same jobs |
 | **GitHub Actions** | Runs it all. Rulesets make the `Backend checks` and `Frontend checks` jobs required before merging. |
 | **Discord webhook** | Tells the team when a deploy or the smoke test fails |
