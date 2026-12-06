@@ -1,0 +1,92 @@
+# Trivy (#188): scans GetDrove's eight Docker images for known vulnerabilities in their
+# operating-system and language packages (Debian, Python, npm), the part of the code
+# CodeQL can't see.
+#
+# Runs on pull requests into develop or main, and on every push to them, so each branch
+# has a baseline and a pull request is only blocked by vulnerabilities it brings in.
+# Results go to the repository's Security tab (Code scanning, tool "Trivy"), one category
+# per image. The ruleset requires code scanning results from Trivy (High or higher), like
+# CodeQL.
+#
+# Only HIGH and CRITICAL vulnerabilities with a fixed version are reported: anything else
+# has nothing we could upgrade to. A finding that doesn't apply is dismissed in the
+# Security tab with a reason.
+#
+# The images are built here without pushing, reusing build-images.yml's cache, so an
+# unchanged image takes seconds.
+name: Trivy
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  security-events: write # upload results to code scanning
+  actions: read
+
+concurrency:
+  group: trivy-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  scan:
+    name: Scan ${{ matrix.image }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { image: accounts, context: ., dockerfile: infra/docker/python-service.Dockerfile, build_args: SERVICE=accounts }
+          - { image: trips, context: ., dockerfile: infra/docker/python-service.Dockerfile, build_args: SERVICE=trips }
+          - { image: routing, context: ., dockerfile: infra/docker/python-service.Dockerfile, build_args: SERVICE=routing }
+          - { image: payments, context: ., dockerfile: infra/docker/python-service.Dockerfile, build_args: SERVICE=payments }
+          - { image: notifications, context: ., dockerfile: infra/docker/python-service.Dockerfile, build_args: SERVICE=notifications }
+          - { image: web, context: web, dockerfile: web/Dockerfile, build_args: "" }
+          - { image: osrm-car, context: infra/osrm, dockerfile: infra/osrm/Dockerfile, build_args: "PROFILE=car\nMAP_REFRESH=cached" }
+          - { image: osrm-foot, context: infra/osrm, dockerfile: infra/osrm/Dockerfile, build_args: "PROFILE=foot\nMAP_REFRESH=cached" }
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build getdrove-${{ matrix.image }}
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.dockerfile }}
+          build-args: ${{ matrix.build_args }}
+          platforms: linux/amd64
+          load: true
+          push: false
+          tags: getdrove-${{ matrix.image }}:scan
+          # Read-only: reuse what build-images.yml cached, without adding to it.
+          cache-from: type=gha,scope=${{ matrix.image }}
+
+      - name: Scan with Trivy
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: getdrove-${{ matrix.image }}:scan
+          format: sarif
+          output: trivy-${{ matrix.image }}.sarif
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          limit-severities-for-sarif: true
+          scanners: vuln
+
+      - name: Upload to code scanning
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: trivy-${{ matrix.image }}.sarif
+          category: trivy-${{ matrix.image }}
+
+      - name: Summary
+        run: |
+          count=$(jq '[.runs[].results[]] | length' trivy-${{ matrix.image }}.sarif)
+          echo "### getdrove-${{ matrix.image }}: $count HIGH/CRITICAL vulnerabilities with a fix" >> "$GITHUB_STEP_SUMMARY"

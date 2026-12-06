@@ -15,6 +15,7 @@ How the live site is deployed, which secrets it uses, how to tell whether a depl
 | [Deploy](../../.github/workflows/deploy.yml) | Every merge into `main` (a release or hotfix), or by hand | Reuses or builds the images, deploys them, smoke test, Discord alert (section 1) | **Yes** | The server, database, Stripe, JWT, email and Discord secrets (section 3) |
 | [Seed demo data](../../.github/workflows/seed-demo.yml) | By hand, from `main` | Creates the demo accounts and their trips on the live site ([infra/seed](../../infra/seed/README.md)) | Adds demo data | `DEPLOY_*`, `DEMO_ACCOUNT_PASSWORD` |
 | [CodeQL](../../.github/workflows/codeql.yml) | Pull requests into `develop` and `main`, and every Monday | Security analysis of the Python and TypeScript code | No | None |
+| [Trivy](../../.github/workflows/trivy.yml) | Pull requests into and pushes to `develop` and `main` | Scans the eight images for HIGH/CRITICAL vulnerabilities that have a fix (#188) | No | None |
 
 Each one's result is a green or red run in the Actions tab and a check on the commit. Only Deploy alerts on Discord, since only it can break the live site.
 
