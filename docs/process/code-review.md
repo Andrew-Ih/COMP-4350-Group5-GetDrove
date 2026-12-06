@@ -51,7 +51,7 @@ In line with our [working agreement](working-agreement.md), pull requests are re
 - A **major** update can break things: read its changelog, and ask the owner of the affected service to review it.
 - Don't let them pile up: close a PR with a comment if we're deliberately staying on a version.
 
-**CodeQL** (`.github/workflows/codeql.yml`) checks the Python and TypeScript code for security problems on every pull request. In Sprint 2 it's advisory: findings show as annotations on the PR and in the **Security** tab, but don't block merging. If it flags code you changed, fix it or explain in the PR why it's a false positive. It becomes a required check in Sprint 3 (#188).
+**CodeQL** (`.github/workflows/codeql.yml`) checks the Python and TypeScript code, and **Trivy** (`.github/workflows/trivy.yml`) checks the Docker images, on every pull request. Both are required: a pull request that brings in a High or Critical finding can't merge. Fix it, or if it doesn't apply, dismiss the alert in the **Security** tab with the reason. What the scans found before the release, and how each finding was handled, is in [docs/security](../security/README.md).
 
 ## Tone
 
