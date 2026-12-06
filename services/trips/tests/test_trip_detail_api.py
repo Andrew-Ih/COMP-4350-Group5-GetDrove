@@ -64,11 +64,11 @@ class API:
         self.trips: list[Trip] = []
 
     def accounts_service(self, request: httpx.Request) -> httpx.Response:
+        """Accounts block status and this test driver's Civic (#361)."""
         if request.url.path == "/internal/blocks":
             return httpx.Response(
                 200, json={"userId": request.url.params["userId"], "blockedUserIds": []}
             )
-        """Accounts' /internal/users: this test's driver has a Civic (#361)."""
         assert request.url.path == "/internal/users"
         users = [
             {

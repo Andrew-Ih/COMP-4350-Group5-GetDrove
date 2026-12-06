@@ -102,6 +102,11 @@ def payments(request: httpx.Request) -> httpx.Response:
     )
 
 
+def accounts_no_blocks(request: httpx.Request) -> httpx.Response:
+    assert request.url.path == "/internal/blocks"
+    return httpx.Response(200, json={"userId": request.url.params["userId"], "blockedUserIds": []})
+
+
 async def call(api: API, method: str, path: str, user: UUID, **kwargs: Any) -> httpx.Response:
     async with (
         httpx.AsyncClient(
@@ -110,9 +115,13 @@ async def call(api: API, method: str, path: str, user: UUID, **kwargs: Any) -> h
         httpx.AsyncClient(
             transport=httpx.MockTransport(payments), base_url="http://payments:8000"
         ) as payments_client,
+        httpx.AsyncClient(
+            transport=httpx.MockTransport(accounts_no_blocks), base_url="http://accounts:8000"
+        ) as accounts_client,
     ):
         api.app.state.routing_client = routing_client
         api.app.state.payments_client = payments_client
+        api.app.state.accounts_client = accounts_client
         async with httpx.AsyncClient(
             transport=httpx.ASGITransport(app=api.app, raise_app_exceptions=False),
             base_url="http://test",
