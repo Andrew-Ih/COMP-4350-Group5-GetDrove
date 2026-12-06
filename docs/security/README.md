@@ -30,7 +30,7 @@ Both are dismissed in the Security tab with these reasons.
 
 | Image | Findings | Where they came from | What we did |
 |---|---|---|---|
-| accounts, trips, routing, payments, notifications | 7 each (notifications 13, 1 Critical) | Debian 13 packages in `python:3.13-slim` (OpenSSL 3.5.9, zstd) that already had fixes in Debian's archive; in notifications also `certifi`, `urllib3`, `msgpack` and `setuptools` | **Fixed.** The runtime stage now installs Debian's security updates (`apt-get upgrade`), and `certifi` was upgraded in `uv.lock` |
+| accounts, trips, routing, payments, notifications | 7 each (notifications 13, 1 Critical) | Debian 13 packages in `python:3.13-slim` (OpenSSL 3.5.9, zstd) that already had fixes in Debian's archive; `certifi` in our dependencies; and `urllib3`, `msgpack` and `setuptools` bundled inside the image's own pip | **Fixed.** The runtime stage installs Debian's security updates (`apt-get upgrade`) and removes pip, which the service never uses (it runs from the virtual environment uv built, which has no pip); `certifi` was upgraded in `uv.lock` |
 | web | 20 | `tar` inside npm, which ships with the `node:24-alpine` image | **Fixed.** The runtime image doesn't need npm (it runs `node server.js`), so npm, npx and corepack are removed from it, and Alpine's updates are installed |
 | osrm-car, osrm-foot | 80 each (11 Critical) | Debian 11 packages (glibc, GnuTLS, Kerberos, expat) in the upstream `osrm-backend:v5.27.1` image | **Accepted for this release.** See below |
 
