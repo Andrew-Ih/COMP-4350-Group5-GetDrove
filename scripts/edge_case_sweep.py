@@ -43,6 +43,8 @@ import httpx
 
 ROOT = Path(__file__).resolve().parent.parent
 SERVICES = ("accounts", "trips", "routing", "payments", "notifications")
+# The only hosts the sweep runs against: the local stack.
+LOCAL_HOSTS = {"localhost", "127.0.0.1"}
 # Statuses a service may answer that its contract doesn't list for every endpoint.
 ALWAYS_ALLOWED = {429}
 # Text that must never reach a client: it means an internal error leaked out.
@@ -355,9 +357,11 @@ class Sweep:
                     problems.append(f"internal route reachable: {response.status_code}")
                 if LEAKS.search(response.text):
                     problems.append("internal details in the response")
-                self.report.add(name, f"blocked at the gateway{label}", problems)
+                # Not "blocked at the gateway": Traefik's PathPrefix is case-sensitive and
+                # doesn't decode %69, so those two reach the service, which answers 404.
+                self.report.add(name, f"not reachable from outside{label}", problems)
             # The API docs are public on purpose (docs/api/README.md): they list the /internal
-            # routes, which the checks above show the gateway blocks (#193, finding 2).
+            # routes, which the checks above show aren't reachable (#193, finding 2).
             for page in ("/docs", "/openapi.json", "/redoc"):
                 response = self.client.get(f"/api/{service}{page}")
                 self.report.add(
@@ -432,7 +436,9 @@ def markdown(report: Report, endpoints: list[Endpoint]) -> str:
         outcomes = by_endpoint[name]
         failed = [o for o in outcomes if not o.ok]
         cases = ", ".join(dict.fromkeys(o.case for o in outcomes))
-        stub = next((o.detail for o in outcomes if o.not_built), None)
+        # By name, not by outcome: an endpoint whose cases are all token checks never
+        # reaches its 501, but it isn't built either.
+        stub = f"not built yet ({NOT_BUILT[name]})" if name in NOT_BUILT else None
         if failed:
             result = "❌ " + "; ".join(f"{o.case}: {o.detail}" for o in failed)
         elif stub:
@@ -448,8 +454,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--site", default="http://localhost")
     parser.add_argument("--markdown", type=Path, help="write the checklist table here")
     args = parser.parse_args(argv)
-    if "duckdns" in args.site:
-        raise SystemExit("Not against the live site: see the docstring.")
+    # An allowlist, not a blocklist: the live site has other names (its IP address), and the
+    # sweep logs in past its rate limit and posts trips.
+    if httpx.URL(args.site).host not in LOCAL_HOSTS:
+        raise SystemExit(f"Local stack only ({', '.join(sorted(LOCAL_HOSTS))}): see the docstring.")
     password = os.environ.get("SWEEP_PASSWORD")
     if not password:
         raise SystemExit("Set SWEEP_PASSWORD to the sweep people's password.")

@@ -8,9 +8,9 @@ Written by `scripts/edge_case_sweep.py --markdown`; how to run it and what each 
 | `DELETE /api/payments/methods/{payment_method_id}` | no token, garbage token, tampered signature, alg none, another user's ID under the same signature, a later expiry under the same signature, unknown id | ✅ pass |
 | `GET /api/accounts/admin/drivers` | no token, garbage token, tampered signature, alg none, another user's ID under the same signature, a later expiry under the same signature | ✅ pass |
 | `GET /api/accounts/admin/drivers/{user_id}/documents/{kind}` | no token, garbage token, tampered signature, alg none, another user's ID under the same signature, a later expiry under the same signature, user_id isn't a UUID, kind isn't a document kind, unknown id | ✅ pass |
-| `GET /api/accounts/blocks` | no token, garbage token, tampered signature, alg none, another user's ID under the same signature, a later expiry under the same signature | ✅ pass |
+| `GET /api/accounts/blocks` | no token, garbage token, tampered signature, alg none, another user's ID under the same signature, a later expiry under the same signature | ⏳ not built yet (#173); its other checks pass |
 | `GET /api/accounts/docs` | served on purpose (docs/api/README.md) | ✅ pass |
-| `GET /api/accounts/internal/…` | blocked at the gateway, blocked at the gateway (double slash), blocked at the gateway (dot segment), blocked at the gateway (percent-encoded), blocked at the gateway (upper case) | ✅ pass |
+| `GET /api/accounts/internal/…` | not reachable from outside, not reachable from outside (double slash), not reachable from outside (dot segment), not reachable from outside (percent-encoded), not reachable from outside (upper case) | ✅ pass |
 | `GET /api/accounts/me` | no token, garbage token, tampered signature, alg none, another user's ID under the same signature, a later expiry under the same signature | ✅ pass |
 | `GET /api/accounts/me/driver` | no token, garbage token, tampered signature, alg none, another user's ID under the same signature, a later expiry under the same signature | ✅ pass |
 | `GET /api/accounts/me/driver/documents/{kind}` | no token, garbage token, tampered signature, alg none, another user's ID under the same signature, a later expiry under the same signature, kind isn't a document kind, unknown id | ✅ pass |
@@ -20,25 +20,25 @@ Written by `scripts/edge_case_sweep.py --markdown`; how to run it and what each 
 | `GET /api/accounts/users/{user_id}/profile` | no token, garbage token, tampered signature, alg none, another user's ID under the same signature, a later expiry under the same signature, user_id isn't a UUID, unknown id | ✅ pass |
 | `GET /api/notifications/` | no token, garbage token, tampered signature, alg none, another user's ID under the same signature, a later expiry under the same signature | ✅ pass |
 | `GET /api/notifications/docs` | served on purpose (docs/api/README.md) | ✅ pass |
-| `GET /api/notifications/internal/…` | blocked at the gateway, blocked at the gateway (double slash), blocked at the gateway (dot segment), blocked at the gateway (percent-encoded), blocked at the gateway (upper case) | ✅ pass |
+| `GET /api/notifications/internal/…` | not reachable from outside, not reachable from outside (double slash), not reachable from outside (dot segment), not reachable from outside (percent-encoded), not reachable from outside (upper case) | ✅ pass |
 | `GET /api/notifications/openapi.json` | served on purpose (docs/api/README.md) | ✅ pass |
 | `GET /api/notifications/redoc` | served on purpose (docs/api/README.md) | ✅ pass |
 | `GET /api/notifications/trips/{trip_id}/messages` | no token, garbage token, tampered signature, alg none, another user's ID under the same signature, a later expiry under the same signature, trip_id isn't a UUID, unknown id | ✅ pass |
 | `GET /api/payments/docs` | served on purpose (docs/api/README.md) | ✅ pass |
 | `GET /api/payments/earnings` | no token, garbage token, tampered signature, alg none, another user's ID under the same signature, a later expiry under the same signature | ✅ pass |
 | `GET /api/payments/earnings/trips` | no token, garbage token, tampered signature, alg none, another user's ID under the same signature, a later expiry under the same signature | ✅ pass |
-| `GET /api/payments/internal/…` | blocked at the gateway, blocked at the gateway (double slash), blocked at the gateway (dot segment), blocked at the gateway (percent-encoded), blocked at the gateway (upper case) | ✅ pass |
+| `GET /api/payments/internal/…` | not reachable from outside, not reachable from outside (double slash), not reachable from outside (dot segment), not reachable from outside (percent-encoded), not reachable from outside (upper case) | ✅ pass |
 | `GET /api/payments/methods` | no token, garbage token, tampered signature, alg none, another user's ID under the same signature, a later expiry under the same signature | ✅ pass |
 | `GET /api/payments/openapi.json` | served on purpose (docs/api/README.md) | ✅ pass |
 | `GET /api/payments/redoc` | served on purpose (docs/api/README.md) | ✅ pass |
 | `GET /api/routing/docs` | served on purpose (docs/api/README.md) | ✅ pass |
-| `GET /api/routing/internal/…` | blocked at the gateway, blocked at the gateway (double slash), blocked at the gateway (dot segment), blocked at the gateway (percent-encoded), blocked at the gateway (upper case) | ✅ pass |
+| `GET /api/routing/internal/…` | not reachable from outside, not reachable from outside (double slash), not reachable from outside (dot segment), not reachable from outside (percent-encoded), not reachable from outside (upper case) | ✅ pass |
 | `GET /api/routing/openapi.json` | served on purpose (docs/api/README.md) | ✅ pass |
 | `GET /api/routing/redoc` | served on purpose (docs/api/README.md) | ✅ pass |
 | `GET /api/routing/trips/{trip_id}/geometry` | no token, garbage token, tampered signature, alg none, another user's ID under the same signature, a later expiry under the same signature, trip_id isn't a UUID, unknown id | ✅ pass |
 | `GET /api/trips/auto-accept` | no token, garbage token, tampered signature, alg none, another user's ID under the same signature, a later expiry under the same signature | ✅ pass |
 | `GET /api/trips/docs` | served on purpose (docs/api/README.md) | ✅ pass |
-| `GET /api/trips/internal/…` | blocked at the gateway, blocked at the gateway (double slash), blocked at the gateway (dot segment), blocked at the gateway (percent-encoded), blocked at the gateway (upper case) | ✅ pass |
+| `GET /api/trips/internal/…` | not reachable from outside, not reachable from outside (double slash), not reachable from outside (dot segment), not reachable from outside (percent-encoded), not reachable from outside (upper case) | ✅ pass |
 | `GET /api/trips/mine` | no token, garbage token, tampered signature, alg none, another user's ID under the same signature, a later expiry under the same signature | ✅ pass |
 | `GET /api/trips/openapi.json` | served on purpose (docs/api/README.md) | ✅ pass |
 | `GET /api/trips/redoc` | served on purpose (docs/api/README.md) | ✅ pass |
@@ -56,7 +56,7 @@ Written by `scripts/edge_case_sweep.py --markdown`; how to run it and what each 
 | `POST /api/accounts/auth/signup` | body isn't JSON, body is a list, body is a string, empty object, body is 2 MB | ✅ pass |
 | `POST /api/accounts/auth/verify` | body isn't JSON, body is a list, body is a string, empty object, body is 2 MB | ✅ pass |
 | `POST /api/accounts/ratings` | no token, garbage token, tampered signature, alg none, another user's ID under the same signature, a later expiry under the same signature, body isn't JSON, body is a list, body is a string, empty object, body is 2 MB | ✅ pass |
-| `POST /api/accounts/reports` | no token, garbage token, tampered signature, alg none, another user's ID under the same signature, a later expiry under the same signature, body isn't JSON, body is a list, body is a string, empty object, body is 2 MB | ✅ pass |
+| `POST /api/accounts/reports` | no token, garbage token, tampered signature, alg none, another user's ID under the same signature, a later expiry under the same signature, body isn't JSON, body is a list, body is a string, empty object, body is 2 MB | ⏳ not built yet (#173); its other checks pass |
 | `POST /api/notifications/read-all` | no token, garbage token, tampered signature, alg none, another user's ID under the same signature, a later expiry under the same signature | ✅ pass |
 | `POST /api/notifications/trips/{trip_id}/messages` | no token, garbage token, tampered signature, alg none, another user's ID under the same signature, a later expiry under the same signature, trip_id isn't a UUID, unknown id, body isn't JSON, body is a list, body is a string, empty object, body is 2 MB | ✅ pass |
 | `POST /api/notifications/{notification_id}/read` | no token, garbage token, tampered signature, alg none, another user's ID under the same signature, a later expiry under the same signature, notification_id isn't a UUID, unknown id | ✅ pass |

@@ -6,7 +6,7 @@ script, so it can be run again after any change:
 [`scripts/edge_case_sweep.py`](../../scripts/edge_case_sweep.py), with the hand-written
 cases in [`scripts/edge_case_sweep_cases.py`](../../scripts/edge_case_sweep_cases.py).
 
-**Result (6 December 2026, local stack built from `develop`):** 479 checks on 76 endpoints.
+**Result (6 December 2026, local stack built from this branch: `develop` plus the Payments fix below):** 479 checks on 76 endpoints.
 There were no 500s, no internal details in any response, and every error was Problem Details. We found one bug,
 which is fixed (Payments crashed when no Stripe key was set). One finding is accepted (the API
 docs are public, which the team chose), and two features answer 501 because they aren't built
@@ -38,7 +38,7 @@ automatically. It goes through the gateway, like the app does.
 - **The wrong order:** completing a trip that hasn't started, starting it a week early, marking a pickup before it starts, cancelling twice, asking for a seat on a cancelled trip.
 - **Accounts:** 9 stars, rating a trip you weren't on, blocking or reporting yourself, a blank car with a nonsense plate, an `.exe` uploaded as a licence.
 - **Routing:** a walk from Toronto, a latitude out of range, an empty place search, a 5,000-character one.
-- **The gateway:** every service's `/internal` routes must be unreachable from outside, including with `//`, `/./`, a percent-encoded `%69nternal` and `INTERNAL`. Each service's API docs pages (`/docs`, `/redoc`, `/openapi.json`) must be served, as docs/api/README.md promises.
+- **The gateway:** every service's `/internal` routes must not be reachable from outside, including with `//`, `/./`, a percent-encoded `%69nternal` and `INTERNAL`. Each service's API docs pages (`/docs`, `/redoc`, `/openapi.json`) must be served, as docs/api/README.md promises.
 
 **Every response must:**
 - have the expected status, and one the contract documents for that endpoint;
@@ -51,14 +51,14 @@ automatically. It goes through the gateway, like the app does.
 | # | Finding | Severity | Status |
 |---|---|---|---|
 | 1 | **Payments crash-looped on a local stack without a Stripe key.** `docker-compose.yml` passes an unset `PAYMENTS_STRIPE_SECRET_KEY` as `""`, and the settings check refused it because it doesn't start with `sk_test_`. Payments is meant to run without Stripe (card endpoints answer `503 payments_unavailable`), so anyone without a key couldn't use the local stack. The live site has a key, so it wasn't affected. | Medium | **Fixed in #193**: an empty key now means "no Stripe". `test_an_empty_key_means_no_stripe_instead_of_a_crash` sets the variable to `""` the way Compose does; it failed before the fix. |
-| 2 | **The API docs are public.** Each service's Swagger UI (`/docs`), ReDoc (`/redoc`) and `openapi.json` are reachable through the gateway, locally and on the live site, for example `https://getdrove.duckdns.org/api/accounts/docs`. They list the `/internal` routes. Those routes are still blocked at the gateway (every bypass above failed), and the same contracts are in the repository, so this shows the API's shape but no data. | Low | **Accepted.** They're public on purpose: [docs/api/README.md](../api/README.md) points readers to them, and says the internal endpoints show up there but the gateway never exposes them. The same information is in `contracts/` in the repository, so hiding the pages wouldn't make it private. Hiding them would mean changing the live gateway's config before the final release for close to no gain. The sweep now checks that the pages *are* served, and that their `/internal` routes stay blocked. |
+| 2 | **The API docs are public.** Each service's Swagger UI (`/docs`), ReDoc (`/redoc`) and `openapi.json` are reachable through the gateway, locally and on the live site, for example `https://getdrove.duckdns.org/api/accounts/docs`. They list the `/internal` routes. Those routes still aren't reachable from outside (every attempt above failed), and the same contracts are in the repository, so this shows the API's shape but no data. | Low | **Accepted.** They're public on purpose: [docs/api/README.md](../api/README.md) points readers to them, and says the internal endpoints show up there but the gateway never exposes them. The same information is in `contracts/` in the repository, so hiding the pages wouldn't make it private. Hiding them would mean changing the live gateway's config before the final release for close to no gain. The sweep now checks that the pages *are* served, and that their `/internal` routes stay unreachable. |
 | 3 | **Endpoints that aren't built yet answer `501`:** share links (`POST /trips/{id}/share`, `GET /trips/shared/{token}`, #79), and blocks and reports (`/accounts/blocks`, `/accounts/reports`, #173). `501` isn't in their contracts. | n/a | **Not built yet.** These endpoints still refuse missing and forged tokens. The sweep reports them as "not built yet" until their issues are done, and then checks them like any other endpoint. |
 
 Nothing else failed. In particular:
 - no request produced a 500;
 - every forged token was refused by all five services;
 - no response leaked internals;
-- the gateway blocked every `/internal` trick.
+- no `/internal` route could be reached from outside. The gateway refuses the plain paths and the `//` and `/./` forms. The percent-encoded `%69nternal` and upper-case `INTERNAL` forms do get past Traefik, because its `PathPrefix` is case-sensitive and doesn't decode them, but the services have no such route and answer 404. So nothing is reachable either way, but for those two it's the service, not the gateway, that stops them.
 
 ## 3. What the sweep leaves to other tests
 
