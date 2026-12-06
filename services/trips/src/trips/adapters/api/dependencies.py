@@ -375,12 +375,14 @@ class RequestSeatRunner:
         pricing: HTTPPricingService,
         cards: HTTPRiderCardService,
         riders: HTTPRiderProfileService,
+        blocks: HTTPBlockLookup,
     ) -> None:
         self.session_factory = session_factory
         self.routing = routing
         self.pricing = pricing
         self.cards = cards
         self.riders = riders
+        self.blocks = blocks
 
     async def execute(self, command: RequestSeatCommand) -> SeatRequest:
         try:
@@ -402,6 +404,7 @@ class RequestSeatRunner:
                     events=events,
                     auto_accept=SQLAlchemyAutoAcceptRulesRepository(session),
                     riders=self.riders,
+                    blocks=self.blocks,
                 )
                 async with session.begin():
                     return await use_case.execute(command)
@@ -420,6 +423,7 @@ def get_request_seat(request: Request) -> RequestSeatRunner:
         pricing=HTTPPricingService(request.app.state.payments_client),
         cards=HTTPRiderCardService(request.app.state.payments_client),
         riders=HTTPRiderProfileService(request.app.state.accounts_client),
+        blocks=HTTPBlockLookup(request.app.state.accounts_client),
     )
 
 
