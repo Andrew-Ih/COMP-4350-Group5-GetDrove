@@ -30,7 +30,7 @@ Both are dismissed in the Security tab with these reasons.
 
 | Image | Findings | Where they came from | What we did |
 |---|---|---|---|
-| accounts, trips, routing, payments, notifications | 7 each (notifications 13, 1 Critical) | Debian 13 packages in `python:3.13-slim` (OpenSSL 3.5.9, zstd) that already had fixes in Debian's archive; `certifi` in our dependencies; and `urllib3`, `msgpack` and `setuptools` bundled inside the image's own pip | **Fixed.** The runtime stage installs Debian's security updates (`apt-get upgrade`) and removes pip, which the service never uses (it runs from the virtual environment uv built, which has no pip); `certifi` was upgraded in `uv.lock` |
+| accounts, trips, routing, payments, notifications | 41: 7 per image, plus 6 more under one image | Each image: 7 from Debian 13 packages in `python:3.13-slim` (OpenSSL 3.5.9, zstd) that already had fixes in Debian's archive. In all five images, but listed by GitHub under one of them: 5 from `urllib3` 2.7.0, `msgpack` 1.1.2 and `setuptools` 70.3.0, which are bundled inside the base image's own pip (`site-packages/pip/_vendor`), so neither Debian's updates nor `uv.lock` reach them. And 1 Critical: `certifi` in our dependencies | **Fixed.** The runtime stage installs Debian's security updates (`apt-get upgrade`) and removes pip, which the service never uses (it runs from the virtual environment uv built, which has no pip); `certifi` was upgraded in `uv.lock` |
 | web | 20 | `tar` inside npm, which ships with the `node:24-alpine` image | **Fixed.** The runtime image doesn't need npm (it runs `node server.js`), so npm, npx and corepack are removed from it, and Alpine's updates are installed |
 | osrm-car, osrm-foot | 80 each (11 Critical) | Debian 11 packages (glibc, GnuTLS, Kerberos, expat) in the upstream `osrm-backend:v5.27.1` image | **Accepted for this release.** See below |
 
@@ -54,6 +54,7 @@ All nine are development tools: none of them is in the production web image, whi
 2. If there's a fixed version, upgrade: a dependency bump, a newer base image, or installing the distribution's updates.
 3. If it doesn't apply (test-only code, a file production never runs), dismiss it in the Security tab with the reason, so the next person sees why.
 4. Anything we accept for now goes in the table above with the reason and the plan.
+5. Debian's updates are installed when the image is built, and Docker caches that step until `python:3.13-slim` itself changes. To pick up a Debian fix sooner, build without the cache (`docker build --no-cache`, or a new base image from Dependabot).
 
 Dependabot pull requests are reviewed like any other; see [code review](../process/code-review.md#dependency-updates-and-security-scanning).
 
