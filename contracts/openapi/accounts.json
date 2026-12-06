@@ -32,7 +32,7 @@
           "ratings"
         ],
         "summary": "Rate someone after a trip",
-        "description": "1-5 stars and an optional comment for the driver (as a rider) or a rider (as the driver) of a completed trip you were on. One rating per person per trip, within 7 days. Double-blind: the other person sees it only once they've rated you too, or 72 hours after the trip (`visibleFrom`).",
+        "description": "1-5 stars and an optional comment for the driver (as a rider) or a rider (as the driver) of a completed trip you were on. No-show riders cannot rate or be rated. One rating per (trip, authenticated rater, ratee): a driver can rate each eligible rider separately; riders cannot rate each other. Submit while now < completedAt + 7 days (closesAt is exclusive). A missing completion event returns trip_not_completed. Double-blind per driver-rider pair: hidden until both have rated or the clock reaches 72 hours after completion, even if the other person never rates. A rating submitted after that threshold is immediately visible. Hidden ratings do not contribute to public reputation (`visibleFrom`).",
         "operationId": "rate_ratings_post",
         "requestBody": {
           "content": {
@@ -151,7 +151,7 @@
           "ratings"
         ],
         "summary": "People I can still rate",
-        "description": "One entry per person on your recently completed trips that you haven't rated yet, for the \"Rate your trip\" prompt (#169).",
+        "description": "One entry per person on your recently completed trips that you haven't rated yet, for the \"Rate your trip\" prompt (#169). Only eligible driver-rider pairs, excluding no-shows, within the 7-day completion window. No other party's rating contents or submission status is exposed.",
         "operationId": "pending_ratings_ratings_pending_get",
         "responses": {
           "200": {
@@ -242,7 +242,7 @@
           "safety"
         ],
         "summary": "Block someone",
-        "description": "From then on, neither of you sees the other's trips in search, and neither can request a seat on the other's trips (#174). Blocking someone already blocked does nothing. They aren't told. Publishes `UserBlocked`.",
+        "description": "From then on, neither of you sees the other's trips in search, and neither can request a seat on the other's trips (#174). Blocking someone already blocked does nothing. Existing pending/accepted bookings remain unchanged, as do ordinary cancellation, chat, history and rating access. They aren't told. Publishes `UserBlocked`.",
         "operationId": "block_blocks__user_id__put",
         "security": [
           {
@@ -335,7 +335,7 @@
           "safety"
         ],
         "summary": "Unblock someone",
-        "description": "Unblocking someone who isn't blocked does nothing.",
+        "description": "Removes only your outgoing block. Unblocking someone who isn't blocked does nothing. Their block of you, if any, remains effective.",
         "operationId": "unblock_blocks__user_id__delete",
         "security": [
           {
@@ -430,7 +430,7 @@
           "safety"
         ],
         "summary": "Report someone",
-        "description": "Stored for the team to review. The reported user is never told and can't see it.",
+        "description": "Stored for the team to review. The reported user is never told and can't see it. The optional tripId is stored without verifying the referenced trip. Repeated reports are allowed. No moderation API this sprint.",
         "operationId": "report_reports_post",
         "requestBody": {
           "content": {
@@ -530,7 +530,7 @@
           "internal"
         ],
         "summary": "Who a user blocked or was blocked by",
-        "description": "Called by Trips to leave blocked users out of search and refuse their requests (#174).",
+        "description": "Called by Trips to leave blocked users out of search and refuse their requests (#174). Returns the union of outgoing and incoming blocks for one user, without duplicates. Internal service access only; never exposed through the public gateway. An unavailable or invalid response must not be interpreted as an empty list.",
         "operationId": "internal_blocks_internal_blocks_get",
         "parameters": [
           {
@@ -2801,7 +2801,7 @@
             "type": "string",
             "format": "date-time",
             "title": "Closesat",
-            "description": "Rating is possible until then (7 days)."
+            "description": "Exclusive deadline: completedAt + 7 days. Rating requires now < closesAt."
           }
         },
         "type": "object",
@@ -3106,7 +3106,7 @@
               }
             ],
             "title": "Visiblefrom",
-            "description": "When the other person can see it: once both have rated, or 72 hours after the trip. Null until one of those happens."
+            "description": "When this rating became visible for this driver-rider pair: once both rated, or at/after 72 hours from trip completion. Null while hidden. Ratings submitted after that threshold are immediately visible from creation; visibility never predates the rating's creation."
           }
         },
         "type": "object",
@@ -3179,7 +3179,7 @@
               }
             ],
             "title": "Tripid",
-            "description": "The trip it happened on, if any."
+            "description": "Optional trip context, stored as supplied without verification."
           },
           "reason": {
             "type": "string",
