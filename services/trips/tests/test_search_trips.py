@@ -9,6 +9,7 @@ import pytest
 from trips.application.search_trips import SearchTrips
 from trips.domain.entities import Trip
 from trips.domain.errors import PricingUnavailableError, RoutingUnavailableError
+from trips.domain.request_errors import AccountsUnavailableError
 from trips.domain.values import (
     Direction,
     Location,
@@ -88,10 +89,30 @@ class FakePricing:
         return Quote(cents, "CAD", f"{distance_meters / 1000:.1f} km at $0.45/km")
 
 
+class FakeBlocks:
+    def __init__(
+        self, pairs: set[tuple[UUID, UUID]] | None = None, error: Exception | None = None
+    ) -> None:
+        self.pairs = pairs or set()
+        self.error = error
+        self.asked: list[UUID] = []
+
+    async def get_blocked_user_ids(self, user_id: UUID) -> set[UUID]:
+        self.asked.append(user_id)
+        if self.error:
+            raise self.error
+        return {b if a == user_id else a for a, b in self.pairs if user_id in (a, b)}
+
+
 def search(
-    repository: FakeRepository, routing: FakeRouting, pricing: FakePricing | None = None
+    repository: FakeRepository,
+    routing: FakeRouting,
+    pricing: FakePricing | None = None,
+    blocks: FakeBlocks | None = None,
 ) -> SearchTrips:
-    return SearchTrips(repository, routing, pricing or FakePricing(), clock=lambda: NOW)
+    return SearchTrips(
+        repository, routing, pricing or FakePricing(), blocks or FakeBlocks(), clock=lambda: NOW
+    )
 
 
 # ---------------------------------------------------------------- the time window
@@ -258,3 +279,55 @@ async def test_routing_down_is_an_error() -> None:
         await search(FakeRepository(trip(TIME)), routing).execute(
             RIDER_ID, RIDER, Direction.TO_CAMPUS, TIME
         )
+
+
+@pytest.mark.parametrize("blocker", ["rider", "driver"])
+@pytest.mark.parametrize("direction", [Direction.TO_CAMPUS, Direction.FROM_CAMPUS])
+async def test_blocked_drivers_are_removed_before_routing_and_pricing(
+    blocker: str, direction: Direction
+) -> None:
+    hidden, visible = trip(TIME, direction), trip(TIME, direction)
+    another_hidden = trip(TIME, direction)
+    another_hidden.driver_id = hidden.driver_id
+    pair = (RIDER_ID, hidden.driver_id) if blocker == "rider" else (hidden.driver_id, RIDER_ID)
+    blocks = FakeBlocks({pair})
+    # Ignore even a stray Routing match for an excluded trip.
+    routing = FakeRouting([match(hidden), match(another_hidden), match(visible)])
+    pricing = FakePricing()
+
+    results = await search(
+        FakeRepository(hidden, another_hidden, visible), routing, pricing, blocks
+    ).execute(RIDER_ID, RIDER, direction, TIME)
+
+    assert [r.trip for r in results] == [visible]
+    assert blocks.asked == [RIDER_ID]
+    assert routing.calls == [(RIDER, [visible.id])]
+    assert len(pricing.asked) == 1
+
+
+async def test_all_candidates_blocked_skips_routing_and_pricing() -> None:
+    hidden = trip(TIME)
+    routing, pricing = FakeRouting([match(hidden)]), FakePricing()
+    blocks = FakeBlocks({(hidden.driver_id, RIDER_ID)})
+
+    results = await search(FakeRepository(hidden), routing, pricing, blocks).execute(
+        RIDER_ID, RIDER, Direction.TO_CAMPUS, TIME
+    )
+
+    assert results == []
+    assert routing.calls == pricing.asked == []
+
+
+@pytest.mark.parametrize("has_candidates", [True, False])
+async def test_unknown_block_status_fails_even_an_empty_search(has_candidates: bool) -> None:
+    repository = FakeRepository(*([trip(TIME)] if has_candidates else []))
+    blocks = FakeBlocks(error=AccountsUnavailableError())
+    routing, pricing = FakeRouting([]), FakePricing()
+
+    with pytest.raises(AccountsUnavailableError):
+        await search(repository, routing, pricing, blocks).execute(
+            RIDER_ID, RIDER, Direction.TO_CAMPUS, TIME
+        )
+
+    assert blocks.asked == [RIDER_ID]
+    assert routing.calls == pricing.asked == []
