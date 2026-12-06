@@ -126,6 +126,10 @@ image is built with. Whoever sets the password shares it with the team for demos
 
 ## Common problems
 
+- **`couldn't log in: the site's login rate limit ...`**: the live site lets each IP log in
+  10 times a minute (#190). The script waits and tries again for about half a minute per
+  account, so this only happens if something else is logging in from the same IP at the
+  same time. Wait a minute and run it again.
 - **`couldn't log in (401 ...)`** from the second part: the accounts part hasn't run, or it
   ran with a different password. An account keeps the password it was created with.
 - **`a trip was refused (403 driver_not_approved)`**: Trips never heard that the driver

@@ -100,6 +100,18 @@ describe("SignupForm", () => {
     expect(screen.getByRole("button", { name: "Create account" })).toBeEnabled();
   });
 
+  it("asks to wait after too many attempts (the gateway's rate limit, #190)", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response("Too Many Requests", { status: 429, statusText: "Too Many Requests" }),
+    );
+    renderWithProviders(<SignupForm />);
+
+    await fillIn();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Too many attempts. Wait a minute, then try again.");
+    expect(screen.getByRole("button", { name: "Create account" })).toBeEnabled();
+  });
+
   it("shows a message when the service is down", async () => {
     mockFetch({ status: 503, body: "Service Unavailable" });
     renderWithProviders(<SignupForm />);

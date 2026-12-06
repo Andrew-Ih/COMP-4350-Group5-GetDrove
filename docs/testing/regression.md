@@ -20,6 +20,7 @@ All of them. There's no separate, smaller regression suite:
 | Backend (pytest) | **1,838 passed**, 4 skipped | Domain and use-case unit tests, adapter tests, API and contract tests for all five services and the shared libraries, and integration tests against real PostgreSQL + PostGIS, Redis and Mailpit (testcontainers). Includes the workspace test that runs Trips, Payments and Notifications together for a failed payment (`tests/integration/`) and the seat concurrency tests (`services/trips/tests/concurrency/`). |
 | Frontend (Vitest) | **482 passed** in 53 files | Model, hook, component, API-layer and mock-API tests |
 | Smoke test helpers (Playwright project `unit`) | 5 passed | The Winnipeg-time helper the browser smoke test uses |
+| Browser flows (Playwright, `e2e/*.flow.ts`) | 3 | In CI on every pull request, against the web app built in **mock mode** (#435): a rider asks for a seat until the driver accepts, sees it on the trip page and in the bell, and the map draws the trip's route; a rider without a card is sent to add one; a driver accepts a request for the last seat |
 | Browser smoke test (Playwright, `e2e/`) | 1 | Against the **live site after each deploy**: a demo rider logs in and searches for a ride |
 
 Alongside the tests, the same runs fail on: formatting and lint (Ruff, ESLint), types (mypy
@@ -78,6 +79,8 @@ section 7 for the seat concurrency test). Those rules are in the testing strateg
 | Every deploy to the live site (a release merged into `main`) | [Deploy](../../.github/workflows/deploy.yml) | `/health` of the home page and every service over HTTPS, a real route from OSRM, then the Playwright smoke test against https://getdrove.duckdns.org |
 | By hand | Actions tab, or `bash scripts/check.sh` locally | CI can be run on any branch with "Run workflow"; `scripts/check.sh` runs the same checks on a laptop before pushing |
 | Pull requests into `develop` and `main`, and every Monday | [CodeQL](../../.github/workflows/codeql.yml) | Security analysis of the Python and TypeScript code (#179) |
+| Pull requests into and pushes to `develop` and `main` | [Trivy](../../.github/workflows/trivy.yml) | Known vulnerabilities in the eight images' packages, HIGH and CRITICAL with a fix (#188) |
+| By hand, against the local stack: before a release, and after changing an endpoint's errors, validation or login rules | [Edge case sweep](edge-case-sweep.md) (`uv run python scripts/edge_case_sweep.py --markdown docs/testing/edge-case-sweep-results.md`) | Every public endpoint with no token, forged tokens, bad IDs and broken bodies, plus wrong-user, wrong-state and `/internal` cases. Every error must be Problem Details, never a 500. It rewrites the [checklist](edge-case-sweep-results.md), so commit that too. Local only: it logs in past the live site's rate limit and posts trips (#193) |
 
 Running the suite again after the merge matters because a pull request is tested against
 `develop` as it was when the branch was last updated. Our ruleset makes pull requests into
@@ -92,7 +95,7 @@ the result anyway.
 | **testcontainers** | Throwaway PostgreSQL + PostGIS, Redis, Mailpit and stripe-mock containers for integration tests |
 | **httpx** (`ASGITransport`) | Calling each service's real FastAPI app in tests |
 | **Vitest** + React Testing Library + MSW | Frontend tests and coverage |
-| **Playwright** | The browser smoke test after a deploy |
+| **Playwright** | The browser flows on every pull request (mock mode), and the smoke test after a deploy |
 | **Ruff, mypy, import-linter, ESLint, TypeScript** | Static checks that run in the same jobs |
 | **GitHub Actions** | Runs it all. Rulesets make the `Backend checks` and `Frontend checks` jobs required before merging. |
 | **Discord webhook** | Tells the team when a deploy or the smoke test fails |
