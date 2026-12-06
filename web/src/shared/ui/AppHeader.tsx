@@ -1,7 +1,7 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { Bell, Car, CreditCard, LogOut, Menu, ShieldCheck, Wallet, X, Zap } from "lucide-react";
+import { Ban, Bell, Car, CreditCard, LogOut, Menu, ShieldCheck, UserRound, Wallet, X, Zap } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useContext, useEffect, useRef, useState } from "react";
@@ -21,7 +21,7 @@ const NAV = [
 
 /**
  * Top bar on every signed-in screen. Desktop: logo, Ride / Drive / My trips, bell, and the
- * avatar, which opens a menu with Payment card, Driver status, Auto-accept, Earnings and Log out
+ * avatar, which opens a menu with Your profile, Payment card, Driver status, Auto-accept, Blocked people, Earnings and Log out
  * (and Driver applications for admins).
  * Mobile: logo, avatar and a menu button that opens the same links and Log out.
  */
@@ -114,6 +114,14 @@ export function AppHeader({ userName, isAdmin = false }: { userName: string; isA
               <div role="menu" className="absolute top-full right-0 mt-2 w-56 rounded-md bg-surface py-2 shadow-card">
                 {userName && <p className="truncate px-4 pt-1 pb-2 text-sm text-ink-soft">Logged in as {userName}</p>}
                 <Link
+                  href="/account/profile"
+                  role="menuitem"
+                  onClick={() => setAccountOpen(false)}
+                  className="flex w-full items-center gap-2 px-4 py-2.5 font-semibold hover:bg-surface-muted"
+                >
+                  <UserRound aria-hidden="true" className="size-4" /> Your profile
+                </Link>
+                <Link
                   href="/account/card"
                   role="menuitem"
                   onClick={() => setAccountOpen(false)}
@@ -136,6 +144,14 @@ export function AppHeader({ userName, isAdmin = false }: { userName: string; isA
                   className="flex w-full items-center gap-2 px-4 py-2.5 font-semibold hover:bg-surface-muted"
                 >
                   <Zap aria-hidden="true" className="size-4" /> Auto-accept
+                </Link>
+                <Link
+                  href="/account/blocked"
+                  role="menuitem"
+                  onClick={() => setAccountOpen(false)}
+                  className="flex w-full items-center gap-2 px-4 py-2.5 font-semibold hover:bg-surface-muted"
+                >
+                  <Ban aria-hidden="true" className="size-4" /> Blocked people
                 </Link>
                 <Link
                   href="/drive/earnings"
@@ -207,6 +223,13 @@ export function AppHeader({ userName, isAdmin = false }: { userName: string; isA
             Notifications
           </Link>
           <Link
+            href="/account/profile"
+            onClick={() => setMenuOpen(false)}
+            className="block border-b border-line py-4 text-lg font-semibold text-muted"
+          >
+            Your profile
+          </Link>
+          <Link
             href="/account/card"
             onClick={() => setMenuOpen(false)}
             className="block border-b border-line py-4 text-lg font-semibold text-muted"
@@ -226,6 +249,13 @@ export function AppHeader({ userName, isAdmin = false }: { userName: string; isA
             className="block border-b border-line py-4 text-lg font-semibold text-muted"
           >
             Auto-accept
+          </Link>
+          <Link
+            href="/account/blocked"
+            onClick={() => setMenuOpen(false)}
+            className="block border-b border-line py-4 text-lg font-semibold text-muted"
+          >
+            Blocked people
           </Link>
           <Link
             href="/drive/earnings"
