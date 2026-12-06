@@ -163,3 +163,49 @@ jobs:
           npm ci
           npm run list
           npm test
+
+  flows:
+    name: Browser flows (mock mode)
+    # Playwright 1.55 can't install Chromium on ubuntu-latest (26.04) yet (#457).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    # The main flows clicked through in a real browser (#435): asking for a seat until the
+    # driver accepts, the bell, the map, a rider without a card, and a driver accepting. The
+    # app is built in mock mode, so no services, Stripe or seed are needed.
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Install Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: web/.nvmrc
+          cache: npm
+          cache-dependency-path: |
+            web/package-lock.json
+            e2e/package-lock.json
+
+      - name: Build the app in mock mode
+        run: |
+          (cd web && npm ci)
+          bash e2e/build-mock-app.sh
+
+      - name: Install Playwright and Chromium
+        working-directory: e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Run the flows
+        working-directory: e2e
+        run: npm run flows
+
+      - name: Keep the trace and screenshots of a failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-flows-report
+          path: |
+            e2e/flows-report/
+            e2e/flows-results/
+          retention-days: 14

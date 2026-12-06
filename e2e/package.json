@@ -1,11 +1,12 @@
 {
   "name": "getdrove-e2e",
   "private": true,
-  "description": "Browser smoke tests run against the live site after a deploy (#177). See README.md.",
+  "description": "Browser tests: smoke tests against the live site after a deploy (#177), and flow tests against the app in mock mode (#435). See README.md.",
   "scripts": {
     "smoke": "playwright test --project=chromium",
     "test": "playwright test --project=unit",
-    "list": "playwright test --list"
+    "list": "playwright test --list && playwright test --config playwright.flows.config.ts --list",
+    "flows": "playwright test --config playwright.flows.config.ts"
   },
   "devDependencies": {
     "@playwright/test": "1.55.1"
