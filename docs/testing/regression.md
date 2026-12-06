@@ -20,6 +20,7 @@ All of them. There's no separate, smaller regression suite:
 | Backend (pytest) | **1,838 passed**, 4 skipped | Domain and use-case unit tests, adapter tests, API and contract tests for all five services and the shared libraries, and integration tests against real PostgreSQL + PostGIS, Redis and Mailpit (testcontainers). Includes the workspace test that runs Trips, Payments and Notifications together for a failed payment (`tests/integration/`) and the seat concurrency tests (`services/trips/tests/concurrency/`). |
 | Frontend (Vitest) | **482 passed** in 53 files | Model, hook, component, API-layer and mock-API tests |
 | Smoke test helpers (Playwright project `unit`) | 5 passed | The Winnipeg-time helper the browser smoke test uses |
+| Browser flows (Playwright, `e2e/*.flow.ts`) | 3 | In CI on every pull request, against the web app built in **mock mode** (#435): a rider asks for a seat until the driver accepts, sees it on the trip page and in the bell, and the map draws the trip's route; a rider without a card is sent to add one; a driver accepts a request for the last seat |
 | Browser smoke test (Playwright, `e2e/`) | 1 | Against the **live site after each deploy**: a demo rider logs in and searches for a ride |
 
 Alongside the tests, the same runs fail on: formatting and lint (Ruff, ESLint), types (mypy
@@ -27,11 +28,24 @@ strict, TypeScript), architecture rules (import-linter in every service), contra
 date with the code (`scripts/export_openapi.py --check`, `npm run api:check`), and a frontend
 production build that doesn't compile.
 
-The 4 skipped backend tests are opt-in tests that use our real Stripe sandbox (a hold
-placed, released three ways, and a declined card). They need a Stripe test key, which CI
-doesn't have, so they're run by hand when the payment code changes:
+The skipped backend tests are opt-in tests that use our real Stripe sandbox. There are 7
+today (the table's 4 were counted on 18 November, before the completion and no-show cases):
+6 cases of `test_stripe_sandbox_hold.py`, where a hold is placed and then released (request
+cancelled, request declined, trip cancelled), captured (trip completed) or charged as a
+no-show (in full or half), and 1 declined card in `tests/integration/`. They need a Stripe
+test key, which CI doesn't have, so they're run by hand when the payment code changes:
 `RUN_STRIPE_SANDBOX_HOLD=1` / `RUN_STRIPE_SANDBOX_FAILURE=1`. In CI, Payments is tested with
-fakes and against `stripe-mock`.
+fakes and against `stripe-mock`. The hold logic itself (`payments/application/holds.py`) is
+fully covered by those fakes, every retry, refusal and reconciliation path included (#436).
+
+They also run once a week, on Mondays, in the **Stripe sandbox** workflow
+(`.github/workflows/stripe-sandbox.yml`, #436), and it can be started by hand from the
+Actions tab ("Run workflow"). It reads the repository secret `STRIPE_TEST_SECRET_KEY` (an
+`sk_test_` key) and is skipped with a warning if that isn't set. A failed run posts to
+Discord, like the deploy alert. GitHub only schedules a workflow, and only shows its "Run
+workflow" button, once it's on the default branch (`main`), so neither works until the
+release that includes #436. Until then the sandbox tests are run locally with the commands
+above.
 
 ## 2. How we chose them
 
@@ -65,6 +79,7 @@ section 7 for the seat concurrency test). Those rules are in the testing strateg
 | Every deploy to the live site (a release merged into `main`) | [Deploy](../../.github/workflows/deploy.yml) | `/health` of the home page and every service over HTTPS, a real route from OSRM, then the Playwright smoke test against https://getdrove.duckdns.org |
 | By hand | Actions tab, or `bash scripts/check.sh` locally | CI can be run on any branch with "Run workflow"; `scripts/check.sh` runs the same checks on a laptop before pushing |
 | Pull requests into `develop` and `main`, and every Monday | [CodeQL](../../.github/workflows/codeql.yml) | Security analysis of the Python and TypeScript code (#179) |
+| Pull requests into and pushes to `develop` and `main` | [Trivy](../../.github/workflows/trivy.yml) | Known vulnerabilities in the eight images' packages, HIGH and CRITICAL with a fix (#188) |
 
 Running the suite again after the merge matters because a pull request is tested against
 `develop` as it was when the branch was last updated. Our ruleset makes pull requests into
@@ -79,7 +94,7 @@ the result anyway.
 | **testcontainers** | Throwaway PostgreSQL + PostGIS, Redis, Mailpit and stripe-mock containers for integration tests |
 | **httpx** (`ASGITransport`) | Calling each service's real FastAPI app in tests |
 | **Vitest** + React Testing Library + MSW | Frontend tests and coverage |
-| **Playwright** | The browser smoke test after a deploy |
+| **Playwright** | The browser flows on every pull request (mock mode), and the smoke test after a deploy |
 | **Ruff, mypy, import-linter, ESLint, TypeScript** | Static checks that run in the same jobs |
 | **GitHub Actions** | Runs it all. Rulesets make the `Backend checks` and `Frontend checks` jobs required before merging. |
 | **Discord webhook** | Tells the team when a deploy or the smoke test fails |

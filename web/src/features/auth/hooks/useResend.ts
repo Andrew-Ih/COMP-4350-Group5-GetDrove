@@ -10,8 +10,8 @@ export const RESEND_COOLDOWN_SECONDS = 60;
 
 /**
  * Sends a new verification link, then waits a minute before allowing another, so nobody
- * floods their own inbox by pressing twice. (Real abuse protection is rate limiting on
- * the server; this is for honest users.)
+ * floods their own inbox by pressing twice. (Real abuse protection is the gateway's rate
+ * limit, #190; this is for honest users.)
  */
 export function useResend() {
   const mutation = useResendVerification();

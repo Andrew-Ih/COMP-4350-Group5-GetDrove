@@ -67,6 +67,18 @@ describe("LoginForm", () => {
     expect(getAccessToken()).toBeUndefined();
   });
 
+  it("asks to wait after too many attempts (the gateway's rate limit, #190)", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response("Too Many Requests", { status: 429, statusText: "Too Many Requests" }),
+    );
+    renderWithProviders(<LoginForm />);
+
+    await logIn();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Too many attempts. Wait a minute, then try again.");
+    expect(push).not.toHaveBeenCalled();
+  });
+
   it("asks an unverified student to verify, and can send a new link", async () => {
     const fetchSpy = mockFetch(
       { status: 403, body: problem(403, "email_not_verified", "Verify your email first") },
