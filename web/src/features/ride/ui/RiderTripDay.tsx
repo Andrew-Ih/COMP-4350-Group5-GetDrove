@@ -7,6 +7,7 @@ import { type ReactNode, useMemo } from "react";
 import { useCurrentUser } from "@/features/auth";
 import { TripChatLink } from "@/features/chat";
 import { RatePrompt } from "@/features/ratings";
+import { canShareTrip, ShareTrip } from "@/features/share";
 import { type TripDay, type TripDayPassenger, useTripDay } from "@/features/drive";
 import { ReportOrBlock } from "@/features/safety";
 import type { ApiError } from "@/shared/api";
@@ -24,9 +25,8 @@ import { RouteLegend } from "./RouteLegend";
  * moving car: live tracking is a stretch goal). It shows what to do now, the driver and
  * their car, and the planned pickup and drop-off, from GET /api/trips/{id}/day. It
  * refreshes every 15 seconds, so the status changes when the driver starts the trip,
- * picks the rider up, and completes it.
- *
- * The share link (#80) button goes here once that screen exists.
+ * picks the rider up, and completes it. Until it ends, the rider can share it with someone
+ * outside the app (#78).
  */
 export function RiderTripDay({ tripId }: { tripId: string }) {
   const me = useCurrentUser();
@@ -159,6 +159,8 @@ function DayPanel({ day, me }: { day: TripDay; me: TripDayPassenger | undefined 
       </ol>
 
       {day.status === "completed" && <RatePrompt tripId={day.tripId} className="mt-6" />}
+
+      {canShareTrip(day.status, me?.status) && <ShareTrip tripId={day.tripId} className="mt-6" />}
 
       <TripChatLink tripId={day.tripId} className="mt-6" />
       <ReportOrBlock userId={day.driver.id} firstName={day.driver.firstName} role="driver" tripId={day.tripId} look="button" className="mt-3" />

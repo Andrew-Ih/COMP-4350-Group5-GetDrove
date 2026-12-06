@@ -27,11 +27,24 @@ strict, TypeScript), architecture rules (import-linter in every service), contra
 date with the code (`scripts/export_openapi.py --check`, `npm run api:check`), and a frontend
 production build that doesn't compile.
 
-The 4 skipped backend tests are opt-in tests that use our real Stripe sandbox (a hold
-placed, released three ways, and a declined card). They need a Stripe test key, which CI
-doesn't have, so they're run by hand when the payment code changes:
+The skipped backend tests are opt-in tests that use our real Stripe sandbox. There are 7
+today (the table's 4 were counted on 18 November, before the completion and no-show cases):
+6 cases of `test_stripe_sandbox_hold.py`, where a hold is placed and then released (request
+cancelled, request declined, trip cancelled), captured (trip completed) or charged as a
+no-show (in full or half), and 1 declined card in `tests/integration/`. They need a Stripe
+test key, which CI doesn't have, so they're run by hand when the payment code changes:
 `RUN_STRIPE_SANDBOX_HOLD=1` / `RUN_STRIPE_SANDBOX_FAILURE=1`. In CI, Payments is tested with
-fakes and against `stripe-mock`.
+fakes and against `stripe-mock`. The hold logic itself (`payments/application/holds.py`) is
+fully covered by those fakes, every retry, refusal and reconciliation path included (#436).
+
+They also run once a week, on Mondays, in the **Stripe sandbox** workflow
+(`.github/workflows/stripe-sandbox.yml`, #436), and it can be started by hand from the
+Actions tab ("Run workflow"). It reads the repository secret `STRIPE_TEST_SECRET_KEY` (an
+`sk_test_` key) and is skipped with a warning if that isn't set. A failed run posts to
+Discord, like the deploy alert. GitHub only schedules a workflow, and only shows its "Run
+workflow" button, once it's on the default branch (`main`), so neither works until the
+release that includes #436. Until then the sandbox tests are run locally with the commands
+above.
 
 ## 2. How we chose them
 
