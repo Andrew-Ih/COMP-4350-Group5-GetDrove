@@ -107,7 +107,7 @@ describe("PostTrip", () => {
     renderWithProviders(<PostTrip />);
 
     await userEvent.click(screen.getByRole("button", { name: "tap the map" }));
-    expect(screen.getByText("Osborne Village area")).toBeInTheDocument();
+    expect(screen.getByDisplayValue("Osborne Village area")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Post trip" }));
 
     expect(await screen.findByText("Trip posted")).toBeInTheDocument();
@@ -138,7 +138,7 @@ describe("PostTrip", () => {
 
     await userEvent.type(screen.getByRole("searchbox", { name: "Address or place" }), "750 Osborne St{Enter}");
     await userEvent.click(await screen.findByRole("button", { name: "750 Osborne Street, Fort Rouge" }));
-    expect(screen.getByText("Fort Rouge area")).toBeInTheDocument();
+    expect(screen.getByDisplayValue("Fort Rouge area")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Post trip" }));
 
     expect(await screen.findByText("Trip posted")).toBeInTheDocument();
@@ -315,7 +315,7 @@ describe("PostTrip", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Post another trip" }));
 
     expect(screen.getByRole("heading", { name: "Post a trip" })).toBeInTheDocument();
-    expect(screen.getByText("Osborne Village area")).toBeInTheDocument();
+    expect(screen.getByDisplayValue("Osborne Village area")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Post trip" })).toBeEnabled();
   });
 

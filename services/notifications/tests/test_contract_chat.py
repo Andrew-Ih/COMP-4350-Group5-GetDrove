@@ -1,5 +1,5 @@
 """The trip chat contract (#62): read and post, members only, read-only after the trip.
-Returns 501 until implemented."""
+What the endpoints return is in test_chat_api.py."""
 
 from uuid import uuid4
 
@@ -35,13 +35,6 @@ def test_spec_documents_the_chat_and_its_errors() -> None:
 async def test_a_login_is_needed(client: AsyncClient) -> None:
     assert (await client.get(PATH)).status_code == 401
     assert (await client.post(PATH, json={"body": "hi"})).status_code == 401
-
-
-async def test_not_implemented_yet(client: AsyncClient, auth: TestAuth) -> None:
-    get = await client.get(f"{PATH}?after=3", headers=auth.headers())
-    post = await client.post(PATH, json={"body": "On my way"}, headers=auth.headers())
-
-    assert (get.status_code, post.status_code) == (501, 501)
 
 
 @pytest.mark.parametrize("body", ["", "   ", "x" * 501])

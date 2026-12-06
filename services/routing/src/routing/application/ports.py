@@ -2,7 +2,8 @@
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Protocol
+from datetime import datetime
+from typing import Literal, Protocol
 from uuid import UUID
 
 from routing.domain.entities import Route
@@ -68,6 +69,22 @@ class WalkingEngine(Protocol):
         ...
 
 
+@dataclass(frozen=True)
+class WalkingRoute:
+    """What the routing engine returns for a walk between two points (#471)."""
+
+    path: tuple[LatLng, ...]
+    distance_meters: int
+    duration_seconds: int
+
+
+class WalkingRouter(Protocol):
+    async def walking_route(self, origin: LatLng, destination: LatLng) -> WalkingRoute:
+        """The walk along streets and paths. Raise NoWalkingRouteError if there's none,
+        RoutingEngineUnavailableError if the engine is down or too slow."""
+        ...
+
+
 class RouteRepository(Protocol):
     async def save(self, route: Route, samples: Sequence[RouteSample]) -> None:
         """Store the route and its samples, replacing the trip's existing ones if it has
@@ -103,3 +120,95 @@ class PlaceFinder(Protocol):
         """Best matches inside ``area`` first, at most ``limit``; an empty list when nothing
         matches. Raise GeocodingUnavailableError if the lookup is down, slow or busy."""
         ...
+
+
+@dataclass(frozen=True)
+class AcceptedStop:
+    request_id: UUID
+    trip_id: UUID
+    rider_id: UUID
+    point: LatLng
+    departure_at: datetime
+    direction: str | None = None  # "to_campus" or "from_campus"; None for older events
+
+
+@dataclass(frozen=True)
+class PlannedStop:
+    request_id: UUID
+    rider_id: UUID
+    lat: float
+    lng: float
+    pickup_at: datetime
+
+
+@dataclass(frozen=True)
+class StoredPlan:
+    trip_id: UUID
+    version: int
+    stops: tuple[PlannedStop, ...]
+    duration_seconds: int
+    departure_at: datetime
+    arrival_at: datetime
+    computed_at: datetime
+    frozen: bool
+
+
+class AcceptedStopRepository(Protocol):
+    async def add(self, stop: AcceptedStop) -> None:
+        """Store the stop. Doing it again for the same request changes nothing."""
+        ...
+
+    async def remove(self, request_id: UUID) -> None:
+        """Forget the request's stop. Safe to repeat."""
+        ...
+
+    async def list_for_trip(self, trip_id: UUID) -> list[AcceptedStop]:
+        """The trip's stops, oldest first."""
+        ...
+
+    async def delete_for_trip(self, trip_id: UUID) -> None: ...
+
+
+class StopPlanRepository(Protocol):
+    async def get(self, trip_id: UUID) -> StoredPlan | None: ...
+
+    async def save(self, plan: StoredPlan) -> None:
+        """Insert the plan, or replace the trip's plan unless it is frozen."""
+        ...
+
+    async def freeze(self, trip_id: UUID) -> None:
+        """Mark the plan frozen. Safe to repeat, and fine if there's no plan."""
+        ...
+
+    async def delete(self, trip_id: UUID) -> None: ...
+
+
+type TripState = Literal["started", "ended"]
+
+
+class TripLifecycleRepository(Protocol):
+    async def get(self, trip_id: UUID) -> TripState | None:
+        """The trip's state, or None if no trip event has been seen for it."""
+        ...
+
+    async def mark(self, trip_id: UUID, state: TripState) -> None:
+        """Record the state. ``ended`` is final: a trip that has ended never goes back to
+        ``started``. Safe to repeat."""
+        ...
+
+
+class TripLock(Protocol):
+    async def acquire(self, trip_id: UUID) -> None:
+        """Wait until no other transaction is changing this trip's pickup plan, then hold the
+        lock until the current transaction ends. Safe to ask for twice in one transaction."""
+        ...
+
+
+class RemovedRequestRepository(Protocol):
+    async def add(self, request_id: UUID, trip_id: UUID) -> None:
+        """Remember that the request left the trip. Safe to repeat."""
+        ...
+
+    async def contains(self, request_id: UUID) -> bool: ...
+
+    async def delete_for_trip(self, trip_id: UUID) -> None: ...

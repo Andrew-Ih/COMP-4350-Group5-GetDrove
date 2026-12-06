@@ -1,0 +1,126 @@
+# Publishes a release's images to DockerHub (#189).
+#
+# Runs when a release tag (vX.Y.Z) is pushed, after the release has reached main and been
+# deployed (docs/process/git-workflow.md, step 4), or by hand for an existing tag.
+# Nothing is built: the eight images the Deploy workflow deployed for the tagged commit
+# (ghcr.io/andrew-ih/getdrove-<name>:<commit SHA>) are copied to DockerHub as
+#   <DOCKERHUB_USERNAME>/getdrove-<name>:X.Y.Z   and   :latest
+# so what's on DockerHub is exactly what runs on the live site.
+#
+# Needs the repository variable DOCKERHUB_USERNAME and the secret DOCKERHUB_TOKEN (a
+# DockerHub access token with Read & Write). See docs/deployment/deployment.md.
+name: Release images
+
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to publish again, e.g. v1.0.0"
+        required: true
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: release-images
+  cancel-in-progress: false
+
+env:
+  SOURCE: ghcr.io/andrew-ih
+  IMAGES: accounts trips routing payments notifications web osrm-car osrm-foot
+
+jobs:
+  publish:
+    name: Publish to DockerHub
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out the tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+          fetch-depth: 0 # to check the tag is on main
+
+      - name: Work out the version and commit
+        id: release
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+          DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME }}
+        run: |
+          case "$TAG" in
+            v[0-9]*.[0-9]*.[0-9]*) ;;
+            *) echo "::error::$TAG isn't a release tag (vX.Y.Z)"; exit 1 ;;
+          esac
+          if [ -z "$DOCKERHUB_USERNAME" ]; then
+            echo "::error::Set the repository variable DOCKERHUB_USERNAME (Settings → Secrets and variables → Actions → Variables)"
+            exit 1
+          fi
+          commit=$(git rev-parse "$TAG^{commit}")
+          # Only released code: the tag must point at a commit on main.
+          if ! git merge-base --is-ancestor "$commit" origin/main; then
+            echo "::error::$TAG ($commit) isn't on main"
+            exit 1
+          fi
+          {
+            echo "version=${TAG#v}"
+            echo "commit=$commit"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Log in to DockerHub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ vars.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Check every image was deployed for this commit
+        env:
+          COMMIT: ${{ steps.release.outputs.commit }}
+        run: |
+          missing=""
+          for image in $IMAGES; do
+            docker buildx imagetools inspect "$SOURCE/getdrove-$image:$COMMIT" > /dev/null 2>&1 || missing="$missing $image"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::No image for${missing} at ${COMMIT:0:7}. Wait for the Deploy workflow to finish, then run this again (Actions → Release images → Run workflow)."
+            exit 1
+          fi
+
+      - name: Copy the images to DockerHub
+        env:
+          COMMIT: ${{ steps.release.outputs.commit }}
+          VERSION: ${{ steps.release.outputs.version }}
+          TARGET: docker.io/${{ vars.DOCKERHUB_USERNAME }}
+        run: |
+          for image in $IMAGES; do
+            echo "getdrove-$image"
+            docker buildx imagetools create \
+              --tag "$TARGET/getdrove-$image:$VERSION" \
+              --tag "$TARGET/getdrove-$image:latest" \
+              "$SOURCE/getdrove-$image:$COMMIT"
+          done
+
+      - name: List the published images
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
+          COMMIT: ${{ steps.release.outputs.commit }}
+          DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME }}
+        run: |
+          {
+            echo "### GetDrove $VERSION on DockerHub"
+            echo
+            echo "The images deployed for \`${COMMIT:0:7}\`, tagged \`$VERSION\` and \`latest\`:"
+            echo
+            for image in $IMAGES; do
+              echo "- [\`$DOCKERHUB_USERNAME/getdrove-$image:$VERSION\`](https://hub.docker.com/r/$DOCKERHUB_USERNAME/getdrove-$image)"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"

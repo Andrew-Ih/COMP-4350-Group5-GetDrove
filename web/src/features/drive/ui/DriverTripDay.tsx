@@ -5,6 +5,9 @@ import Link from "next/link";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 
 import { useCurrentUser } from "@/features/auth";
+import { TripChatLink } from "@/features/chat";
+import { RatePrompt } from "@/features/ratings";
+import { ReportOrBlock } from "@/features/safety";
 import type { ApiError } from "@/shared/api";
 import { cn } from "@/shared/lib/cn";
 import { CAMPUS, type LngLat, type MapMarker, type MapRoute, MapView } from "@/shared/map";
@@ -229,6 +232,9 @@ function DayPanel({ day, now, busy, pendingAction, error, onAction }: DayPanelPr
           <p className="mt-1 text-ink-soft">{outcomeLine(day)}. Every rider is charged their share, no-shows included.</p>
         </div>
       )}
+      {day.status === "completed" && <RatePrompt tripId={day.tripId} className="mt-6" />}
+
+      {day.passengers.length > 0 && <TripChatLink tripId={day.tripId} className="mt-6" />}
 
       <Link href={tripRequestsHref(day.tripId)} className="mt-6 inline-block font-bold underline underline-offset-2">
         Back to the trip&apos;s requests
@@ -262,7 +268,10 @@ function PassengerRow({ day, passenger: p, busy, pendingAction, onAction }: Pass
             {plannedLine(day, p)} · {p.pickupLabel}
           </p>
         </div>
-        <span className={cn("text-sm font-semibold", p.status === "no_show" ? "text-ink" : "text-ink-soft")}>{passengerStatusLine(p)}</span>
+        <div className="flex shrink-0 flex-col items-end justify-between gap-1 self-stretch">
+          <span className={cn("text-sm font-semibold", p.status === "no_show" ? "text-ink" : "text-ink-soft")}>{passengerStatusLine(p)}</span>
+          <ReportOrBlock userId={p.riderId} firstName={p.firstName} role="rider" tripId={day.tripId} look="compact" />
+        </div>
       </div>
 
       {markable && !confirmNoShow && (

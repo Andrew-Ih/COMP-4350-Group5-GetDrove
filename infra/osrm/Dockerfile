@@ -7,7 +7,7 @@
 #   docker build --build-arg PROFILE=foot -t getdrove-osrm-foot infra/osrm
 #
 # The map download and clip are cached: they only run again when OSRM_VERSION, BBOX,
-# EXTRACT_URL or MAP_REFRESH change. See infra/osrm/README.md.
+# EXTRACT_URL, FALLBACK_URL or MAP_REFRESH change. See infra/osrm/README.md.
 
 ARG OSRM_VERSION=v5.27.1
 
@@ -19,6 +19,9 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/*
 
 ARG EXTRACT_URL=https://download.geofabrik.de/north-america/canada/manitoba-latest.osm.pbf
+# The same Manitoba extract from OpenStreetMap France, used if Geofabrik keeps failing
+# (#478): on Nov 19 Geofabrik refused GitHub's runners while answering everyone else.
+ARG FALLBACK_URL=https://download.openstreetmap.fr/extracts/north-america/canada/manitoba-latest.osm.pbf
 # west,south,east,north: Winnipeg plus a margin past the Perimeter Highway (Hwy 100/101).
 ARG BBOX=-97.45,49.70,-96.85,50.05
 # Change it (deploy.yml's "refresh_map" does) to download the latest map instead of the
@@ -26,8 +29,18 @@ ARG BBOX=-97.45,49.70,-96.85,50.05
 ARG MAP_REFRESH=cached
 
 WORKDIR /map
+# Each source is tried 6 times, 10 s apart, whatever the failure (--retry-all-errors also
+# retries a refused connection, which plain --retry doesn't). The log says which source
+# the map came from.
 RUN echo "map: $MAP_REFRESH" \
- && curl -fsSL --retry 3 -o manitoba.osm.pbf "$EXTRACT_URL" \
+ && fetch() { curl -fsSL --retry 5 --retry-all-errors --retry-delay 10 --connect-timeout 30 -o manitoba.osm.pbf "$1"; } \
+ && if fetch "$EXTRACT_URL"; then \
+      echo "map source: $EXTRACT_URL"; \
+    else \
+      echo "map: $EXTRACT_URL failed, trying $FALLBACK_URL" >&2 \
+      && fetch "$FALLBACK_URL" \
+      && echo "map source: $FALLBACK_URL (fallback)"; \
+    fi \
  && osmium extract --bbox "$BBOX" -o winnipeg.osm.pbf manitoba.osm.pbf \
  && rm manitoba.osm.pbf
 

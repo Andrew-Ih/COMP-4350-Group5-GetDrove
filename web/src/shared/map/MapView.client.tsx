@@ -28,20 +28,38 @@ const ROUTE_PAINT: Record<MapRoute["style"], LineLayerSpecification["paint"]> = 
   walk: { "line-color": mapColors.ink, "line-width": 3, "line-dasharray": [0.5, 1.5] },
 };
 
-/** Recolours OpenFreeMap's Positron style with our land, water and park colours. */
+type PaintProperty = Parameters<MapLibreMap["setPaintProperty"]>[1];
+
+/**
+ * Recolours OpenFreeMap's Positron style: warm land, blue water, green parks and amber
+ * highways, all lighter than our routes so the green route stays the strongest line.
+ */
 function applyTheme(map: MapLibreMap) {
+  const paint = (id: string, property: PaintProperty, value: string) => {
+    if (map.getLayer(id)) map.setPaintProperty(id, property, value);
+  };
   for (const layer of map.getStyle().layers ?? []) {
     const id = layer.id.toLowerCase();
     if (layer.type === "background") {
-      map.setPaintProperty(layer.id, "background-color", mapColors.land);
+      paint(layer.id, "background-color", mapColors.land);
     } else if (layer.type === "fill" && id.includes("water")) {
-      map.setPaintProperty(layer.id, "fill-color", mapColors.water);
+      paint(layer.id, "fill-color", mapColors.water);
     } else if (layer.type === "line" && id.includes("water")) {
-      map.setPaintProperty(layer.id, "line-color", mapColors.water);
-    } else if (layer.type === "fill" && /park|wood|grass|landcover/.test(id)) {
-      map.setPaintProperty(layer.id, "fill-color", mapColors.park);
+      paint(layer.id, "line-color", mapColors.water);
+    } else if (layer.type === "fill" && /park|wood|grass/.test(id)) {
+      paint(layer.id, "fill-color", mapColors.park);
+    } else if (layer.type === "line" && /(motorway|major).*inner/.test(id)) {
+      // Winnipeg's main roads (Pembina, Portage, Bishop Grandin) are "major" in the tiles.
+      paint(layer.id, "line-color", mapColors.highway);
+    } else if (layer.type === "line" && /(motorway|major).*casing/.test(id)) {
+      paint(layer.id, "line-color", mapColors.highwayCasing);
+    } else if (layer.type === "line" && id === "highway_minor") {
+      paint(layer.id, "line-color", mapColors.road);
     }
   }
+  paint("landuse_residential", "fill-color", mapColors.residential);
+  paint("building", "fill-color", mapColors.building);
+  paint("building", "fill-outline-color", mapColors.buildingOutline);
 }
 
 export default function MapView({

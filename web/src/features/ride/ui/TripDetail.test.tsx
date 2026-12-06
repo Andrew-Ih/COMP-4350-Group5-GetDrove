@@ -188,6 +188,10 @@ describe("TripDetail", () => {
     const map = screen.getByRole("list", { name: "map" });
     expect(await within(map).findByText("route trip")).toBeInTheDocument();
     expect(within(map).getByText("pickup Osborne St & River Ave")).toBeInTheDocument();
+    // The rider's part from the pickup stands out from the driver's part before it (#465).
+    expect(within(map).getByText("route trip-driver")).toBeInTheDocument();
+    expect(screen.getByRole("list", { name: "Map key" })).toHaveTextContent("Your ride");
+    expect(screen.getByRole("list", { name: "Map key" })).toHaveTextContent("Driver, before your pickup");
     expect(within(map).getAllByText(/^stop\s*$/)).toHaveLength(2); // the other points, without labels
     expect(within(map).getByText("route walk")).toBeInTheDocument();
     expect(within(map).getByText("you You")).toBeInTheDocument();
@@ -454,6 +458,7 @@ describe("TripDetail", () => {
     renderWithProviders(<TripDetail tripId={TRIP_ID} search={search} />);
 
     expect(await screen.findByRole("link", { name: "Your trip today" })).toHaveAttribute("href", `/ride/trip/${TRIP_ID}/day`);
+    expect(screen.getByRole("link", { name: "Trip chat" })).toHaveAttribute("href", `/trips/${TRIP_ID}/chat`);
   });
 
   it("sends a rider on a trip that's under way to the trip day, not to other trips", async () => {
@@ -463,6 +468,7 @@ describe("TripDetail", () => {
 
     expect(await screen.findByRole("heading", { name: "Your trip is under way" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Follow your trip" })).toHaveAttribute("href", `/ride/trip/${TRIP_ID}/day`);
+    expect(screen.getByRole("link", { name: "Trip chat" })).toHaveAttribute("href", `/trips/${TRIP_ID}/chat`);
     expect(screen.queryByText(/Look for another trip/)).not.toBeInTheDocument();
   });
 
@@ -475,6 +481,7 @@ describe("TripDetail", () => {
 
     expect(await screen.findByText("Request sent")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Your trip today" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Trip chat" })).not.toBeInTheDocument();
   });
 
   it("asks before cancelling an accepted seat", async () => {

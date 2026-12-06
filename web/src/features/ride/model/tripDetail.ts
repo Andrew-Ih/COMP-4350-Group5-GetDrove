@@ -41,7 +41,8 @@ type Vehicle = { make: string; model: string; colour: string; plate?: string };
 
 /**
  * "★ 4.9 · Grey Honda Civic". The plate is added once the rider is accepted (the trip
- * detail only sends the vehicle with its plate then). Unknown parts are left out.
+ * detail only sends the vehicle with its plate then), and late cancellations when there
+ * are any (#134). Unknown parts are left out.
  */
 export function driverLine(profile: DriverProfile | undefined, vehicle: Vehicle | null | undefined): string {
   const parts: string[] = [];
@@ -49,6 +50,8 @@ export function driverLine(profile: DriverProfile | undefined, vehicle: Vehicle 
   const car = vehicle ?? profile?.vehicle;
   if (car) parts.push(`${car.colour} ${car.make} ${car.model}`);
   if (vehicle?.plate) parts.push(vehicle.plate);
+  const late = profile?.lateCancellationCount ?? 0;
+  if (late > 0) parts.push(`${late} late ${late === 1 ? "cancellation" : "cancellations"}`);
   return parts.join(" · ");
 }
 

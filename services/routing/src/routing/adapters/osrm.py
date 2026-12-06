@@ -1,6 +1,6 @@
 """HTTP adapters for OSRM, the routing engine (ADR 0008, infra/osrm/README.md).
 
-Two instances: car (driving routes, road names) and foot (walking times).
+Two instances: car (driving routes, road names) and foot (walking times and routes).
 OSRM's API: https://project-osrm.org/docs/v5.24.0/api/
 """
 
@@ -12,8 +12,8 @@ from typing import Literal
 import httpx
 from pydantic import BaseModel, Field, ValidationError
 
-from routing.application.ports import DrivingRoute
-from routing.domain.errors import NoRouteError, RoutingEngineUnavailableError
+from routing.application.ports import DrivingRoute, WalkingRoute
+from routing.domain.errors import NoRouteError, NoWalkingRouteError, RoutingEngineUnavailableError
 from routing.domain.values import LatLng, Walk
 
 # OSRM answers these (with HTTP 400) when the points are valid but can't be driven between:
@@ -41,6 +41,39 @@ MAX_ROAD_NAME_METERS = 150
 def _coordinate(point: LatLng) -> str:
     # OSRM takes coordinates as longitude,latitude.
     return f"{point.lng},{point.lat}"
+
+
+async def _route(
+    client: httpx.AsyncClient, profile: str, origin: LatLng, destination: LatLng
+) -> "_Route | None":
+    """OSRM's best route between two points, or None if there's none. Raise
+    RoutingEngineUnavailableError if OSRM is down, too slow or answers nonsense."""
+    coordinates = f"{_coordinate(origin)};{_coordinate(destination)}"
+    try:
+        response = await client.get(
+            f"/route/v1/{profile}/{coordinates}",
+            params={
+                "overview": "full",
+                "geometries": "geojson",
+                "radiuses": f"{MAX_SNAP_METERS};{MAX_SNAP_METERS}",
+            },
+        )
+        # OSRM's error responses are JSON too, with the reason in `code`.
+        data = _RouteResponse.model_validate_json(response.content)
+    except (httpx.HTTPError, ValidationError) as exc:
+        raise RoutingEngineUnavailableError() from exc
+
+    if data.code in NO_ROUTE_CODES:
+        return None
+
+    if response.status_code != 200 or data.code != "Ok" or not data.routes:
+        raise RoutingEngineUnavailableError()
+
+    return data.routes[0]
+
+
+def _path(route: "_Route") -> tuple[LatLng, ...]:
+    return tuple(LatLng(lat=lat, lng=lng) for lng, lat in route.geometry.coordinates)
 
 
 class _Geometry(BaseModel):
@@ -112,31 +145,11 @@ class OSRMRoutingEngine:
         )
 
     async def driving_route(self, origin: LatLng, destination: LatLng) -> DrivingRoute:
-        coordinates = f"{_coordinate(origin)};{_coordinate(destination)}"
-
-        try:
-            response = await self.client.get(
-                f"/route/v1/driving/{coordinates}",
-                params={
-                    "overview": "full",
-                    "geometries": "geojson",
-                    "radiuses": f"{MAX_SNAP_METERS};{MAX_SNAP_METERS}",
-                },
-            )
-            # OSRM's error responses are JSON too, with the reason in `code`.
-            data = _RouteResponse.model_validate_json(response.content)
-        except (httpx.HTTPError, ValidationError) as exc:
-            raise RoutingEngineUnavailableError() from exc
-
-        if data.code in NO_ROUTE_CODES:
+        route = await _route(self.client, "driving", origin, destination)
+        if route is None:
             raise NoRouteError()
-
-        if response.status_code != 200 or data.code != "Ok" or not data.routes:
-            raise RoutingEngineUnavailableError()
-
-        route = data.routes[0]
         return DrivingRoute(
-            path=tuple(LatLng(lat=lat, lng=lng) for lng, lat in route.geometry.coordinates),
+            path=_path(route),
             distance_meters=round(route.distance),
             duration_seconds=round(route.duration),
         )
@@ -205,10 +218,22 @@ class OSRMRoutingEngine:
 
 class OSRMWalkingEngine:
     """The foot profile: walking times from a rider to many points, with OSRM's table service
-    (https://project-osrm.org/docs/v5.24.0/api/#table-service)."""
+    (https://project-osrm.org/docs/v5.24.0/api/#table-service), and the walk itself for the
+    map (#471)."""
 
     def __init__(self, client: httpx.AsyncClient) -> None:
         self.client = client
+
+    async def walking_route(self, origin: LatLng, destination: LatLng) -> WalkingRoute:
+        # OSRM serves every profile under the same name in the URL; the instance decides.
+        route = await _route(self.client, "foot", origin, destination)
+        if route is None:
+            raise NoWalkingRouteError()
+        return WalkingRoute(
+            path=_path(route),
+            distance_meters=round(route.distance),
+            duration_seconds=round(route.duration),
+        )
 
     async def walks(self, origin: LatLng, destinations: Sequence[LatLng]) -> list[Walk | None]:
         # The chunks are independent, so ask for them all at once: search time stays about

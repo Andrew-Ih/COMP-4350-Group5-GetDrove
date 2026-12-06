@@ -57,7 +57,7 @@ export type FormProblem = { field: "place" | "departure" | "seats" | "repeat"; m
  */
 export function buildPostTrip(form: TripForm, now: Date = new Date()): { body: PostTripRequest } | { problem: FormProblem } {
   if (!form.point) {
-    return { problem: { field: "place", message: "Tap the map or use your location to choose where you start." } };
+    return { problem: { field: "place", message: "Type an address, use your location or tap the map to choose where you start." } };
   }
   if (!isInServiceArea(form.point)) {
     return { problem: { field: "place", message: "GetDrove only covers Winnipeg for now. Choose a spot closer to campus." } };

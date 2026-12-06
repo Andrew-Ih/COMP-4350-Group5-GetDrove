@@ -88,6 +88,7 @@ describe("DriverTripDay", () => {
     expect(await screen.findByText("Not started")).toBeInTheDocument();
     expect(within(row("Liam")).getByText(/Liam's corner/)).toBeInTheDocument();
     expect(screen.getAllByRole("listitem", { name: /^Rider / }).map((li) => li.getAttribute("aria-label"))).toEqual(["Rider Liam", "Rider Noor"]);
+    expect(screen.getByRole("link", { name: "Trip chat" })).toHaveAttribute("href", `/trips/${TRIP_ID}/chat`);
 
     await userEvent.click(screen.getByRole("button", { name: /Start trip/ }));
 
@@ -114,7 +115,9 @@ describe("DriverTripDay", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Picked up Liam" }));
 
     await waitFor(() => expect(within(row("Liam")).getByText(/^Picked up/)).toBeInTheDocument());
-    expect(within(row("Liam")).queryByRole("button")).not.toBeInTheDocument();
+    // The marking buttons go; Report or block stays.
+    expect(within(row("Liam")).queryByRole("button", { name: "Picked up Liam" })).not.toBeInTheDocument();
+    expect(within(row("Liam")).queryByRole("button", { name: "Liam didn't come" })).not.toBeInTheDocument();
   });
 
   it("asks before marking a no-show", async () => {
