@@ -11,7 +11,7 @@ from pathlib import Path
 
 from fastapi import FastAPI
 from redis.asyncio import Redis
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from accounts.adapters.api import auth_router, drivers_router, health, safety_router
 from accounts.adapters.document_storage import FileDocumentStorage
@@ -19,6 +19,7 @@ from accounts.adapters.persistence.tables import consumer as consumer_tables
 from accounts.adapters.persistence.tables import outbox
 from accounts.adapters.rating_events import register_rating_handlers
 from accounts.adapters.security.signing_key import load_signing_key
+from accounts.infrastructure.database import create_database_engine
 from accounts.infrastructure.settings import get_settings
 from common_security.dependencies import install_security
 from common_security.keys import StaticKeys
@@ -39,7 +40,7 @@ def create_app() -> FastAPI:
     settings = get_settings()
 
     # One connection pool for the whole service; it only connects when first used.
-    engine = create_async_engine(settings.database_url, pool_pre_ping=True)
+    engine = create_database_engine(settings.database_url)
     sessions = async_sessionmaker(engine, expire_on_commit=False)
 
     @asynccontextmanager
