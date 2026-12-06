@@ -55,6 +55,7 @@ describe("AppHeader", () => {
     expect(screen.getByRole("menuitem", { name: "Payment card" })).toHaveAttribute("href", "/account/card");
     expect(screen.getByRole("menuitem", { name: "Driver status" })).toHaveAttribute("href", "/account/driver");
     expect(screen.getByRole("menuitem", { name: "Auto-accept" })).toHaveAttribute("href", "/account/auto-accept");
+    expect(screen.getByRole("menuitem", { name: "Blocked people" })).toHaveAttribute("href", "/account/blocked");
     expect(screen.getByRole("menuitem", { name: "Earnings" })).toHaveAttribute("href", "/drive/earnings");
 
     await userEvent.click(screen.getByRole("button", { name: "Open menu" }));
