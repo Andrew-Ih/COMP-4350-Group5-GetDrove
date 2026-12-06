@@ -194,6 +194,8 @@ The gaps we know about, why they exist, and what we'll do. Each one points at th
 
 The startup test found a bug: if Routing's event consumer had stopped with an error, shutting the service down raised that error again and skipped closing Redis and the database pool. Shutdown now closes them either way. Running the background loops at real times stays an accepted gap (above).
 
+**Update, Sprint 3: edge and error cases across every endpoint (#193).** Each service's API tests (`tests/test_contract.py`, `tests/test_errors.py`) check its own routes one at a time. The [edge case sweep](edge-case-sweep.md) checks all 76 public endpoints together, through the gateway, the way a careless or hostile client would. For each endpoint the cases come from the contracts: no token, forged tokens, IDs that aren't UUIDs or don't exist, broken bodies. Hand-written cases add the wrong user, the wrong order and `/internal` paths. It found one bug (Payments crashed on a local stack without a Stripe key, now fixed) and no 500s. The [checklist](edge-case-sweep-results.md) has every endpoint's result. It runs by hand against the local stack, before a release and after changing an endpoint's errors or login rules ([regression](regression.md)). Seat request states aren't in it, because locally a request needs a real Stripe key; Trips' API tests cover them.
+
 ### Sprint 1 report
 
 Measured on `develop` at the end of Sprint 1, with 596 backend tests and 178 frontend tests. Backend 98% (98.5% of statements, 2,686 statements); frontend 79% of lines. The per-file reports are kept as PDFs: [backend](backend-coverage-sprint1.pdf), [frontend](frontend-coverage-sprint1.pdf). The per-package numbers are in the Sprint 2 table above for comparison.

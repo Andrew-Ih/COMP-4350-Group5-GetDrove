@@ -137,6 +137,19 @@ async def test_missing_key_keeps_health_auth_and_uuid_validation_working(monkeyp
         assert response.json()["code"] == "payments_unavailable"
 
 
+def test_an_empty_key_means_no_stripe_instead_of_a_crash(monkeypatch) -> None:
+    """docker-compose.yml passes an unset key as "" (#193): Payments must still start."""
+    from pydantic import ValidationError
+
+    from payments.infrastructure.settings import Settings
+
+    monkeypatch.setenv("PAYMENTS_STRIPE_SECRET_KEY", "")
+    assert Settings(_env_file=None).stripe_secret_key is None
+    monkeypatch.setenv("PAYMENTS_STRIPE_SECRET_KEY", "sk_live_nope")
+    with pytest.raises(ValidationError, match="sk_test_"):
+        Settings(_env_file=None)
+
+
 # ---------------------------------------------------------------- removing a card (#464)
 
 OLD = SavedCard("pm_old", "visa", "4242", 12, 2030, 1)
