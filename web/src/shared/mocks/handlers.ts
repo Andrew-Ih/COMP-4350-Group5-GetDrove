@@ -14,6 +14,7 @@ import { notificationHandlers } from "./notifications";
 import { paymentHandlers } from "./payments";
 import { placeHandlers } from "./places";
 import { ratingHandlers } from "./ratings";
+import { safetyHandlers } from "./safety";
 import { requestHandlers } from "./requests";
 import { MOCK_TOKEN, mockSessionState, sessionHandlers } from "./session";
 import { riderRequestHandlers, withMyRequest } from "./riderRequests";
@@ -75,6 +76,7 @@ export const handlers = [
   ...paymentHandlers, // saving a payment card (#152): see payments.ts
   ...placeHandlers, // typing an address to choose your area (#257): see places.ts
   ...ratingHandlers, // rating the other people on a trip (#169): see ratings.ts
+  ...safetyHandlers, // reporting and blocking someone (#77): see safety.ts
   ...sessionHandlers, // staying logged in and logging out (#225): see session.ts
   ...riderRequestHandlers, // a rider asking for a seat (#141): see riderRequests.ts
   ...tripDayHandlers, // the trip day: start, picked up, no-show, complete (#156, #157): see tripDay.ts

@@ -105,3 +105,61 @@ The contract is [`contracts/openapi/accounts.json`](../../contracts/openapi/acco
 | [`VerificationEmailRequested`](../../contracts/events/verification-email-requested.v1.json) | A student asks for a new link ([#5](https://github.com/Andrew-Ih/COMP-4350-Group5-GetDrove/issues/5)); not for unknown or already-verified emails | Notifications sends the same email ([#93](https://github.com/Andrew-Ih/COMP-4350-Group5-GetDrove/issues/93)) |
 
 Events are saved to the `outbox` table in the same transaction as the change, then sent to the `events.accounts` Redis stream.
+
+## Ratings (#167)
+
+`POST /ratings` and `GET /ratings/pending` use the gateway prefix `/api/accounts`.
+Accounts consumes `TripCompleted` from `events.trips`. The completion projection and
+pair windows commit with the consumer's event-ID marker; retries cannot extend a
+window. Missing direction is retained as unknown, with no rating windows or prompts
+and no historical backfill. Eligible historical pairs receive 409 `rating_closed`;
+ineligible pairs still receive 403 `not_on_trip`, and self-ratings retain their 422 error.
+Only the driver and picked-up riders form rating pairs.
+
+Each driver-rider window serializes submissions using a row lock. The unique
+`(trip_id, rater_id, ratee_id)` constraint is a second safeguard. A reciprocal submission
+releases that pair atomically; otherwise its ratings become visible at completion +
+72 hours. Submission closes exactly at completion + seven days. Neither API exposes
+another person's hidden rating or whether they submitted.
+
+`RatingRepository.visible_received(user_ids, now)` is the visible-only read boundary
+for #168. Its clock predicate includes ratings released by time alone, without another
+submission or a background write. A late rating is visible from its own creation,
+never backdated. #168 must use that predicate for aggregation and handle timed releases;
+this task does not update reputation or completed-trip counters. Counter deduplication
+remains per event ID (D5), independently of the per-trip replay guard used to prevent
+reopening rating windows.
+
+### Integration with #168
+
+#168 will extend the existing `TripCompleted` handler in `adapters/rating_events.py`
+to update reputation counters using the supplied session, in the same transaction as
+`processed_events`, the completion snapshot and rating windows. The consumer's event-ID
+marker deduplicates the whole handler. Counter updates must run for each new event ID,
+including direction-less completions, independently of `RecordTripCompletion`'s
+per-trip guard against reopening windows. Do not register a second handler for that
+event type/version; the shared consumer would replace the existing registration.
+
+**Deployment dependency:** coordinate the Accounts release containing #167 with #168
+before enabling this consumer, so eligible completions contribute to reputation as
+required by D5. Merging #167 first is safe, but deploying it alone acknowledges completion events and
+records their IDs without updating counters. Adding #168 later will not automatically
+re-run those events: Redis group offsets and `processed_events` already mark them as
+handled. `rating_completions` is one snapshot per trip, not a per-event accounting log,
+and cannot reconstruct separate D5 counts for different event IDs on the same trip.
+If #167 has already been deployed alone, the team must explicitly address that rollout
+gap before relying on completed-trip counts. This PR adds no counters, event replay,
+backfill or reconciliation mechanism, and does not invent historical direction values.
+
+For averages, group `visible_received(user_ids, now)` by ratee and use each rating ID
+once to compute sum/count. Profile/internal-profile reads must use this clock-aware
+source (or refresh stored aggregates from it) to reflect the exact 72-hour boundary.
+Submission-triggered updates alone would miss timed releases; a periodic refresh alone
+could lag that boundary. Do not read unfiltered ratings or wait for a new event.
+Effective visibility is `max(created_at, reveals_at)`, matching the query's two timestamp
+predicates. #167 adds no counters, aggregation, accounting workers or visibility events.
+
+Migration `a167d0b1e001` (after `22fbf82057ee`) adds `rating_completions`,
+`rating_windows`, `ratings`, and the shared consumer's `processed_events` and
+`failed_events`. Apply it before starting the updated Accounts service. No existing
+rows or contracts change, and no new events are published.

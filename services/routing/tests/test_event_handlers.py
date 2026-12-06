@@ -374,11 +374,17 @@ async def test_trip_cancelled_removes_the_plan_and_stops(routing: Routing) -> No
     assert routing.trip_id in routing.detours.forgotten
 
 
-async def test_trip_completed_removes_the_plan_and_stops(routing: Routing) -> None:
+@pytest.mark.parametrize("direction", [None, "to_campus", "from_campus"])
+async def test_trip_completed_removes_the_plan_and_stops(
+    routing: Routing, direction: str | None
+) -> None:
     await routing.send(routing.accepted(0.02))
     await routing.send(routing.started())
 
-    await routing.send(routing.completed())
+    event = routing.completed()
+    if direction is not None:
+        event = event.model_copy(update={"direction": direction})
+    await routing.send(event)
 
     assert await routing.plan() is None
     assert await routing.stops() == []

@@ -78,8 +78,11 @@ def world():
     return CaptureCompletedTrip(payments, publisher), data, holds, repository, gateway, publisher
 
 
-async def test_saved_amounts_and_duplicate_completion(world):
+@pytest.mark.parametrize("direction", [None, "to_campus", "from_campus"])
+async def test_saved_amounts_and_duplicate_completion(world, direction):
     use_case, data, holds, repository, gateway, publisher = world
+    if direction is not None:
+        data = data.model_copy(update={"direction": direction})
     await use_case(data)
     await use_case(data.model_copy())
     assert gateway.capture.await_count == 2

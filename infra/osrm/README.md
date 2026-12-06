@@ -15,7 +15,7 @@ The ports on your machine are 5050 and 5051, not 5000, because macOS uses port 5
 
 [`Dockerfile`](Dockerfile) builds an image with the map inside, so there's nothing to prepare by hand:
 
-1. Downloads the Manitoba extract from [Geofabrik](https://download.geofabrik.de/north-america/canada/manitoba.html) (about 200 MB).
+1. Downloads the Manitoba extract from [Geofabrik](https://download.geofabrik.de/north-america/canada/manitoba.html) (about 200 MB). Each try is repeated up to 5 more times, 10 seconds apart, whatever the error. If Geofabrik still fails, the same extract comes from [OpenStreetMap France](https://download.openstreetmap.fr/extracts/north-america/canada/) instead. The build log says which: `map source: …`, with `(fallback)` for the mirror. Geofabrik refused GitHub's runners on Nov 19 while answering everyone else, which is why the fallback exists (#478).
 2. Clips it to Winnipeg and the area around the Perimeter Highway (`osmium extract`).
 3. Builds the graph for one profile (`PROFILE=car` or `PROFILE=foot`) with MLD.
 4. The final image is just OSRM and that graph.
@@ -55,5 +55,6 @@ Build arguments of the Dockerfile, all optional except `PROFILE`:
 | `PROFILE` | (required) | `car` or `foot` |
 | `OSRM_VERSION` | `v5.27.1` | OSRM image version |
 | `EXTRACT_URL` | Geofabrik's Manitoba extract | Where to download the map from |
+| `FALLBACK_URL` | OpenStreetMap France's Manitoba extract | Where to download it from if `EXTRACT_URL` still fails after its retries |
 | `BBOX` | `-97.45,49.70,-96.85,50.05` | Area kept: west, south, east, north |
 | `MAP_REFRESH` | `cached` | Any new value downloads the map again instead of using the cached one |

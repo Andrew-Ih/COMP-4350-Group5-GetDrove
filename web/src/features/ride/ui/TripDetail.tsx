@@ -8,6 +8,7 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 
 import { useCurrentUser } from "@/features/auth";
 import { TripChatLink } from "@/features/chat";
+import { ReportOrBlock } from "@/features/safety";
 import type { ApiError } from "@/shared/api";
 import { cn } from "@/shared/lib/cn";
 import { CAMPUS, type LngLat, type MapMarker, type MapRoute, MapView } from "@/shared/map";
@@ -298,6 +299,7 @@ function Trip({
           <h1 className="text-3xl leading-tight">{name ?? "Your driver"}</h1>
           {driverLine(profile, vehicle) && <p className="font-semibold">{driverLine(profile, vehicle)}</p>}
           <p className="text-ink-soft">{seatsAndDeparture(trip)}</p>
+          {name && <ReportOrBlock userId={trip.driverId} firstName={name} role="driver" tripId={tripId} className="mt-1" />}
         </div>
       </div>
 
