@@ -1,7 +1,7 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { Bell, Car, CreditCard, LogOut, Menu, ShieldCheck, Wallet, X, Zap } from "lucide-react";
+import { Ban, Bell, Car, CreditCard, LogOut, Menu, ShieldCheck, Wallet, X, Zap } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useContext, useEffect, useRef, useState } from "react";
@@ -21,7 +21,7 @@ const NAV = [
 
 /**
  * Top bar on every signed-in screen. Desktop: logo, Ride / Drive / My trips, bell, and the
- * avatar, which opens a menu with Payment card, Driver status, Auto-accept, Earnings and Log out
+ * avatar, which opens a menu with Payment card, Driver status, Auto-accept, Blocked people, Earnings and Log out
  * (and Driver applications for admins).
  * Mobile: logo, avatar and a menu button that opens the same links and Log out.
  */
@@ -138,6 +138,14 @@ export function AppHeader({ userName, isAdmin = false }: { userName: string; isA
                   <Zap aria-hidden="true" className="size-4" /> Auto-accept
                 </Link>
                 <Link
+                  href="/account/blocked"
+                  role="menuitem"
+                  onClick={() => setAccountOpen(false)}
+                  className="flex w-full items-center gap-2 px-4 py-2.5 font-semibold hover:bg-surface-muted"
+                >
+                  <Ban aria-hidden="true" className="size-4" /> Blocked people
+                </Link>
+                <Link
                   href="/drive/earnings"
                   role="menuitem"
                   onClick={() => setAccountOpen(false)}
@@ -226,6 +234,13 @@ export function AppHeader({ userName, isAdmin = false }: { userName: string; isA
             className="block border-b border-line py-4 text-lg font-semibold text-muted"
           >
             Auto-accept
+          </Link>
+          <Link
+            href="/account/blocked"
+            onClick={() => setMenuOpen(false)}
+            className="block border-b border-line py-4 text-lg font-semibold text-muted"
+          >
+            Blocked people
           </Link>
           <Link
             href="/drive/earnings"

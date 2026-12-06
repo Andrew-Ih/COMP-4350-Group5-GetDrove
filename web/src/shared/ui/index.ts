@@ -4,6 +4,7 @@ export { Badge, type BadgeProps } from "./Badge";
 export { BottomSheet, type BottomSheetProps } from "./BottomSheet";
 export { Button, type ButtonProps, buttonStyles } from "./Button";
 export { Card, type CardProps } from "./Card";
+export { Dialog, type DialogProps } from "./Dialog";
 export { Eyebrow } from "./Eyebrow";
 export { HeaderBellContext } from "./HeaderBell";
 export { Logo } from "./Logo";
