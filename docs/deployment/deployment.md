@@ -204,6 +204,7 @@ The Routing service needs OSRM for driving routes and walking times ([ADR 0008](
 
 - **The map is cached.** It's only downloaded and built again when the Dockerfile changes (the OSRM version or the area) or when asked to. Other deploys reuse it, so they stay fast.
 - **Newer map data** (new streets): **Actions → Deploy → Run workflow** from `main` with **refresh_map** ticked.
+- **If the map download fails:** it retries any error, then falls back to the same extract from OpenStreetMap France. The build log's `map source:` line says which was used ([details](../../infra/osrm/README.md#how-the-map-gets-in)). If both fail, the build stops; run it again later.
 - **Memory:** each instance is limited to 512 MB; the Winnipeg graphs need much less.
 - **Privacy:** OSRM runs with `--verbosity WARNING`, because at its default level it logs every request URL, which holds riders' and drivers' coordinates. The services don't log httpx's request URLs either.
 
