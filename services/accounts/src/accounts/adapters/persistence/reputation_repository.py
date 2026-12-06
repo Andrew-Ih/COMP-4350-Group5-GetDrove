@@ -94,3 +94,16 @@ class SqlReputationRepository:
                 },
             )
         )
+
+    async def increment_no_shows(self, user_id: UUID) -> None:
+        await self._session.execute(
+            pg_insert(reputation)
+            .values(user_id=user_id, no_show_count=1)
+            .on_conflict_do_update(
+                index_elements=[reputation.c.user_id],
+                set_={
+                    "no_show_count": reputation.c.no_show_count + 1,
+                    "updated_at": func.now(),
+                },
+            )
+        )

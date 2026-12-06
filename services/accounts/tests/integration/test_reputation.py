@@ -19,6 +19,7 @@ from accounts.adapters.persistence.tables import rating_completions, rating_wind
 from accounts.adapters.persistence.unit_of_work import SqlUnitOfWork
 from accounts.adapters.persistence.user_repository import SqlUserRepository
 from accounts.adapters.rating_events import register_rating_handlers
+from accounts.application.no_shows import RecordRiderNoShow
 from accounts.application.ratings import RecordTripCompletion
 from accounts.domain.email import Email
 from accounts.domain.ratings import CompletedTrip
@@ -88,7 +89,7 @@ async def profiles(context, index):
     internal = await client.get("/internal/users", params={"ids": str(people[index].id)})
     assert result.status_code == internal.status_code == 200
     public, private = result.json(), internal.json()["users"][0]
-    for field in ("rating", "ratingCount", "tripCount"):
+    for field in ("rating", "ratingCount", "tripCount", "noShowCount"):
         assert public[field] == private[field]
     assert "Private rating" not in result.text + internal.text
     assert "email" not in private and "lastName" not in public
@@ -105,6 +106,17 @@ async def test_unrated_users_have_null_rating_and_zero_counts(context, session):
     assert (public["rating"], public["ratingCount"], public["tripCount"]) == (None, 0, 0)
     # Missing reputation is already the contractual all-zero representation.
     assert people[1].id not in await SqlReputationRepository(session).get_many([people[1].id])
+
+
+async def test_no_shows_show_on_the_public_profile_and_internal_lookup(context, session):
+    """#170: the count recorded from RiderNoShow reaches both views."""
+    _, _, _, people = context
+    for _ in range(2):
+        await RecordRiderNoShow(SqlReputationRepository(session))(people[1].id)
+    await session.commit()
+
+    public = await profiles(context, 1)
+    assert (public["noShowCount"], public["tripCount"]) == (2, 0)
 
 
 async def test_time_release_updates_stored_and_both_api_views_without_new_activity(

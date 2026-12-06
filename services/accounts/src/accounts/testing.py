@@ -176,6 +176,10 @@ class FakeReputation:
             previous = self.rows.get(user_id, Reputation(user_id))
             self.rows[user_id] = replace(previous, trip_count=previous.trip_count + 1)
 
+    async def increment_no_shows(self, user_id: UUID) -> None:
+        previous = self.rows.get(user_id, Reputation(user_id))
+        self.rows[user_id] = replace(previous, no_show_count=previous.no_show_count + 1)
+
 
 class FakeDocumentStorage:
     """Files in a dict. ``fail_on_save`` makes the next save raise, for testing cleanup."""

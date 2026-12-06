@@ -175,6 +175,10 @@ class ReputationRepository(Protocol):
         """Atomically add one completion per distinct participant; never commit."""
         ...
 
+    async def increment_no_shows(self, user_id: UUID) -> None:
+        """Atomically add one no-show to this rider (#170); never commit."""
+        ...
+
 
 class DocumentStorage(Protocol):
     """Where driver documents are kept (ADR 0011: a Docker volume). Only Accounts reads
