@@ -280,7 +280,7 @@ class RateRequest(ApiModel):
     ratee_id: UUID = Field(
         description="The driver (for a rider) or one of the riders (for the driver)."
     )
-    stars: int = Field(ge=1, le=5)
+    stars: int = Field(ge=1, le=5, strict=True)
     comment: RatingComment | None = Field(
         default=None, description="Optional, up to 500 characters."
     )

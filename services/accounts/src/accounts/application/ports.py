@@ -10,6 +10,7 @@ from uuid import UUID
 
 from accounts.domain.driver import DriverProfile, DriverStatus
 from accounts.domain.email import Email
+from accounts.domain.ratings import CompletedTrip, PendingRating, Rating, RatingWindow
 from accounts.domain.refresh_token import RefreshToken
 from accounts.domain.reputation import Reputation
 from accounts.domain.user import User
@@ -179,6 +180,25 @@ class DocumentStorage(Protocol):
         ...
 
 
+class RatingRepository(Protocol):
+    """Completion facts and rating pairs. All operations use the caller's transaction."""
+
+    async def record_completion(self, trip: CompletedTrip) -> bool: ...
+    async def completion(self, trip_id: UUID) -> CompletedTrip | None: ...
+    async def add_window(self, window: RatingWindow) -> None: ...
+    async def window(
+        self, trip_id: UUID, rider_id: UUID, *, for_update: bool = False
+    ) -> RatingWindow | None: ...
+    async def save_window(self, window: RatingWindow) -> None: ...
+    async def find(self, trip_id: UUID, rater_id: UUID, ratee_id: UUID) -> Rating | None: ...
+    async def add(self, rating: Rating, rider_id: UUID) -> None: ...
+    async def pending(self, rater_id: UUID, now: datetime) -> list[PendingRating]: ...
+    async def visible_received(self, user_ids: Collection[UUID], now: datetime) -> list[Rating]:
+        """Authoritative visible-only source for #168, including time-only release at 72h.
+        No submission or background mutation is necessary to make a due row visible."""
+        ...
+
+
 class UnitOfWork(Protocol):
     """One use case's database work: the repositories and the event publisher share one
     transaction, so changes and the events about them are saved together or not at all.
@@ -201,6 +221,9 @@ class UnitOfWork(Protocol):
 
     @property
     def reputation(self) -> ReputationRepository: ...
+
+    @property
+    def ratings(self) -> RatingRepository: ...
 
     @property
     def events(self) -> EventPublisher: ...
