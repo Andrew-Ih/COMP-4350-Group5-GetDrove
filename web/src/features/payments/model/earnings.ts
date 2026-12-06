@@ -20,6 +20,11 @@ export function formatMoney(cents: number): string {
   return `$${(cents / 100).toLocaleString("en-CA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
+/** 4520 → "$45", for chart bars too narrow for cents. */
+export function formatWholeDollars(cents: number): string {
+  return `$${Math.round(cents / 100).toLocaleString("en-CA")}`;
+}
+
 /** A calendar date from the API ("2026-10-09"), as a local date (not midnight UTC). */
 export function parseDate(isoDate: string): Date {
   const [year, month, day] = isoDate.split("-").map(Number);
