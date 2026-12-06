@@ -52,6 +52,9 @@ REQUEST_LEAD = timedelta(hours=2)
 # Accounts tells Trips a driver is approved through an event (DriverApproved); when Trips
 # hasn't heard yet, wait and try again.
 EVENT_TRIES, EVENT_WAIT_SECONDS = 15, 2.0
+# The live site lets each IP log in 10 times a minute, freeing one every 6 seconds after a
+# burst of 10 (#190), so logging in every demo account can hit it: wait and try again.
+LOGIN_TRIES, LOGIN_WAIT_SECONDS = 6, 7.0
 # Stripe's Canadian test Visa (4000 0012 4000 0000), as the card form would send it. Canadian,
 # like our riders' cards, so its postal code is a Canadian one (#480).
 TEST_CARD = "pm_card_ca"
@@ -131,7 +134,7 @@ def seed_trips(
     with the publishable test key, or None to skip cards and requests. One failure is
     reported and the rest still goes ahead."""
     report = SeedReport()
-    logins = _Logins(client, password)
+    logins = _Logins(client, password, wait)
 
     if stripe is None:
         report.skipped_payments = any(rider.card for rider in data.riders)
@@ -174,24 +177,37 @@ def _reported(report: DriverReport | CardReport | RequestReport) -> Iterator[Non
 
 
 class _Logins:
-    """Logs each person in once."""
+    """Logs each person in once, waiting out the site's login rate limit (#190)."""
 
-    def __init__(self, client: httpx.Client, password: str) -> None:
+    def __init__(self, client: httpx.Client, password: str, wait: Wait) -> None:
         self._client = client
         self._password = password
+        self._wait = wait
         self._headers: dict[str, dict[str, str]] = {}
 
     def headers(self, email: str) -> dict[str, str]:
         if email not in self._headers:
-            login = self._client.post(
-                "/api/accounts/auth/login", json={"email": email, "password": self._password}
-            )
+            login = self._log_in(email)
+            if login.status_code == 429:
+                raise SeedError(
+                    "couldn't log in: the site's login rate limit (10 a minute per IP) "
+                    "kept refusing; try again in a minute"
+                )
             if login.status_code != 200:
                 raise SeedError(
                     f"couldn't log in ({_problem(login)}); run the accounts seed first?"
                 )
             self._headers[email] = {"Authorization": f"Bearer {login.json()['accessToken']}"}
         return self._headers[email]
+
+    def _log_in(self, email: str) -> httpx.Response:
+        body = {"email": email, "password": self._password}
+        for _ in range(LOGIN_TRIES - 1):
+            login = self._client.post("/api/accounts/auth/login", json=body)
+            if login.status_code != 429:
+                return login
+            self._wait(LOGIN_WAIT_SECONDS)
+        return self._client.post("/api/accounts/auth/login", json=body)
 
 
 # ---------------------------------------------------------------- cards

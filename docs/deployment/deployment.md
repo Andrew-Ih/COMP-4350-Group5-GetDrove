@@ -160,6 +160,21 @@ The production stack is the local one with these differences:
 | Accounts | Temporary signing key | `ACCOUNTS_ENVIRONMENT=production`: refuses to start without the real key |
 | Limits | None | Memory limit per container, logs rotated at 3 × 10 MB |
 
+### Rate limiting on login, signup and resend (#190)
+
+Traefik limits `POST /api/accounts/auth/login`, `/signup` and `/resend-verification`, together, per IP address: **10 requests a minute on average, at most 10 at once**. Past that it answers `429 Too Many Requests` without reaching Accounts, and the app shows "Too many attempts. Wait a minute, then try again." It's set on the accounts service's labels in [`docker-compose.prod.yml`](../../infra/docker-compose.prod.yml) (router `accounts-auth`, middleware `auth-rate-limit`); the rest of Accounts isn't limited. It only exists on the live site: the local stack has no limit, so tests and load tests aren't slowed down.
+
+It slows down password guessing (10 a minute instead of hundreds) and stops anyone flooding a student's inbox with verification emails. It doesn't stop a guesser spread over many IP addresses, and students behind one shared IP (the same campus Wi-Fi) share the limit, which is why it's generous for one person. To check it after a deploy:
+
+```bash
+for i in $(seq 1 15); do
+  curl -s -o /dev/null -w "%{http_code}\n" -X POST https://getdrove.duckdns.org/api/accounts/auth/login \
+    -H 'Content-Type: application/json' -d '{"email":"nobody@myumanitoba.ca","password":"not-a-real-password"}'
+done
+```
+
+The first 10 answer `401`, then mostly `429`. After the burst of 10, Traefik frees one request every 6 seconds (10 a minute), so if the loop runs slowly an odd `401` can appear among the `429`s; within a minute logging in works normally again.
+
 ## 3. Secrets
 
 All secrets live in **GitHub → Settings → Secrets and variables → Actions**. They're never committed and never printed in the workflow logs.
