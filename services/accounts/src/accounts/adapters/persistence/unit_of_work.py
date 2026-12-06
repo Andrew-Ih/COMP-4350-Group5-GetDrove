@@ -5,6 +5,7 @@ from typing import Self
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from accounts.adapters.persistence.driver_profile_repository import SqlDriverProfileRepository
+from accounts.adapters.persistence.rating_repository import SqlRatingRepository
 from accounts.adapters.persistence.refresh_token_repository import SqlRefreshTokenRepository
 from accounts.adapters.persistence.reputation_repository import SqlReputationRepository
 from accounts.adapters.persistence.tables import outbox
@@ -24,6 +25,7 @@ class SqlUnitOfWork:
     verification_tokens: SqlVerificationTokenRepository
     refresh_tokens: SqlRefreshTokenRepository
     drivers: SqlDriverProfileRepository
+    ratings: SqlRatingRepository
     reputation: SqlReputationRepository
     events: OutboxPublisher
 
@@ -36,6 +38,7 @@ class SqlUnitOfWork:
         self.verification_tokens = SqlVerificationTokenRepository(self._session)
         self.refresh_tokens = SqlRefreshTokenRepository(self._session)
         self.drivers = SqlDriverProfileRepository(self._session)
+        self.ratings = SqlRatingRepository(self._session)
         self.reputation = SqlReputationRepository(self._session)
         # The request ID travels with the event, so one action can be traced across services.
         self.events = OutboxPublisher(

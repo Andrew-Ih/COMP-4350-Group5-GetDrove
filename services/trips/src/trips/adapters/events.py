@@ -88,6 +88,7 @@ class OutboxTripEvents:
                 driver_id=trip.driver_id,
                 departure_at=trip.departure_at,
                 completed_at=trip.completed_at,
+                direction=trip.direction.value,
                 passengers=[
                     PassengerOutcome(
                         request_id=p.request_id,
