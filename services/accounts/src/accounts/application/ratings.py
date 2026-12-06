@@ -4,7 +4,8 @@ from dataclasses import dataclass, replace
 from datetime import datetime
 from uuid import UUID
 
-from accounts.application.ports import Clock, RatingRepository, UnitOfWork
+from accounts.application.ports import Clock, RatingRepository, ReputationRepository, UnitOfWork
+from accounts.application.reputation import refresh_rating_reputation
 from accounts.domain.ratings import (
     AlreadyRatedError,
     CannotRateSelfError,
@@ -20,10 +21,13 @@ from accounts.domain.ratings import (
 class RecordTripCompletion:
     """Called inside the stream consumer's transaction, including its deduplication row."""
 
-    def __init__(self, repository: RatingRepository) -> None:
-        self._repository = repository
+    def __init__(self, repository: RatingRepository, reputation: ReputationRepository) -> None:
+        self._repository, self._reputation = repository, reputation
 
     async def __call__(self, trip: CompletedTrip) -> None:
+        # The consumer deduplicates event IDs, not trip IDs. Count even if this
+        # occurrence's rating snapshot already exists, or direction is unknown.
+        await self._reputation.increment_completed([trip.driver_id, *trip.rider_ids])
         if not await self._repository.record_completion(trip):
             return  # replay cannot reopen or extend a window, or repair historical direction
         if trip.direction is None:
@@ -67,8 +71,9 @@ class SubmitRating:
             if await uow.ratings.find(trip_id, ratee_id, rater_id) is not None:
                 window = replace(window, reveals_at=min(window.reveals_at, now))
                 await uow.ratings.save_window(window)
+            observed_at, _ = await refresh_rating_reputation(uow, [rater_id, ratee_id], self._clock)
             await uow.commit()
-            return SubmittedRating(rating, rating.visible_from(window, now))
+            return SubmittedRating(rating, rating.visible_from(window, observed_at))
 
 
 class ListPendingRatings:

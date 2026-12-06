@@ -1,6 +1,7 @@
 """Public profiles and the internal user lookup (#143) over HTTP, against a real PostgreSQL."""
 
 from collections.abc import Awaitable, Callable
+from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
 import pytest
@@ -9,7 +10,11 @@ from sqlalchemy import delete, func, insert, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from accounts.adapters.persistence.rating_repository import SqlRatingRepository
 from accounts.adapters.persistence.tables import driver_profiles, reputation, users
+from accounts.adapters.persistence.user_repository import SqlUserRepository
+from accounts.domain.email import Email
+from accounts.domain.ratings import CompletedTrip, Rating, RatingWindow
 from accounts.domain.user import User
 
 # The log_in fixture (conftest.py): creates a verified student and logs them in.
@@ -70,9 +75,22 @@ async def test_a_profile_shows_their_reputation(
     api: AsyncClient, log_in: LogIn, session: AsyncSession
 ) -> None:
     ada, headers = await log_in("ada")
-    await session.execute(
-        insert(reputation).values(user_id=ada.id, rating_sum=9, rating_count=2, trip_count=3)
+    await session.execute(insert(reputation).values(user_id=ada.id, trip_count=3))
+    raters = [
+        User.register(Email.parse(f"rater{i}@myumanitoba.ca"), "unused", "Rater", "Test")
+        for i in range(2)
+    ]
+    for rater in raters:
+        await SqlUserRepository(session).add(rater)
+    completed = datetime.now(UTC) - timedelta(days=4)
+    trip = CompletedTrip(
+        uuid4(), ada.id, tuple(p.id for p in raters), completed, completed, "to_campus"
     )
+    repo = SqlRatingRepository(session)
+    await repo.record_completion(trip)
+    for rater, stars in zip(raters, (4, 5), strict=True):
+        await repo.add_window(RatingWindow.open(trip, rater.id))
+        await repo.add(Rating(trip.trip_id, rater.id, ada.id, stars, None, completed), rater.id)
     await session.commit()
 
     body = (await api.get(f"/users/{ada.id}/profile", headers=headers)).json()

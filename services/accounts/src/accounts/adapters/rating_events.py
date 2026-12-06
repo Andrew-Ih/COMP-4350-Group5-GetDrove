@@ -3,6 +3,7 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from accounts.adapters.persistence.rating_repository import SqlRatingRepository
+from accounts.adapters.persistence.reputation_repository import SqlReputationRepository
 from accounts.application.ratings import RecordTripCompletion
 from accounts.domain.ratings import CompletedTrip
 from events import EventEnvelope
@@ -23,7 +24,7 @@ def register_rating_handlers(consumer: StreamConsumer) -> None:
                 }
             )
         )
-        await RecordTripCompletion(SqlRatingRepository(session))(
+        await RecordTripCompletion(SqlRatingRepository(session), SqlReputationRepository(session))(
             CompletedTrip(
                 data.trip_id,
                 data.driver_id,
