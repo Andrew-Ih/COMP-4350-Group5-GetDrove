@@ -236,7 +236,9 @@ provider failures and repeat delivery. `test_completion_pipeline.py` checks data
 rollback and concurrent delivery using disposable infrastructure. For Stripe dashboard
 verification, run the opt-in sandbox test's `complete` case with
 `RUN_STRIPE_SANDBOX_HOLD=1`; it captures CAD 6.25 on a disposable test customer and
-checks duplicate completions produce one payment and one capture event.
+checks duplicate completions produce one payment and one capture event. The same sandbox
+tests also run weekly in the Stripe sandbox workflow (`.github/workflows/stripe-sandbox.yml`),
+which needs the repository secret `STRIPE_TEST_SECRET_KEY`; see `docs/testing/regression.md`.
 
 
 Sandbox verification completed on 2026-11-29 with the real Stripe test API:
