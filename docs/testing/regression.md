@@ -31,7 +31,15 @@ The 4 skipped backend tests are opt-in tests that use our real Stripe sandbox (a
 placed, released three ways, and a declined card). They need a Stripe test key, which CI
 doesn't have, so they're run by hand when the payment code changes:
 `RUN_STRIPE_SANDBOX_HOLD=1` / `RUN_STRIPE_SANDBOX_FAILURE=1`. In CI, Payments is tested with
-fakes and against `stripe-mock`.
+fakes and against `stripe-mock`. The hold logic itself (`payments/application/holds.py`) is
+fully covered by those fakes, every retry, refusal and reconciliation path included (#436).
+
+They also run once a week, on Mondays, in the **Stripe sandbox** workflow
+(`.github/workflows/stripe-sandbox.yml`, #436), which can be started by hand from the Actions
+tab too. It reads the repository secret `STRIPE_TEST_SECRET_KEY` (an `sk_test_` key) and is
+skipped with a warning if that isn't set. A failed run posts to Discord, like the deploy
+alert. GitHub only runs scheduled workflows from the default branch, so the weekly run starts
+once this reaches `main`.
 
 ## 2. How we chose them
 
