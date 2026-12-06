@@ -10,16 +10,20 @@ from sqlalchemy import (
     Column,
     DateTime,
     ForeignKey,
+    ForeignKeyConstraint,
     Index,
     Integer,
     MetaData,
     String,
     Table,
+    UniqueConstraint,
     Uuid,
     false,
     func,
 )
+from sqlalchemy.dialects.postgresql import ARRAY
 
+from events.consumer import consumer_tables
 from events.outbox import outbox_table
 
 SCHEMA = "accounts"
@@ -174,3 +178,56 @@ reputation = Table(
 # Events waiting to be sent to Redis (libs/events). Saved in the same transaction as
 # the change that caused them, e.g. UserRegistered with the new user.
 outbox = outbox_table(metadata)
+
+# Completion facts are local event projections, never cross-service foreign keys.
+rating_completions = Table(
+    "rating_completions",
+    metadata,
+    Column("trip_id", Uuid, primary_key=True),
+    Column("driver_id", Uuid, nullable=False),
+    Column("rider_ids", ARRAY(Uuid), nullable=False),
+    Column("departure_at", DateTime(timezone=True), nullable=False),
+    Column("completed_at", DateTime(timezone=True), nullable=False),
+    Column("direction", String(20), nullable=True),
+    CheckConstraint("direction IN ('to_campus', 'from_campus')", name="direction"),
+)
+
+# One lock and visibility boundary per driver-rider pair, not per whole trip.
+rating_windows = Table(
+    "rating_windows",
+    metadata,
+    Column(
+        "trip_id",
+        Uuid,
+        ForeignKey(rating_completions.c.trip_id, ondelete="CASCADE"),
+        primary_key=True,
+    ),
+    Column("rider_id", Uuid, primary_key=True),
+    Column("closes_at", DateTime(timezone=True), nullable=False),
+    Column("reveals_at", DateTime(timezone=True), nullable=False),
+    Index("ix_rating_windows_reveals_at", "reveals_at"),
+)
+
+ratings = Table(
+    "ratings",
+    metadata,
+    Column("id", Uuid, primary_key=True),
+    Column("trip_id", Uuid, nullable=False),
+    Column("rider_id", Uuid, nullable=False),
+    Column("rater_id", Uuid, ForeignKey(users.c.id, ondelete="CASCADE"), nullable=False),
+    Column("ratee_id", Uuid, ForeignKey(users.c.id, ondelete="CASCADE"), nullable=False),
+    Column("stars", Integer, nullable=False),
+    Column("comment", String(500), nullable=True),
+    Column("created_at", DateTime(timezone=True), nullable=False),
+    ForeignKeyConstraint(
+        ["trip_id", "rider_id"],
+        [rating_windows.c.trip_id, rating_windows.c.rider_id],
+        ondelete="CASCADE",
+    ),
+    UniqueConstraint("trip_id", "rater_id", "ratee_id", name="uq_ratings_trip_rater_ratee"),
+    CheckConstraint("stars BETWEEN 1 AND 5", name="stars"),
+    CheckConstraint("rater_id <> ratee_id", name="not_self"),
+    Index("ix_ratings_ratee_id", "ratee_id"),
+)
+
+consumer = consumer_tables(metadata)

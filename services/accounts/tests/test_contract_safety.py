@@ -1,12 +1,12 @@
 """The Sprint 3 Accounts contract: ratings (#167), blocks and reports (#173), the internal
-block lookup (#174). The endpoints exist, need a login, validate input and return 501."""
+block lookup (#174). Ratings are implemented; blocks and reports remain 501 stubs."""
 
 from uuid import uuid4
 
 import pytest
 from httpx import ASGITransport, AsyncClient
 
-from accounts.adapters.api.schemas import PublicProfile, RateRequest
+from accounts.adapters.api.schemas import InternalBlocks, InternalUser, PublicProfile, RateRequest
 from accounts.infrastructure.main import create_app
 from common_security.testing import TestAuth
 
@@ -46,6 +46,50 @@ def test_spec_documents_ratings_blocks_and_reports() -> None:
     assert "get" in paths["/internal/blocks"]
 
 
+def test_rating_and_block_contracts_keep_pair_and_directional_semantics() -> None:
+    paths = create_app().openapi()["paths"]
+    rating = paths["/ratings"]["post"]["description"]
+    assert "authenticated rater, ratee" in rating
+    assert "each eligible rider" in rating and "per driver-rider pair" in rating
+    assert "72 hours after completion" in rating
+    assert "immediately visible" in rating and "Hidden ratings" in rating
+    assert "closesAt is exclusive" in rating
+    assert "trip_not_completed" in rating
+    assert "trip_count" in PublicProfile.model_fields and "trip_count" in InternalUser.model_fields
+    assert set(paths["/blocks/{user_id}"]) == {"put", "delete"}
+    assert "outgoing block" in paths["/blocks/{user_id}"]["delete"]["description"]
+    block = paths["/blocks/{user_id}"]["put"]["description"]
+    assert "Existing pending/accepted bookings remain unchanged" in block
+    assert "cancellation, chat, history and rating access" in block
+    report = paths["/reports"]["post"]["description"]
+    assert "without verifying the referenced trip" in report
+    assert "Repeated reports are allowed" in report and "No moderation API" in report
+    lookup = paths["/internal/blocks"]["get"]
+    assert [p["name"] for p in lookup["parameters"]] == ["userId"]
+    assert "incoming blocks" in lookup["description"]
+    assert set(InternalBlocks.model_fields) == {"user_id", "blocked_user_ids"}
+
+
+def test_pending_rating_shape_is_compatible_with_the_merged_frontend() -> None:
+    spec = create_app().openapi()["components"]["schemas"]
+    assert set(spec["PendingRating"]["required"]) == {
+        "tripId",
+        "departureAt",
+        "direction",
+        "rateeId",
+        "rateeFirstName",
+        "rateeRole",
+        "closesAt",
+    }
+    assert spec["RateRequest"]["properties"]["stars"]["minimum"] == 1
+    assert spec["RateRequest"]["properties"]["stars"]["maximum"] == 5
+    assert "now < closesAt" in spec["PendingRating"]["properties"]["closesAt"]["description"]
+    assert {s["type"] for s in spec["Rating"]["properties"]["visibleFrom"]["anyOf"]} == {
+        "string",
+        "null",
+    }
+
+
 @pytest.mark.parametrize(("method", "path", "body"), ENDPOINTS)
 async def test_a_login_is_needed(
     client: AsyncClient, method: str, path: str, body: dict[str, object] | None
@@ -53,7 +97,7 @@ async def test_a_login_is_needed(
     assert (await client.request(method, path, json=body)).status_code == 401
 
 
-@pytest.mark.parametrize(("method", "path", "body"), ENDPOINTS)
+@pytest.mark.parametrize(("method", "path", "body"), ENDPOINTS[2:])
 async def test_not_implemented_yet(
     client: AsyncClient, auth: TestAuth, method: str, path: str, body: dict[str, object] | None
 ) -> None:

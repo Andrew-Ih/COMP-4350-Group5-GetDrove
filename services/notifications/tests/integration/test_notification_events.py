@@ -155,8 +155,16 @@ def lifecycle_event(kind: str) -> EventPayload:
 
 
 @pytest.mark.parametrize(
-    "kind",
-    ["trip_started", "rider_picked_up", "rider_no_show", "trip_completed", "request_expired"],
+    ("kind", "direction"),
+    [
+        ("trip_started", None),
+        ("rider_picked_up", None),
+        ("rider_no_show", None),
+        ("trip_completed", None),
+        ("trip_completed", "to_campus"),
+        ("trip_completed", "from_campus"),
+        ("request_expired", None),
+    ],
 )
 async def test_lifecycle_recipients_channels_and_duplicate_delivery(
     redis: Redis,
@@ -164,8 +172,11 @@ async def test_lifecycle_recipients_channels_and_duplicate_delivery(
     sender: FakeEmailSender,
     new_consumer: NewConsumer,
     kind: str,
+    direction: str | None,
 ) -> None:
     event = lifecycle_event(kind)
+    if direction is not None:
+        event = event.model_copy(update={"direction": direction})
     envelope = await publish(redis, event)
     await handle_new_events(new_consumer())
     expected = {(DRIVER, kind), (RIDER, kind)} if kind == "trip_completed" else {(RIDER, kind)}

@@ -16,6 +16,11 @@ ACCOUNTS_TABLES = {
     "driver_profiles",
     "reputation",
     "outbox",
+    "rating_completions",
+    "rating_windows",
+    "ratings",
+    "processed_events",
+    "failed_events",
 }
 
 
@@ -56,3 +61,72 @@ def test_migrations_can_be_undone_and_redone(database_url: str, alembic_config: 
 
     command.upgrade(alembic_config, "head")
     assert asyncio.run(_tables(database_url))["accounts"] == ACCOUNTS_TABLES | {"alembic_version"}
+
+
+async def _existing_accounts_data(url: str, user_id: str, *, seed: bool) -> None:
+    engine = create_async_engine(url)
+    try:
+        async with engine.begin() as conn:
+            if seed:
+                await conn.execute(
+                    text(
+                        "INSERT INTO accounts.users (id,email,password_hash,first_name,last_name) "
+                        "VALUES (:id,:email,'test-hash','Existing','Account')"
+                    ),
+                    {"id": user_id, "email": f"{user_id}@myumanitoba.ca"},
+                )
+                await conn.execute(
+                    text(
+                        "INSERT INTO accounts.reputation "
+                        "(user_id,rating_sum,rating_count,trip_count,no_show_count) "
+                        "VALUES (:id,4,1,7,2)"
+                    ),
+                    {"id": user_id},
+                )
+                await conn.execute(
+                    text(
+                        "INSERT INTO accounts.driver_profiles (user_id,status) VALUES (:id,'none')"
+                    ),
+                    {"id": user_id},
+                )
+            user = (
+                await conn.execute(
+                    text("SELECT first_name,password_hash FROM accounts.users WHERE id=:id"),
+                    {"id": user_id},
+                )
+            ).one()
+            assert tuple(user) == ("Existing", "test-hash")
+            reputation = (
+                await conn.execute(
+                    text(
+                        "SELECT rating_sum,rating_count,trip_count,no_show_count "
+                        "FROM accounts.reputation WHERE user_id=:id"
+                    ),
+                    {"id": user_id},
+                )
+            ).one()
+            assert tuple(reputation) == (4, 1, 7, 2)
+            assert (
+                await conn.scalar(
+                    text("SELECT status FROM accounts.driver_profiles WHERE user_id=:id"),
+                    {"id": user_id},
+                )
+                == "none"
+            )
+    finally:
+        await engine.dispose()
+
+
+def test_ratings_upgrade_and_downgrade_preserve_existing_accounts(database_url, alembic_config):
+    from uuid import uuid4
+
+    user_id = str(uuid4())
+    command.downgrade(alembic_config, "22fbf82057ee")
+    try:
+        asyncio.run(_existing_accounts_data(database_url, user_id, seed=True))
+        command.upgrade(alembic_config, "head")
+        asyncio.run(_existing_accounts_data(database_url, user_id, seed=False))
+        command.downgrade(alembic_config, "22fbf82057ee")
+        asyncio.run(_existing_accounts_data(database_url, user_id, seed=False))
+    finally:
+        command.upgrade(alembic_config, "head")
