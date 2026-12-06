@@ -193,3 +193,35 @@ Migration `a167d0b1e001` (after `22fbf82057ee`) adds `rating_completions`,
 `rating_windows`, `ratings`, and the shared consumer's `processed_events` and
 `failed_events`. Apply it before starting the updated Accounts service. No existing
 rows or contracts change, and no new events are published.
+
+## Blocking and reporting (#173)
+
+Authenticated users can block with `PUT /api/accounts/blocks/{userId}` and unblock
+with `DELETE` at the same path (both return 204). Repeated calls are harmless;
+unblocking removes only the caller's outgoing block. Self-blocking returns
+422 `cannot_block_self`; an unknown target returns 404 `user_not_found`.
+`GET /api/accounts/blocks` lists the caller's outgoing blocks, newest first.
+
+`POST /api/accounts/reports` stores a private report with `userId`, a reason
+(`unsafe_driving`, `no_show`, `harassment`, `inappropriate`, or `other`), optional
+`tripId`, and optional trimmed `details` (up to 1,000 characters). It returns only
+an ID and creation time. Repeated reports are allowed and the trip ID is stored
+without verification. Self-reporting returns 422 `cannot_report_self`. Reports
+have no public read endpoint and do not publish notifications to the reported user.
+
+Blocks and `UserBlocked` outbox events commit in one transaction. Concurrent
+retries create one block and one event; unblocking and blocking again creates a
+new event. `GET /internal/blocks?userId=...` returns the distinct union of incoming
+and outgoing block partners for Trips. It is excluded from the public gateway.
+Trips search and seat-request enforcement is the separate consumer task #174;
+existing bookings, cancellation, chat, history and ratings stay unchanged.
+
+The `a173b10c0001` migration adds `accounts.blocks` and `accounts.reports`.
+
+### Known limitation: report retention
+
+Reports currently reference the reporter with `ON DELETE CASCADE`. Deleting a
+reporter's account therefore also deletes the reports they submitted about other
+users. Reports are also deleted when the reported account is deleted. Preserving
+safety records after account deletion would require a separate retention decision
+and migration, such as making the reporter reference nullable with `ON DELETE SET NULL`.

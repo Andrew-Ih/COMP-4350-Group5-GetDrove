@@ -1,13 +1,14 @@
 """Accounts API, Sprint 3 contract: ratings (#167), blocks and reports (#173), and the
-internal block lookup for Trips (#174). Safety tasks remain contract stubs."""
+internal block lookup for Trips (#174). Safety endpoints implement the merged contract."""
 
-from typing import Annotated, Any, NoReturn
+from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Query
 
 from accounts.adapters.api.dependencies import AppClock, Uow
 from accounts.adapters.api.schemas import (
+    BlockedUser,
     BlockedUsers,
     InternalBlocks,
     PendingRating,
@@ -19,6 +20,7 @@ from accounts.adapters.api.schemas import (
     ReportRequest,
 )
 from accounts.application.ratings import ListPendingRatings, SubmitRating
+from accounts.application.safety import BlockUser, ReportUser, UnblockUser
 from common_security.dependencies import AuthenticatedUser
 
 ratings_router = APIRouter(prefix="/ratings", tags=["ratings"])
@@ -29,10 +31,6 @@ internal_blocks_router = APIRouter(prefix="/internal", tags=["internal"])
 
 def _problem(description: str, code: str) -> dict[str, Any]:
     return {"model": Problem, "description": f"{description} (code `{code}`)"}
-
-
-def _not_implemented(issue: str) -> NoReturn:
-    raise HTTPException(status_code=501, detail=f"Not implemented yet: a contract ({issue}).")
 
 
 Responses = dict[int | str, dict[str, Any]]
@@ -112,8 +110,15 @@ async def pending_ratings(user: AuthenticatedUser, uow: Uow, clock: AppClock) ->
     summary="People I've blocked",
     responses=UNAUTHORIZED,
 )
-async def my_blocks(user: AuthenticatedUser) -> BlockedUsers:
-    _not_implemented("#173")
+async def my_blocks(user: AuthenticatedUser, uow: Uow) -> BlockedUsers:
+    async with uow:
+        people = await uow.safety.outgoing(user.id)
+    return BlockedUsers(
+        items=[
+            BlockedUser(user_id=p.user_id, first_name=p.first_name, blocked_at=p.blocked_at)
+            for p in people
+        ]
+    )
 
 
 @blocks_router.put(
@@ -130,8 +135,8 @@ async def my_blocks(user: AuthenticatedUser) -> BlockedUsers:
         422: _problem("You can't block yourself", "cannot_block_self"),
     },
 )
-async def block(user_id: UUID, user: AuthenticatedUser) -> None:
-    _not_implemented("#173")
+async def block(user_id: UUID, user: AuthenticatedUser, uow: Uow, clock: AppClock) -> None:
+    await BlockUser(uow, clock)(user.id, user_id)
 
 
 @blocks_router.delete(
@@ -142,8 +147,8 @@ async def block(user_id: UUID, user: AuthenticatedUser) -> None:
     "does nothing. Their block of you, if any, remains effective.",
     responses={**UNAUTHORIZED, **USER_NOT_FOUND},
 )
-async def unblock(user_id: UUID, user: AuthenticatedUser) -> None:
-    _not_implemented("#173")
+async def unblock(user_id: UUID, user: AuthenticatedUser, uow: Uow) -> None:
+    await UnblockUser(uow)(user.id, user_id)
 
 
 @reports_router.post(
@@ -159,8 +164,13 @@ async def unblock(user_id: UUID, user: AuthenticatedUser) -> None:
         422: _problem("Invalid input, or reporting yourself", "invalid_input / cannot_report_self"),
     },
 )
-async def report(body: ReportRequest, user: AuthenticatedUser) -> ReportReceipt:
-    _not_implemented("#173")
+async def report(
+    body: ReportRequest, user: AuthenticatedUser, uow: Uow, clock: AppClock
+) -> ReportReceipt:
+    result = await ReportUser(uow, clock)(
+        user.id, body.user_id, body.reason, body.trip_id, body.details
+    )
+    return ReportReceipt(id=result.id, created_at=result.created_at)
 
 
 @internal_blocks_router.get(
@@ -171,5 +181,9 @@ async def report(body: ReportRequest, user: AuthenticatedUser) -> ReportReceipt:
     "without duplicates. Internal service access only; never exposed through the public "
     "gateway. An unavailable or invalid response must not be interpreted as an empty list.",
 )
-async def internal_blocks(user_id: Annotated[UUID, Query(alias="userId")]) -> InternalBlocks:
-    _not_implemented("#173")
+async def internal_blocks(
+    user_id: Annotated[UUID, Query(alias="userId")], uow: Uow
+) -> InternalBlocks:
+    async with uow:
+        related = await uow.safety.related(user_id)
+    return InternalBlocks(user_id=user_id, blocked_user_ids=related)

@@ -16,6 +16,7 @@ import {
   type Earnings,
   type EarningsWeek,
   formatMoney,
+  formatWholeDollars,
   isThisWeek,
   pageRange,
   pendingLine,
@@ -92,7 +93,7 @@ export function EarningsPage() {
           ) : (
             <div className={cn("transition-opacity", earnings.isPlaceholderData && "opacity-60")}>
               <Totals earnings={earnings.data} period={period} />
-              <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+              <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
                 <WeekChart weeks={earnings.data.weeks} />
                 <Trips key={period} period={period} total={earnings.data.tripCount} />
               </div>
@@ -151,15 +152,15 @@ function WeekChart({ weeks: all }: { weeks: readonly EarningsWeek[] }) {
                 <span className="sr-only">
                   {weekLabel(week.weekStart)}: {formatMoney(week.amountCents)}
                 </span>
-                <span aria-hidden="true" className="mb-1 truncate text-center text-xs font-bold">
-                  {week.amountCents > 0 ? formatMoney(week.amountCents) : ""}
+                <span aria-hidden="true" className="mb-1 text-center text-xs font-bold">
+                  {week.amountCents > 0 ? formatWholeDollars(week.amountCents) : ""}
                 </span>
                 <span
                   aria-hidden="true"
                   className={cn("block rounded-t-md", current ? "border-2 border-b-0 border-brand bg-brand-tint" : "bg-brand")}
                   style={{ height: `${barHeight(week.amountCents, max)}%` }}
                 />
-                <span aria-hidden="true" className={cn("absolute -bottom-7 inset-x-0 truncate text-center text-xs", current ? "font-bold" : "text-ink-soft")}>
+                <span aria-hidden="true" className={cn("absolute top-full inset-x-0 mt-1 text-center text-xs leading-tight", current ? "font-bold" : "text-ink-soft")}>
                   {weekLabel(week.weekStart)}
                 </span>
               </li>
@@ -167,7 +168,7 @@ function WeekChart({ weeks: all }: { weeks: readonly EarningsWeek[] }) {
           })}
         </ol>
       )}
-      <div aria-hidden="true" className="h-8" />
+      <div aria-hidden="true" className="h-10" />
     </section>
   );
 }
