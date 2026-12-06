@@ -181,6 +181,17 @@ The gaps we know about, why they exist, and what we'll do. Each one points at th
 
 **Carried over from Sprint 1.** We said we'd add tests for the trip validation rules in `trips/domain/entities.py` (more free seats than seats, a time without a timezone, an arrival before the departure). They're still missing (lines 36, 45, 51, 54). They're added with the wiring tests (#437). The other Sprint 1 plan, Playwright, is partly done: the post-deploy smoke test exists, the flow tests are gap 1.
 
+**Update, Sprint 3: the wiring tests are done (#437).**
+
+| File | Sprint 2 | Now | Tested by |
+|---|---|---|---|
+| `routing/infrastructure/main.py` | 53% | 100% | `routing/tests/test_startup.py`: the real lifespan against PostgreSQL and Redis. It checks `/health`, the database and the OSRM clients, that the consumer joins both streams, that an event published to the stream reaches the handlers, and that shutdown closes everything |
+| `routing/adapters/events/handlers.py` | 54% | 100% | `routing/tests/test_event_handlers.py` (#161), which covers every event |
+| `notifications/adapters/api/dependencies.py` (the bell) | 64% | Bell fully covered | `notifications/tests/integration/test_notifications_api_db.py`: the bell's endpoints with the real database |
+| `trips/domain/entities.py` (validation rules) | lines 36, 45, 51, 54 missing | All rules covered | `trips/tests/test_entities.py`: each rule on a trip built other than through `Trip.create` |
+
+The startup test found a bug: if Routing's event consumer had stopped with an error, shutting the service down raised that error again and skipped closing Redis and the database pool. Shutdown now closes them either way. Running the background loops at real times stays an accepted gap (above).
+
 ### Sprint 1 report
 
 Measured on `develop` at the end of Sprint 1, with 596 backend tests and 178 frontend tests. Backend 98% (98.5% of statements, 2,686 statements); frontend 79% of lines. The per-file reports are kept as PDFs: [backend](backend-coverage-sprint1.pdf), [frontend](frontend-coverage-sprint1.pdf). The per-package numbers are in the Sprint 2 table above for comparison.
