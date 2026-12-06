@@ -11,12 +11,13 @@ import hashlib
 from collections.abc import Collection, Sequence
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
-from typing import Self
+from typing import Literal, Self
 from uuid import UUID
 
 from accounts.domain.driver import DriverProfile, DriverStatus
 from accounts.domain.email import Email
 from accounts.domain.errors import EmailTakenError
+from accounts.domain.ratings import CompletedTrip, PendingRating, Rating, RatingWindow
 from accounts.domain.refresh_token import RefreshToken
 from accounts.domain.reputation import Reputation
 from accounts.domain.user import User
@@ -188,6 +189,90 @@ class FakeEvents:
         self.published.append(event)
 
 
+class FakeRatings:
+    def __init__(self, users: FakeUsers) -> None:
+        self.users = users
+        self.completions: dict[UUID, CompletedTrip] = {}
+        self.completion_events: dict[UUID, CompletedTrip] = {}
+        self.windows: dict[tuple[UUID, UUID], RatingWindow] = {}
+        self.rows: dict[tuple[UUID, UUID, UUID], Rating] = {}
+
+    async def record_completion_event(self, event_id: UUID, trip: CompletedTrip) -> bool:
+        if event_id in self.completion_events:
+            return False
+        self.completion_events[event_id] = trip
+        return True
+
+    async def record_completion(self, trip: CompletedTrip) -> bool:
+        if trip.trip_id in self.completions:
+            return False
+        self.completions[trip.trip_id] = trip
+        return True
+
+    async def completion(self, trip_id: UUID) -> CompletedTrip | None:
+        return self.completions.get(trip_id)
+
+    async def add_window(self, window: RatingWindow) -> None:
+        self.windows[window.trip_id, window.rider_id] = window
+
+    async def window(
+        self, trip_id: UUID, rider_id: UUID, *, for_update: bool = False
+    ) -> RatingWindow | None:
+        return self.windows.get((trip_id, rider_id))
+
+    async def save_window(self, window: RatingWindow) -> None:
+        self.windows[window.trip_id, window.rider_id] = window
+
+    async def find(self, trip_id: UUID, rater_id: UUID, ratee_id: UUID) -> Rating | None:
+        return self.rows.get((trip_id, rater_id, ratee_id))
+
+    async def add(self, rating: Rating, rider_id: UUID) -> None:
+        self.rows[rating.trip_id, rating.rater_id, rating.ratee_id] = rating
+
+    async def pending(self, rater_id: UUID, now: datetime) -> list[PendingRating]:
+        result = []
+        for window in self.windows.values():
+            trip = self.completions[window.trip_id]
+            if trip.direction is None or not trip.completed_at <= now < window.closes_at:
+                continue
+            if rater_id == trip.driver_id:
+                ratee_id = window.rider_id
+                role: Literal["driver", "rider"] = "rider"
+            elif rater_id == window.rider_id:
+                ratee_id, role = trip.driver_id, "driver"
+            else:
+                continue
+            if await self.find(trip.trip_id, rater_id, ratee_id):
+                continue
+            user = await self.users.get(ratee_id)
+            if user:
+                result.append(
+                    PendingRating(
+                        trip.trip_id,
+                        trip.departure_at,
+                        trip.direction,
+                        ratee_id,
+                        user.first_name,
+                        role,
+                        window.closes_at,
+                    )
+                )
+        result.sort(key=lambda p: (p.trip_id, p.ratee_id))
+        result.sort(key=lambda p: p.departure_at, reverse=True)
+        return result
+
+    async def visible_received(self, user_ids: Collection[UUID], now: datetime) -> list[Rating]:
+        result = []
+        for rating in self.rows.values():
+            trip = self.completions[rating.trip_id]
+            rider_id = trip.pair_rider(rating.rater_id, rating.ratee_id)
+            if rating.ratee_id in user_ids and rating.visible_from(
+                self.windows[rating.trip_id, rider_id], now
+            ):
+                result.append(rating)
+        return sorted(result, key=lambda r: (r.created_at, r.id))
+
+
 class FakeUnitOfWork:
     """Records whether the use case committed. Changes aren't rolled back on failure, so
     tests check ``committed`` instead."""
@@ -198,6 +283,7 @@ class FakeUnitOfWork:
         self.refresh_tokens = FakeRefreshTokens()
         self.drivers = FakeDriverProfiles()
         self.reputation = FakeReputation()
+        self.ratings = FakeRatings(self.users)
         self.events = FakeEvents()
         self.committed = False
 

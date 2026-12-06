@@ -1,14 +1,16 @@
 """Accounts API, Sprint 3 contract: ratings (#167), blocks and reports (#173), and the
-internal block lookup for Trips (#174). These return 501 until those tasks implement them."""
+internal block lookup for Trips (#174). Safety tasks remain contract stubs."""
 
 from typing import Annotated, Any, NoReturn
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Query
 
+from accounts.adapters.api.dependencies import AppClock, Uow
 from accounts.adapters.api.schemas import (
     BlockedUsers,
     InternalBlocks,
+    PendingRating,
     PendingRatings,
     Problem,
     RateRequest,
@@ -16,6 +18,7 @@ from accounts.adapters.api.schemas import (
     ReportReceipt,
     ReportRequest,
 )
+from accounts.application.ratings import ListPendingRatings, SubmitRating
 from common_security.dependencies import AuthenticatedUser
 
 ratings_router = APIRouter(prefix="/ratings", tags=["ratings"])
@@ -61,8 +64,20 @@ USER_NOT_FOUND: Responses = {404: _problem("No user with this ID", "user_not_fou
         422: _problem("Invalid input, or rating yourself", "invalid_input / cannot_rate_self"),
     },
 )
-async def rate(body: RateRequest, user: AuthenticatedUser) -> Rating:
-    _not_implemented("#167")
+async def rate(body: RateRequest, user: AuthenticatedUser, uow: Uow, clock: AppClock) -> Rating:
+    result = await SubmitRating(uow, clock)(
+        user.id, body.trip_id, body.ratee_id, body.stars, body.comment
+    )
+    rating = result.rating
+    return Rating(
+        id=rating.id,
+        trip_id=rating.trip_id,
+        ratee_id=rating.ratee_id,
+        stars=rating.stars,
+        comment=rating.comment,
+        created_at=rating.created_at,
+        visible_from=result.visible_from,
+    )
 
 
 @ratings_router.get(
@@ -74,8 +89,22 @@ async def rate(body: RateRequest, user: AuthenticatedUser) -> Rating:
     "contents or submission status is exposed.",
     responses=UNAUTHORIZED,
 )
-async def pending_ratings(user: AuthenticatedUser) -> PendingRatings:
-    _not_implemented("#167")
+async def pending_ratings(user: AuthenticatedUser, uow: Uow, clock: AppClock) -> PendingRatings:
+    entries = await ListPendingRatings(uow, clock)(user.id)
+    return PendingRatings(
+        items=[
+            PendingRating(
+                trip_id=p.trip_id,
+                departure_at=p.departure_at,
+                direction=p.direction,
+                ratee_id=p.ratee_id,
+                ratee_first_name=p.ratee_first_name,
+                ratee_role=p.ratee_role,
+                closes_at=p.closes_at,
+            )
+            for p in entries
+        ]
+    )
 
 
 @blocks_router.get(

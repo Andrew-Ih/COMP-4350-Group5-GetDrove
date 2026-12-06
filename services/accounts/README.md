@@ -105,3 +105,56 @@ The contract is [`contracts/openapi/accounts.json`](../../contracts/openapi/acco
 | [`VerificationEmailRequested`](../../contracts/events/verification-email-requested.v1.json) | A student asks for a new link ([#5](https://github.com/Andrew-Ih/COMP-4350-Group5-GetDrove/issues/5)); not for unknown or already-verified emails | Notifications sends the same email ([#93](https://github.com/Andrew-Ih/COMP-4350-Group5-GetDrove/issues/93)) |
 
 Events are saved to the `outbox` table in the same transaction as the change, then sent to the `events.accounts` Redis stream.
+
+## Ratings (#167)
+
+`POST /ratings` and `GET /ratings/pending` use the gateway prefix `/api/accounts`.
+Accounts consumes `TripCompleted` from `events.trips`. The completion projection and
+pair windows commit with the consumer's event-ID marker; retries cannot extend a
+window. Missing direction is retained as unknown, with no rating windows or prompts
+and no historical backfill. Only the driver and picked-up riders form rating pairs.
+
+Each driver-rider window serializes submissions using a row lock. The unique
+`(trip_id, rater_id, ratee_id)` constraint is a second safeguard. A reciprocal submission
+releases that pair atomically; otherwise its ratings become visible at completion +
+72 hours. Submission closes exactly at completion + seven days. Neither API exposes
+another person's hidden rating or whether they submitted.
+
+`RatingRepository.visible_received(user_ids, now)` is the visible-only read boundary
+for #168. Its clock predicate includes ratings released by time alone, without another
+submission or a background write. A late rating is visible from its own creation,
+never backdated. #168 must use that predicate for aggregation and handle timed releases;
+this task does not update reputation or completed-trip counters. Counter deduplication
+remains per event ID (D5), independently of the per-trip replay guard used to prevent
+reopening rating windows.
+
+### Integration with #168
+
+Reuse the existing `TripCompleted` handler and consumer transaction. Each envelope's
+ID, trip, driver, picked-up rider IDs, departure/completion times and nullable direction
+are retained immutably in `trip_completion_events`, even if that trip already has a
+rating snapshot. Repeated event IDs add nothing. Different event IDs remain separate
+(D5), including historical events without direction and trips with no eligible riders.
+The first per-trip `rating_completions` snapshot alone controls rating eligibility;
+later envelopes cannot reopen its windows or backfill its direction.
+
+#168 can process the retained facts in its own database transaction, recording which
+completion event IDs its counters have applied. That lets it include facts received
+before #168 was deployed without replaying Redis or reimplementing event parsing,
+participant selection or transport deduplication. The consumer's `processed_events`
+marker means facts were retained, not that reputation was updated. #168 must keep
+those two responsibilities separate. It need not register a second stream handler
+(which would replace the existing handler for that event type/version).
+
+For averages, group `visible_received(user_ids, now)` by ratee and use each rating ID
+once to compute sum/count. Profile/internal-profile reads must use this clock-aware
+source (or refresh stored aggregates from it) to reflect the exact 72-hour boundary.
+Submission-triggered updates alone would miss timed releases; a periodic refresh alone
+could lag that boundary. Do not read unfiltered ratings or wait for a new event.
+Effective visibility is `max(created_at, reveals_at)`, matching the query's two timestamp
+predicates. #167 adds no counters, aggregation, accounting workers or visibility events.
+
+Migration `a167d0b1e001` (after `22fbf82057ee`) adds `trip_completion_events`,
+`rating_completions`, `rating_windows`, `ratings`, and the shared consumer's `processed_events` and
+`failed_events`. Apply it before starting the updated Accounts service. No existing
+rows or contracts change, and no new events are published.
