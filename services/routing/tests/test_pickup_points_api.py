@@ -11,6 +11,7 @@ from fastapi import FastAPI
 from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker, create_async_engine
 
+from routing.adapters.osrm import RoadNameCache
 from routing.adapters.persistence.repository import SQLAlchemyRouteRepository
 from routing.adapters.persistence.tables import routes
 from routing.application.pickups import DEFAULT_PICKUP_LABEL
@@ -54,6 +55,7 @@ async def api() -> AsyncIterator[API]:
     app.state.session_factory = async_sessionmaker(engine, expire_on_commit=False)
     app.state.corridor = Corridor(radius_meters=800)
     app.state.max_walk_seconds = 600
+    app.state.road_names = RoadNameCache(max_points=1000)
     route = east_west()
     try:
         async with app.state.session_factory() as session, session.begin():
