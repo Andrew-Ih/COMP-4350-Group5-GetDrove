@@ -640,7 +640,7 @@ class ShareRunner:
     ) -> None:
         self.session_factory = session_factory
         self.tokens = tokens
-        self.public_url = public_url.rstrip("/")
+        self.public_url = public_url
         self.profiles = profiles
         self.vehicles = vehicles
         self.plans = plans
@@ -656,9 +656,7 @@ class ShareRunner:
             )
             target = await use_case.authorize(trip_id, rider_id)
         issued: IssuedShare = use_case.issue(target, await self.plans.get_plan(trip_id))
-        return IssuedLink(
-            f"{self.public_url}/shared/{issued.token}", issued.token, issued.expires_at
-        )
+        return IssuedLink(share_url(self.public_url, issued.token), issued.token, issued.expires_at)
 
     async def view(self, token: str) -> SharedTripResult:
         async with self.session_factory() as session:
