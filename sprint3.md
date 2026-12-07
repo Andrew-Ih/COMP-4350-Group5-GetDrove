@@ -18,4 +18,4 @@ We ran JMeter on the full stack, capped to the live server's size (2 cores, prod
 | 95th percentile | 114 ms | 94 ms |
 | Errors | 0% | 0% |
 
-Every target in the [non-functional expectations](docs/product/non-functional.md) is met. Detour quotes have a 95th percentile of 50 ms, every screen is under 400 ms, and route computation takes 119 ms. The bottleneck is **trip search**, which calls Accounts, then Routing, then Payments once per matching trip. Profiling it is [#192](https://github.com/Andrew-Ih/COMP-4350-Group5-GetDrove/issues/192).
+Every target in the [non-functional expectations](docs/product/non-functional.md) is met. At the 95th percentile, in the slower of the two runs: detour quotes take 50 ms against a 1 s target, every screen is under 1 s (the slowest, search, is 367 ms), and route computation takes 142 ms against a 3 s target. The bottleneck is **trip search**, which calls Accounts, then Routing, then Payments once per matching trip. Profiling it is [#192](https://github.com/Andrew-Ih/COMP-4350-Group5-GetDrove/issues/192).

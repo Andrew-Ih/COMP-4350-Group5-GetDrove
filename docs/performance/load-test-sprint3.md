@@ -16,7 +16,7 @@ hashing is slow on purpose. Neither is close to a limit at our expected size.
 | Test plan | [`load-tests/getdrove.jmx`](../../load-tests/getdrove.jmx), with how to run it in [`load-tests/README.md`](../../load-tests/README.md) |
 | System under test | The full stack in Docker Compose (Traefik, web, 5 services, Postgres 17, Redis, 2 OSRM), built from `develop` at `54766d5` |
 | Sized like production | [`compose.load.yml`](../../load-tests/compose.load.yml) pins every container to **2 CPU cores** and gives it its **production memory limit**, to match the live server (e2-standard-2: 2 vCPU, 8 GB): 384 MB per service and web, 1 GB Postgres, 512 MB per OSRM |
-| Machine | Laptop, AMD Ryzen 5 5500U (6 cores / 12 threads), 7 GB RAM, Windows 11, Docker Desktop 29.9. JMeter ran on the cores the app couldn't use |
+| Machine | Laptop, AMD Ryzen 5 5500U (6 cores / 12 threads), 7 GB RAM, Windows 11, Docker Desktop 29.9. JMeter ran on the cores the app couldn't use. `cpuset: "0,1"` picks two logical CPUs, which on this Ryzen may be the two threads of one physical core. A GCP vCPU is also one hardware thread, so that's a fair match for the server's 2 vCPUs |
 | Payments | Saved cards were checked against **stripe-mock**, not Stripe (no live keys in a load test) |
 | Date | 2026-12-06 |
 
@@ -128,17 +128,17 @@ from 0.5 s to 1.9 s as concurrent logins went up. That's the trade-off the ADR e
 affect day-to-day use.
 
 **Routing was not the bottleneck**, contrary to what the non-functional expectations predicted:
-- a trip's route is computed once, when it's posted (119 ms at the 95th percentile);
+- a trip's route is computed once, when it's posted (142 ms at the 95th percentile in the baseline, 119 ms at peak);
 - after that it's read back (30 ms);
 - Routing's CPU stayed under 21% at peak.
 
 ## 5. Conclusion
 
 - **50 users for 5 minutes with no errors or timeouts: met.** 0 errors in either run.
-- **Detour quotes under 1 s: met** (50 ms at the 95th percentile).
-- **Screens under 1 s: met** (slowest is search, 367 ms at the 95th percentile).
-- **Route computation under 3 s: met** (142 ms at the 95th percentile).
-- **500 users and 100 trips a day:** seeded at that size. Response times were the same at 20 and at 50 users.
+- **Detour quotes under 1 s: met** (28 ms at the 95th percentile in the baseline, 50 ms at peak).
+- **Screens under 1 s: met** (the slowest, search, is 367 ms at the 95th percentile, in the baseline).
+- **Route computation under 3 s: met** (142 ms at the 95th percentile in the baseline, 119 ms at peak).
+- **500 users and 100 trips a day:** seeded at that size. Response times were the same at 20 and at 50 users, apart from login during the ramp-up ([section 4](#4-bottleneck)).
 
 At our expected size, GetDrove is limited by the work in individual requests, not by CPU or
 memory. The next step is to profile search and cut its per-trip Payments calls (#192).
@@ -147,5 +147,9 @@ memory. The next step is to profile search and cut its per-trip Payments calls (
 - It ran on a laptop sized to match the server, not on the server itself, so cloud network latency
   isn't included.
 - Stripe was replaced by stripe-mock.
+- The local stack has no login rate limit. Production allows 10 logins a minute per IP at the gateway
+  (since #530, in `infra/docker-compose.prod.yml` only). All 50 JMeter users log in from one IP in the
+  first minute, so on the live configuration most of those logins would get 429. That's another reason
+  this test can't be pointed at the live site as it is.
 - It covers the morning peak only. The afternoon peak sends similar requests in the other direction.
 - Two earlier runs were thrown out because the laptop went into standby partway through.
