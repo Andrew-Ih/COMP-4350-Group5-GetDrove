@@ -84,10 +84,10 @@ class ShareTrip:
         request = await self.requests.get_active_for_trip(trip_id, rider_id)
         if request is None or request.status is not RequestStatus.ACCEPTED:
             raise NotAcceptedRiderError()
-        if trip.status not in FOLLOWABLE or not await _still_on_board(
-            trip, request, self.passengers
-        ):
+        if trip.status not in FOLLOWABLE:
             raise TripNotShareableError()
+        if not await _still_on_board(trip, request, self.passengers):
+            raise NotAcceptedRiderError()
         return ShareTarget(trip, request)
 
     def issue(self, target: ShareTarget, plan: PickupPlan | None) -> IssuedShare:
