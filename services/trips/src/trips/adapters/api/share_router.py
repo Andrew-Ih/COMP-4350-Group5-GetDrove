@@ -1,6 +1,6 @@
 """Trips API, Sprint 3: sharing a trip with someone outside the app (#79, #80, #81)."""
 
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Path
@@ -9,7 +9,8 @@ from common_security.dependencies import AuthenticatedUser
 from trips.adapters.api.dependencies import ShareService
 from trips.adapters.api.schemas import Problem, SharedTrip, SharedTripVehicle, ShareLink
 from trips.application.share_trip import SharedTripResult
-from trips.domain.values import Direction
+from trips.domain.sharing import ShareLinkExpiredError
+from trips.domain.values import Direction, TripStatus
 
 share_router = APIRouter(tags=["sharing"])
 
@@ -54,12 +55,21 @@ async def shared_trip(
     return _shared_trip_response(await service.view(token))
 
 
+def _active_status(status: TripStatus) -> Literal["scheduled", "in_progress"]:
+    """A shared link only shows a trip that hasn't ended; anything else is a 410 (D9)."""
+    if status is TripStatus.SCHEDULED:
+        return "scheduled"
+    if status is TripStatus.IN_PROGRESS:
+        return "in_progress"
+    raise ShareLinkExpiredError()
+
+
 def _shared_trip_response(result: SharedTripResult) -> SharedTrip:
     trip = result.loaded.trip
     campus = trip.destination if trip.direction is Direction.TO_CAMPUS else trip.origin
     vehicle = result.vehicle
     return SharedTrip(
-        status=trip.status,
+        status=_active_status(trip.status),
         direction=trip.direction,
         departure_at=trip.departure_at,
         driver_first_name=result.driver.first_name,
