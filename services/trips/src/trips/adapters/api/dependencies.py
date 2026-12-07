@@ -1,8 +1,8 @@
 """Dependencies for Trips API handlers."""
 
 from collections.abc import Callable, Sequence
-from datetime import UTC, datetime
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from typing import Annotated
 from uuid import UUID
 
@@ -35,6 +35,7 @@ from trips.adapters.persistence.trip_execution_repository import SQLAlchemyTripE
 from trips.adapters.pickup_plan import HTTPPickupPlanService
 from trips.adapters.request_routing import HTTPRequestRoutingService
 from trips.adapters.routing import HTTPRoutingService
+from trips.adapters.share_tokens import HMACShareTokens
 from trips.application.auto_accept import GetAutoAcceptRules, SetAutoAcceptRules
 from trips.application.cancel_trip import CancelSeries, CancelTrip
 from trips.application.decide_request import (
@@ -57,6 +58,13 @@ from trips.application.post_trip import PostTrip
 from trips.application.request_seat import RequestSeat, RequestSeatCommand
 from trips.application.rider_trips import ListRiderTrips
 from trips.application.search_trips import SearchResult, SearchTrips
+from trips.application.share_trip import (
+    IssuedShare,
+    SharedTripResult,
+    ShareTrip,
+    ViewSharedTrip,
+    enrich_shared_trip,
+)
 from trips.application.trip_day import TripAction, TripDay, TripDayResult, enrich_trip_day
 from trips.application.trip_detail import GetTripDetail, TripDetailResult
 from trips.application.upcoming_trips import ListUpcomingTrips
@@ -70,14 +78,6 @@ from trips.domain.request_errors import (
 )
 from trips.domain.seat_request import SeatRequest
 from trips.domain.values import Direction, Location, Point
-from trips.adapters.share_tokens import HMACShareTokens
-from trips.application.share_trip import (
-    IssuedShare,
-    ShareTrip,
-    SharedTripResult,
-    ViewSharedTrip,
-    enrich_shared_trip,
-)
 
 
 class PostTripCommand:

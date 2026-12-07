@@ -23,9 +23,9 @@ from trips.adapters.api import health, share_router, trips_router
 from trips.adapters.payment_events import register_payment_handlers
 from trips.adapters.persistence.tables import consumer as consumer_tables
 from trips.adapters.persistence.tables import outbox
+from trips.adapters.share_tokens import HMACShareTokens
 from trips.infrastructure.database import create_database_engine
 from trips.infrastructure.settings import get_settings
-from trips.adapters.share_tokens import HMACShareTokens
 
 logger = logging.getLogger(__name__)
 
