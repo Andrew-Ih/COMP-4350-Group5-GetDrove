@@ -4,7 +4,7 @@ import json
 from collections.abc import AsyncIterator, Callable
 from datetime import UTC, datetime, timedelta
 from typing import Any
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import httpx
 import pytest
@@ -51,6 +51,7 @@ class API:
         self.app, self.auth, self.engine = app, auth, engine
         self.added: list[Trip] = []
         self.routing_requests: list[httpx.Request] = []
+        self.accounts_requests: list[httpx.Request] = []
 
     async def add(self, *new: Trip) -> None:
         async with self.app.state.session_factory() as session, session.begin():
@@ -122,10 +123,24 @@ async def search(
     payments: Handler = payments,
     params: dict[str, Any] | None = None,
     headers: dict[str, str] | None = None,
+    blocks: set[tuple[UUID, UUID]] | None = None,
+    accounts: Handler | None = None,
 ) -> httpx.Response:
     def recording(request: httpx.Request) -> httpx.Response:
         api.routing_requests.append(request)
         return routing(request)
+
+    def account_response(request: httpx.Request) -> httpx.Response:
+        api.accounts_requests.append(request)
+        if accounts is not None:
+            return accounts(request)
+        assert request.url.path == "/internal/blocks"
+        user_id = UUID(request.url.params["userId"])
+        related = {b if a == user_id else a for a, b in (blocks or set()) if user_id in (a, b)}
+        return httpx.Response(
+            200,
+            json={"userId": str(user_id), "blockedUserIds": [str(uid) for uid in related]},
+        )
 
     async with (
         httpx.AsyncClient(
@@ -134,9 +149,13 @@ async def search(
         httpx.AsyncClient(
             transport=httpx.MockTransport(payments), base_url="http://payments:8000"
         ) as payments_client,
+        httpx.AsyncClient(
+            transport=httpx.MockTransport(account_response), base_url="http://accounts:8000"
+        ) as accounts_client,
     ):
         api.app.state.routing_client = routing_client
         api.app.state.payments_client = payments_client
+        api.app.state.accounts_client = accounts_client
         async with httpx.AsyncClient(
             transport=httpx.ASGITransport(app=api.app, raise_app_exceptions=False),
             base_url="http://test",
@@ -304,4 +323,56 @@ async def test_invalid_search_returns_422_without_calling_routing(
 
     assert response.status_code == 422
     assert response.json()["code"] == "invalid_input"
+    assert api.routing_requests == []
+
+
+@pytest.mark.parametrize("blocker", ["rider", "driver"])
+async def test_search_hides_blocked_drivers_in_both_directions(api: API, blocker: str) -> None:
+    hidden, visible = trip(40), trip(30)
+    await api.add(hidden, visible)
+    rider_id = api.auth.user_id
+    pair = (rider_id, hidden.driver_id) if blocker == "rider" else (hidden.driver_id, rider_id)
+
+    response = await search(api, routing(hidden, visible), blocks={pair})
+
+    assert response.status_code == 200, response.text
+    assert [r["trip"]["id"] for r in response.json()] == [str(visible.id)]
+    [lookup] = api.accounts_requests
+    assert lookup.url.params["userId"] == str(rider_id)
+    [routed] = api.routing_requests
+    assert json.loads(routed.content)["tripIds"] == [str(visible.id)]
+
+
+async def test_all_drivers_blocked_returns_empty_without_routing(api: API) -> None:
+    hidden = trip(40)
+    await api.add(hidden)
+
+    response = await search(api, routing(hidden), blocks={(api.auth.user_id, hidden.driver_id)})
+
+    assert response.status_code == 200, response.text
+    assert response.json() == []
+    assert api.routing_requests == []
+
+
+@pytest.mark.parametrize("failure", ["timeout", "503", "invalid-response"])
+@pytest.mark.parametrize("has_candidates", [True, False])
+async def test_unknown_blocks_returns_503_instead_of_results(
+    api: API, failure: str, has_candidates: bool
+) -> None:
+    candidate = trip(40)
+    if has_candidates:
+        await api.add(candidate)
+
+    def unavailable(request: httpx.Request) -> httpx.Response:
+        if failure == "timeout":
+            raise httpx.ReadTimeout("Accounts timed out", request=request)
+        if failure == "503":
+            return httpx.Response(503)
+        return httpx.Response(200, json={"userId": request.url.params["userId"]})
+
+    response = await search(api, routing(candidate), accounts=unavailable)
+
+    assert response.status_code == 503, response.text
+    assert response.json()["code"] == "accounts_unavailable"
+    assert response.headers["content-type"].startswith("application/problem+json")
     assert api.routing_requests == []

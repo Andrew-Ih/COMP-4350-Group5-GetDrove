@@ -18,6 +18,7 @@ from accounts.adapters.document_storage import FileDocumentStorage
 from accounts.adapters.persistence.tables import consumer as consumer_tables
 from accounts.adapters.persistence.tables import outbox
 from accounts.adapters.rating_events import register_rating_handlers
+from accounts.adapters.reputation_events import register_reputation_handlers
 from accounts.adapters.security.signing_key import load_signing_key
 from accounts.infrastructure.database import create_database_engine
 from accounts.infrastructure.settings import get_settings
@@ -58,6 +59,7 @@ def create_app() -> FastAPI:
             tables=consumer_tables,
         )
         register_rating_handlers(consumer)
+        register_reputation_handlers(consumer)
         stop = asyncio.Event()
         consumer_task = asyncio.create_task(consumer.run(stop))
         consumer_task.add_done_callback(_log_consumer_failure)

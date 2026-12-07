@@ -8,6 +8,7 @@ from uuid import UUID
 
 from trips.application.ports import (
     AutoAcceptRulesRepository,
+    BlockLookup,
     PricingService,
     RiderCardService,
     RiderProfileService,
@@ -20,7 +21,7 @@ from trips.domain.auto_accept import AutoAcceptRules, auto_accept_allows
 from trips.domain.entities import Trip
 from trips.domain.errors import RoutingUnavailableError
 from trips.domain.request_eligibility import RequestEligibility, ensure_request_eligible
-from trips.domain.request_errors import AccountsUnavailableError, TripNotFoundError
+from trips.domain.request_errors import AccountsUnavailableError, BlockedError, TripNotFoundError
 from trips.domain.seat_request import SeatRequest
 from trips.domain.values import Location, Point, ride_meters
 
@@ -49,6 +50,7 @@ class RequestSeat:
         events: SeatRequestEvents,
         auto_accept: AutoAcceptRulesRepository,
         riders: RiderProfileService,
+        blocks: BlockLookup,
     ) -> None:
         self.trips = trips
         self.requests = requests
@@ -58,6 +60,7 @@ class RequestSeat:
         self.events = events
         self.auto_accept = auto_accept
         self.riders = riders
+        self.blocks = blocks
 
     async def execute(self, command: RequestSeatCommand) -> SeatRequest:
         # One request at a time per rider (#359): without it, two requests for overlapping
@@ -85,6 +88,12 @@ class RequestSeat:
         ensure_request_eligible(facts)
         if trip is None:
             raise TripNotFoundError()
+
+        # Check both block directions before Payments, Routing or any request/event write.
+        # Unlike an unknown rating, unknown block status must refuse the request (#174).
+        blocked_user_ids = await self.blocks.get_blocked_user_ids(command.rider_id)
+        if trip.driver_id in blocked_user_ids:
+            raise BlockedError()
 
         has_card = await self.cards.has_card(command.rider_id)
         ensure_request_eligible(replace(facts, has_card=has_card))

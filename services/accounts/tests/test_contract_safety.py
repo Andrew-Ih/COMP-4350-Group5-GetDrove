@@ -1,5 +1,5 @@
 """The Sprint 3 Accounts contract: ratings (#167), blocks and reports (#173), the internal
-block lookup (#174). Ratings are implemented; blocks and reports remain 501 stubs."""
+block lookup (#174). Ratings, blocks and reports follow the merged contract."""
 
 from uuid import uuid4
 
@@ -95,19 +95,6 @@ async def test_a_login_is_needed(
     client: AsyncClient, method: str, path: str, body: dict[str, object] | None
 ) -> None:
     assert (await client.request(method, path, json=body)).status_code == 401
-
-
-@pytest.mark.parametrize(("method", "path", "body"), ENDPOINTS[2:])
-async def test_not_implemented_yet(
-    client: AsyncClient, auth: TestAuth, method: str, path: str, body: dict[str, object] | None
-) -> None:
-    response = await client.request(method, path, json=body, headers=auth.headers())
-
-    assert response.status_code == 501
-
-
-async def test_the_internal_lookup_is_not_implemented_yet(client: AsyncClient) -> None:
-    assert (await client.get(f"/internal/blocks?userId={USER}")).status_code == 501
 
 
 @pytest.mark.parametrize("stars", [0, 6])

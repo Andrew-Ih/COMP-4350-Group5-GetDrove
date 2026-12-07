@@ -74,10 +74,6 @@ class Outcome:
 NOT_BUILT = {
     "POST /api/trips/{trip_id}/share": "#79",
     "GET /api/trips/shared/{token}": "#79",
-    "PUT /api/accounts/blocks/{user_id}": "#173",
-    "DELETE /api/accounts/blocks/{user_id}": "#173",
-    "GET /api/accounts/blocks": "#173",
-    "POST /api/accounts/reports": "#173",
 }
 
 
@@ -487,5 +483,7 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
+    # Hand-written cases import this module by name; share the CLI registry with them.
+    sys.modules["edge_case_sweep"] = sys.modules[__name__]
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     sys.exit(main())
