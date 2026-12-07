@@ -315,3 +315,27 @@ class AutoAcceptRulesRepository(Protocol):
     async def save(self, driver_id: UUID, rules: AutoAcceptRules) -> None:
         """Saves the rules, replacing any the driver had."""
         ...
+
+
+@dataclass(frozen=True)
+class ShareClaims:
+    trip_id: UUID
+    request_id: UUID
+    expires_at: datetime
+
+
+class ShareTokens(Protocol):
+    def issue(self, claims: ShareClaims) -> str: ...
+
+    def read(self, token: str) -> ShareClaims | None:
+        """None if the token is malformed or its signature is wrong. Expiry is checked by
+        the use case, not here."""
+        ...
+
+
+class ShareRequestLookup(Protocol):
+    """The two seat-request reads sharing needs."""
+
+    async def get(self, request_id: UUID) -> SeatRequest | None: ...
+
+    async def get_active_for_trip(self, trip_id: UUID, rider_id: UUID) -> SeatRequest | None: ...

@@ -1,23 +1,23 @@
 """Trips API, Sprint 3 contract: sharing a trip with someone outside the app (#79, #80, #81).
 These return 501 until those tasks implement them."""
 
-from typing import Annotated, Any, NoReturn
+from typing import Annotated, Any
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Path
 
 from common_security.dependencies import AuthenticatedUser
 from trips.adapters.api.schemas import Problem, SharedTrip, ShareLink
+from trips.adapters.api.dependencies import ShareService
+from trips.adapters.api.schemas import Problem, SharedTrip, SharedTripVehicle, ShareLink
+from trips.application.share_trip import SharedTripResult
+from trips.domain.values import Direction
 
 share_router = APIRouter(tags=["sharing"])
 
 
 def _problem(description: str, code: str) -> dict[str, Any]:
     return {"model": Problem, "description": f"{description} (code `{code}`)"}
-
-
-def _not_implemented(issue: str) -> NoReturn:
-    raise HTTPException(status_code=501, detail=f"Not implemented yet: a contract ({issue}).")
 
 
 @share_router.post(
@@ -39,8 +39,37 @@ def _not_implemented(issue: str) -> NoReturn:
         409: _problem("The trip is completed or cancelled", "trip_not_shareable"),
     },
 )
-async def share_trip(trip_id: UUID, user: AuthenticatedUser) -> ShareLink:
-    _not_implemented("#79")
+async def share_trip(trip_id: UUID, user: AuthenticatedUser, service: ShareService) -> ShareLink:
+    link = await service.create(trip_id, user.id)
+    return ShareLink(url=link.url, token=link.token, expires_at=link.expires_at)
+
+
+async def shared_trip(
+    token: Annotated[str, Path(min_length=10, max_length=512)], service: ShareService
+) -> SharedTrip:
+    return _shared_trip_response(await service.view(token))
+
+
+def _shared_trip_response(result: SharedTripResult) -> SharedTrip:
+    trip = result.loaded.trip
+    campus = trip.destination if trip.direction is Direction.TO_CAMPUS else trip.origin
+    vehicle = result.vehicle
+    return SharedTrip(
+        status=trip.status,
+        direction=trip.direction,
+        departure_at=trip.departure_at,
+        driver_first_name=result.driver.first_name,
+        vehicle=None
+        if vehicle is None
+        else SharedTripVehicle(
+            make=vehicle.make, model=vehicle.model, colour=vehicle.colour, plate=vehicle.plate
+        ),
+        rider_first_name=result.rider.first_name,
+        pickup_label=result.loaded.request.pickup.label,
+        planned_pickup_at=None if result.stop is None else result.stop.planned_at,
+        planned_arrival_at=None if result.plan is None else result.plan.planned_arrival_at,
+        campus_label=campus.label,
+    )
 
 
 @share_router.get(
@@ -60,5 +89,29 @@ async def share_trip(trip_id: UUID, user: AuthenticatedUser) -> ShareLink:
         503: _problem("Accounts cannot supply the public trip details", "accounts_unavailable"),
     },
 )
-async def shared_trip(token: Annotated[str, Path(min_length=10, max_length=512)]) -> SharedTrip:
-    _not_implemented("#80")
+async def shared_trip(
+    token: Annotated[str, Path(min_length=10, max_length=512)], service: ShareService
+) -> SharedTrip:
+    return _shared_trip_response(await service.view(token))
+
+
+def _shared_trip_response(result: SharedTripResult) -> SharedTrip:
+    trip = result.loaded.trip
+    campus = trip.destination if trip.direction is Direction.TO_CAMPUS else trip.origin
+    vehicle = result.vehicle
+    return SharedTrip(
+        status=trip.status,
+        direction=trip.direction,
+        departure_at=trip.departure_at,
+        driver_first_name=result.driver.first_name,
+        vehicle=None
+        if vehicle is None
+        else SharedTripVehicle(
+            make=vehicle.make, model=vehicle.model, colour=vehicle.colour, plate=vehicle.plate
+        ),
+        rider_first_name=result.rider.first_name,
+        pickup_label=result.loaded.request.pickup.label,
+        planned_pickup_at=None if result.stop is None else result.stop.planned_at,
+        planned_arrival_at=None if result.plan is None else result.plan.planned_arrival_at,
+        campus_label=campus.label,
+    )
