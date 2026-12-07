@@ -1,6 +1,7 @@
 """Dependencies for Trips API handlers."""
 
 from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Annotated
 from uuid import UUID
@@ -34,6 +35,7 @@ from trips.adapters.persistence.trip_execution_repository import SQLAlchemyTripE
 from trips.adapters.pickup_plan import HTTPPickupPlanService
 from trips.adapters.request_routing import HTTPRequestRoutingService
 from trips.adapters.routing import HTTPRoutingService
+from trips.adapters.share_tokens import HMACShareTokens
 from trips.application.auto_accept import GetAutoAcceptRules, SetAutoAcceptRules
 from trips.application.cancel_trip import CancelSeries, CancelTrip
 from trips.application.decide_request import (
@@ -56,6 +58,13 @@ from trips.application.post_trip import PostTrip
 from trips.application.request_seat import RequestSeat, RequestSeatCommand
 from trips.application.rider_trips import ListRiderTrips
 from trips.application.search_trips import SearchResult, SearchTrips
+from trips.application.share_trip import (
+    IssuedShare,
+    SharedTripResult,
+    ShareTrip,
+    ViewSharedTrip,
+    enrich_shared_trip,
+)
 from trips.application.trip_day import TripAction, TripDay, TripDayResult, enrich_trip_day
 from trips.application.trip_detail import GetTripDetail, TripDetailResult
 from trips.application.upcoming_trips import ListUpcomingTrips
@@ -603,3 +612,73 @@ def get_trip_day(request: Request) -> TripDayRunner:
 
 
 TripDayService = Annotated[TripDayRunner, Depends(get_trip_day)]
+
+
+@dataclass(frozen=True)
+class IssuedLink:
+    url: str
+    token: str
+    expires_at: datetime
+
+
+def share_url(public_url: str, token: str) -> str:
+    return f"{public_url.rstrip('/')}/shared/{token}"
+
+
+class ShareRunner:
+    """Share links: database reads in one session, Accounts and Routing calls after it."""
+
+    def __init__(
+        self,
+        session_factory: async_sessionmaker[AsyncSession],
+        tokens: HMACShareTokens,
+        public_url: str,
+        profiles: HTTPRiderProfileService,
+        vehicles: HTTPDriverVehicleService,
+        plans: HTTPPickupPlanService,
+        clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+    ) -> None:
+        self.session_factory = session_factory
+        self.tokens = tokens
+        self.public_url = public_url
+        self.profiles = profiles
+        self.vehicles = vehicles
+        self.plans = plans
+        self.clock = clock
+
+    async def create(self, trip_id: UUID, rider_id: UUID) -> IssuedLink:
+        async with self.session_factory() as session:
+            use_case = ShareTrip(
+                SQLAlchemyTripRepository(session),
+                SQLAlchemySeatRequestRepository(session),
+                SQLAlchemyTripExecutionRepository(session),
+                self.tokens,
+            )
+            target = await use_case.authorize(trip_id, rider_id)
+        issued: IssuedShare = use_case.issue(target, await self.plans.get_plan(trip_id))
+        return IssuedLink(share_url(self.public_url, issued.token), issued.token, issued.expires_at)
+
+    async def view(self, token: str) -> SharedTripResult:
+        async with self.session_factory() as session:
+            loaded = await ViewSharedTrip(
+                SQLAlchemyTripRepository(session),
+                SQLAlchemySeatRequestRepository(session),
+                SQLAlchemyTripExecutionRepository(session),
+                self.tokens,
+                self.clock,
+            ).load(token)
+        return await enrich_shared_trip(loaded, self.profiles, self.vehicles, self.plans)
+
+
+def get_share(request: Request) -> ShareRunner:
+    return ShareRunner(
+        request.app.state.session_factory,
+        request.app.state.share_tokens,
+        request.app.state.public_url,
+        HTTPRiderProfileService(request.app.state.accounts_client),
+        HTTPDriverVehicleService(request.app.state.accounts_client),
+        HTTPPickupPlanService(request.app.state.routing_client),
+    )
+
+
+ShareService = Annotated[ShareRunner, Depends(get_share)]
