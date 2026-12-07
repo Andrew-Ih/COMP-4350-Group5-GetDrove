@@ -68,8 +68,10 @@ def payments_answers(request: httpx.Request) -> httpx.Response:
     )
 
 
-def accounts_not_called(request: httpx.Request) -> httpx.Response:
-    raise AssertionError(f"Accounts was called: {request.url}")
+def accounts_no_blocks(request: httpx.Request) -> httpx.Response:
+    # New requests require block status; these races need no rating lookup.
+    assert request.url.path == "/internal/blocks"
+    return httpx.Response(200, json={"userId": request.url.params["userId"], "blockedUserIds": []})
 
 
 @pytest.fixture
@@ -87,7 +89,7 @@ async def api() -> AsyncIterator[API]:
             transport=httpx.MockTransport(payments_answers), base_url="http://payments:8000"
         ),
         "accounts_client": httpx.AsyncClient(
-            transport=httpx.MockTransport(accounts_not_called), base_url="http://accounts:8000"
+            transport=httpx.MockTransport(accounts_no_blocks), base_url="http://accounts:8000"
         ),
     }
     for name, client in clients.items():

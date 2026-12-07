@@ -11,7 +11,11 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from common_web import current_request_id
 from events.outbox import OutboxPublisher
-from trips.adapters.accounts import HTTPDriverVehicleService, HTTPRiderProfileService
+from trips.adapters.accounts import (
+    HTTPBlockLookup,
+    HTTPDriverVehicleService,
+    HTTPRiderProfileService,
+)
 from trips.adapters.events import OutboxTripEvents
 from trips.adapters.payments import HTTPPricingService, HTTPRiderCardService
 from trips.adapters.persistence.approved_drivers import SQLAlchemyApprovedDrivers
@@ -242,16 +246,20 @@ class SearchTripsQuery:
         session_factory: async_sessionmaker[AsyncSession],
         routing: HTTPRoutingService,
         pricing: HTTPPricingService,
+        blocks: HTTPBlockLookup,
     ) -> None:
         self.session_factory = session_factory
         self.routing = routing
         self.pricing = pricing
+        self.blocks = blocks
 
     async def execute(
         self, *, rider_id: UUID, rider: Point, direction: Direction, time: datetime
     ) -> list[SearchResult]:
         async with self.session_factory() as session:
-            use_case = SearchTrips(SQLAlchemyTripRepository(session), self.routing, self.pricing)
+            use_case = SearchTrips(
+                SQLAlchemyTripRepository(session), self.routing, self.pricing, self.blocks
+            )
             return await use_case.execute(rider_id, rider, direction, time)
 
 
@@ -260,6 +268,7 @@ def get_search_trips(request: Request) -> SearchTripsQuery:
         session_factory=request.app.state.session_factory,
         routing=HTTPRoutingService(request.app.state.routing_client),
         pricing=HTTPPricingService(request.app.state.payments_client),
+        blocks=HTTPBlockLookup(request.app.state.accounts_client),
     )
 
 
@@ -366,12 +375,14 @@ class RequestSeatRunner:
         pricing: HTTPPricingService,
         cards: HTTPRiderCardService,
         riders: HTTPRiderProfileService,
+        blocks: HTTPBlockLookup,
     ) -> None:
         self.session_factory = session_factory
         self.routing = routing
         self.pricing = pricing
         self.cards = cards
         self.riders = riders
+        self.blocks = blocks
 
     async def execute(self, command: RequestSeatCommand) -> SeatRequest:
         try:
@@ -393,6 +404,7 @@ class RequestSeatRunner:
                     events=events,
                     auto_accept=SQLAlchemyAutoAcceptRulesRepository(session),
                     riders=self.riders,
+                    blocks=self.blocks,
                 )
                 async with session.begin():
                     return await use_case.execute(command)
@@ -411,6 +423,7 @@ def get_request_seat(request: Request) -> RequestSeatRunner:
         pricing=HTTPPricingService(request.app.state.payments_client),
         cards=HTTPRiderCardService(request.app.state.payments_client),
         riders=HTTPRiderProfileService(request.app.state.accounts_client),
+        blocks=HTTPBlockLookup(request.app.state.accounts_client),
     )
 
 

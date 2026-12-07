@@ -176,6 +176,16 @@ class DriverVehicleLookup(Protocol):
         ...
 
 
+class BlockLookup(Protocol):
+    async def get_blocked_user_ids(self, user_id: UUID) -> set[UUID]:
+        """Everyone this user blocked or was blocked by, from Accounts (#174).
+
+        Raise AccountsUnavailableError if block status cannot be established. Only a
+        valid response with no block partners may return an empty set.
+        """
+        ...
+
+
 class RiderProfileService(Protocol):
     async def get_many(self, rider_ids: Sequence[UUID]) -> dict[UUID, RiderProfile]:
         """Names, ratings and no-shows for these riders in as few calls as possible.
