@@ -1,0 +1,19 @@
+step,samples,avg_ms,p50_ms,p90_ms,p95_ms,p99_ms,max_ms,errors
+login,20,244,182,495,495,495,495,0
+trips: search,120,128,73,204,367,1589,1719,0
+trips: ask for a seat,8,179,180,265,265,265,265,0
+trips: post a trip (route computation),4,114,138,142,142,142,142,0
+trips: trip detail (pickups and prices),62,59,65,92,94,142,142,0
+trips: trip day,28,62,63,71,72,79,79,0
+trips: cancel posted trip,4,38,41,52,52,52,52,0
+trips: cancel seat request,8,38,37,45,45,45,45,0
+web: ride page,119,26,27,34,35,48,63,0
+trips: pending request (poll),19,23,24,28,35,35,35,0
+routing: walk to pickup,42,24,28,31,34,36,36,0
+notifications: bell,148,22,24,28,31,42,48,0
+payments: earnings,28,23,26,29,30,30,30,0
+routing: trip route,87,24,26,29,30,67,67,0
+trips: my requests,121,22,25,28,29,32,34,0
+trips: my trips (driver),27,23,24,28,28,29,29,0
+trips: requests with detour quotes,26,22,27,28,28,29,29,0
+accounts: me,147,21,24,26,27,28,32,0
