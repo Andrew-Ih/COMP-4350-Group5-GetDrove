@@ -621,6 +621,10 @@ class IssuedLink:
     expires_at: datetime
 
 
+def share_url(public_url: str, token: str) -> str:
+    return f"{public_url.rstrip('/')}/shared/{token}"
+
+
 class ShareRunner:
     """Share links: database reads in one session, Accounts and Routing calls after it."""
 
