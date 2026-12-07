@@ -424,6 +424,63 @@
         }
       }
     },
+    "/internal/quotes/batch": {
+      "post": {
+        "tags": [
+          "internal"
+        ],
+        "summary": "Price a rider's share of several trips",
+        "description": "The same as `POST /internal/quotes`, for up to 100 distances in one call: one quote per distance, in the same order. Search uses it to price every matching trip at once instead of one call per trip (#192).",
+        "operationId": "quote_batch_internal_quotes_batch_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuoteBatchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuoteBatch"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid input; `errors` lists the fields (code `invalid_input`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Unprocessable Content",
+                  "status": 422,
+                  "detail": "Invalid input",
+                  "instance": "/internal/quotes/batch",
+                  "code": "invalid_input",
+                  "requestId": "b1e2c3d4e5f6",
+                  "errors": [
+                    {
+                      "field": "fieldName",
+                      "message": "Field required"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/internal/customers/{user_id}/card": {
       "get": {
         "tags": [
@@ -1085,6 +1142,50 @@
           "explanation"
         ],
         "title": "Quote"
+      },
+      "QuoteBatch": {
+        "properties": {
+          "quotes": {
+            "items": {
+              "$ref": "#/components/schemas/Quote"
+            },
+            "type": "array",
+            "title": "Quotes",
+            "description": "One quote per distance, in the same order."
+          }
+        },
+        "type": "object",
+        "required": [
+          "quotes"
+        ],
+        "title": "QuoteBatch"
+      },
+      "QuoteBatchRequest": {
+        "properties": {
+          "distancesMeters": {
+            "items": {
+              "type": "integer",
+              "maximum": 200000.0,
+              "minimum": 0.0
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Distancesmeters",
+            "description": "How far the rider would travel in each car, one per trip.",
+            "examples": [
+              [
+                9300,
+                4100
+              ]
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "distancesMeters"
+        ],
+        "title": "QuoteBatchRequest"
       },
       "QuoteRequest": {
         "properties": {

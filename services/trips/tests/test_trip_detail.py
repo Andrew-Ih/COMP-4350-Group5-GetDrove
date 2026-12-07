@@ -86,6 +86,9 @@ class FakePricing:
             raise PricingUnavailableError()
         return Quote(distance_meters * 45 // 1000, "CAD", f"{distance_meters / 1000:.1f} km")
 
+    async def quote_many(self, distances_meters: Sequence[int]) -> list[Quote]:
+        return [await self.quote(d) for d in distances_meters]
+
 
 class FakeRequests:
     """Seat requests by (trip, rider); like the real one, only pending or accepted ones count."""
