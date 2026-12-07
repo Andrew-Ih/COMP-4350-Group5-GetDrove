@@ -18,6 +18,7 @@ from trips.infrastructure.main import create_app
 DEPARTURE = datetime(2026, 12, 7, 16, 0, tzinfo=UTC)
 ARRIVAL = datetime(2026, 12, 7, 16, 40, tzinfo=UTC)
 PICKUP_AT = datetime(2026, 12, 7, 16, 10, tzinfo=UTC)
+SAMPLE_VALUE = "abc"
 
 PUBLIC_FIELDS = {
     "status",
@@ -159,18 +160,22 @@ async def test_accounts_being_down_is_a_503() -> None:
 
 async def test_creating_a_link_returns_201_with_the_link() -> None:
     auth = TestAuth()
-    link = IssuedLink(url="https://site.example/shared/abc", token="abc", expires_at=ARRIVAL)
+    link = IssuedLink(
+        url=f"https://site.example/shared/{SAMPLE_VALUE}",
+        token=SAMPLE_VALUE,
+        expires_at=ARRIVAL,
+    )
     client = _client(_Runner(link=link), auth)
 
     response = await client.post(f"/{uuid4()}/share", headers=auth.headers())
 
     assert response.status_code == 201
     body = response.json()
-    assert body["url"] == "https://site.example/shared/abc"
-    assert body["token"] == "abc"
+    assert body["url"] == f"https://site.example/shared/{SAMPLE_VALUE}"
+    assert body["token"] == SAMPLE_VALUE
     assert "expiresAt" in body
 
 
 @pytest.mark.parametrize("public_url", ["https://site.example", "https://site.example/"])
 def test_the_link_is_the_public_url_then_shared_then_the_token(public_url: str) -> None:
-    assert share_url(public_url, "abc") == "https://site.example/shared/abc"
+    assert share_url(public_url, SAMPLE_VALUE) == f"https://site.example/shared/{SAMPLE_VALUE}"
