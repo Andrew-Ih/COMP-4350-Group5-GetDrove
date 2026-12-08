@@ -5,6 +5,7 @@ OSRM's API: https://project-osrm.org/docs/v5.24.0/api/
 """
 
 import asyncio
+from collections import OrderedDict
 from collections.abc import Sequence
 from itertools import batched
 from typing import Literal
@@ -36,6 +37,34 @@ MAX_TABLE_DESTINATIONS = 99
 # lot aisles, so look a little further, but not so far that the name misleads the rider.
 ROAD_NAME_CANDIDATES = 20
 MAX_ROAD_NAME_METERS = 150
+
+
+class RoadNameCache:
+    """Road names OSRM already gave, by point (#192).
+
+    Search names the pickup on every matching trip, and those points are a trip's fixed
+    route samples, so the same points are asked about over and over. The map only changes
+    when OSRM is rebuilt, which restarts this service too. Only real answers are kept
+    (including "no named road nearby"), never failures, so a point is asked again once OSRM
+    is back. When full, the least recently used point is dropped.
+    """
+
+    def __init__(self, max_points: int) -> None:
+        self.max_points = max_points
+        self._names: OrderedDict[LatLng, str | None] = OrderedDict()
+
+    def get(self, point: LatLng) -> tuple[bool, str | None]:
+        """Whether this point is known, and its road name if so."""
+        if point not in self._names:
+            return False, None
+        self._names.move_to_end(point)
+        return True, self._names[point]
+
+    def put(self, point: LatLng, name: str | None) -> None:
+        self._names[point] = name
+        self._names.move_to_end(point)
+        if len(self._names) > self.max_points:
+            self._names.popitem(last=False)
 
 
 def _coordinate(point: LatLng) -> str:
@@ -114,15 +143,24 @@ class OSRMRoutingEngine:
 
     ``detour_timeout_seconds`` is how long ``durations`` waits for OSRM (#36). Detours fail
     fast, so it is shorter than the client's own timeout; without it the client's is used.
+    ``road_names``, if given, remembers road names between requests (#192).
     """
 
     def __init__(
-        self, client: httpx.AsyncClient, detour_timeout_seconds: float | None = None
+        self,
+        client: httpx.AsyncClient,
+        detour_timeout_seconds: float | None = None,
+        road_names: RoadNameCache | None = None,
     ) -> None:
         self.client = client
         self.detour_timeout_seconds = detour_timeout_seconds
+        self.road_names = road_names
 
     async def road_name(self, point: LatLng) -> str | None:
+        if self.road_names is not None:
+            known, name = self.road_names.get(point)
+            if known:
+                return name
         try:
             response = await self.client.get(
                 f"/nearest/v1/driving/{_coordinate(point)}",
@@ -135,7 +173,7 @@ class OSRMRoutingEngine:
         if response.status_code != 200 or data.code != "Ok":
             return None
         # Nearest first: the closest road that has a name, if it's close enough.
-        return next(
+        name = next(
             (
                 waypoint.name
                 for waypoint in data.waypoints
@@ -143,6 +181,9 @@ class OSRMRoutingEngine:
             ),
             None,
         )
+        if self.road_names is not None:
+            self.road_names.put(point, name)
+        return name
 
     async def driving_route(self, origin: LatLng, destination: LatLng) -> DrivingRoute:
         route = await _route(self.client, "driving", origin, destination)

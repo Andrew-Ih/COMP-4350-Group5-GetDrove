@@ -1,7 +1,7 @@
 """Request and response models for the Payments API (contracts: #108, #262)."""
 
 from datetime import date
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
@@ -28,6 +28,23 @@ class Quote(ApiModel):
     )
     currency: Literal["CAD"] = "CAD"
     explanation: str = Field(description="One line for the rider.", examples=["9.3 km at $0.45/km"])
+
+
+# A search prices every matching trip at once (#192). Trips sends more than this in chunks.
+MAX_BATCH_QUOTES = 100
+
+
+class QuoteBatchRequest(ApiModel):
+    distances_meters: list[Annotated[int, Field(ge=0, le=200_000)]] = Field(
+        min_length=1,
+        max_length=MAX_BATCH_QUOTES,
+        description="How far the rider would travel in each car, one per trip.",
+        examples=[[9300, 4100]],
+    )
+
+
+class QuoteBatch(ApiModel):
+    quotes: list[Quote] = Field(description="One quote per distance, in the same order.")
 
 
 # ---------------------------------------------------------------- cards (#150)

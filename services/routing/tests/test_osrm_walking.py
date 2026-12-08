@@ -11,6 +11,7 @@ from routing.adapters.osrm import (
     MAX_TABLE_DESTINATIONS,
     OSRMRoutingEngine,
     OSRMWalkingEngine,
+    RoadNameCache,
 )
 from routing.application.ports import WalkingRoute
 from routing.domain.errors import NoWalkingRouteError, RoutingEngineUnavailableError
@@ -308,3 +309,70 @@ async def test_osrm_unreachable_means_the_engine_is_unavailable() -> None:
 
     with pytest.raises(RoutingEngineUnavailableError):
         await walking_route(handler)
+
+
+# ---------------------------------------------------------------- remembered road names (#192)
+
+
+async def names(handler: Handler, cache: RoadNameCache, asks: int) -> tuple[list[str | None], int]:
+    """Ask for the rider's road name ``asks`` times, each from a new engine (as each request
+    gets one) sharing ``cache``. Return the answers and how many times OSRM was asked."""
+    requests: list[httpx.Request] = []
+
+    def counted(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        return handler(request)
+
+    async with httpx.AsyncClient(
+        transport=httpx.MockTransport(counted), base_url="http://osrm-car:5000"
+    ) as client:
+        answers = [
+            await OSRMRoutingEngine(client, road_names=cache).road_name(RIDER) for _ in range(asks)
+        ]
+    return answers, len(requests)
+
+
+async def test_a_remembered_road_name_is_not_asked_again() -> None:
+    answers, asked = await names(
+        nearest(("Pembina Highway", 30)), RoadNameCache(max_points=10), asks=3
+    )
+
+    assert answers == ["Pembina Highway"] * 3
+    assert asked == 1
+
+
+async def test_no_named_road_nearby_is_remembered_too() -> None:
+    """It's a real answer about the map, so it doesn't change either."""
+    answers, asked = await names(nearest(("", 0), ("", 40)), RoadNameCache(max_points=10), asks=2)
+
+    assert answers == [None, None]
+    assert asked == 1
+
+
+async def test_a_failure_is_not_remembered() -> None:
+    """Once OSRM is back, the point gets its name instead of the default label for good."""
+    responses = iter(
+        [
+            httpx.Response(500, json={"code": "Error"}),
+            httpx.Response(200, json={"code": "Ok", "waypoints": [{"name": "Pembina Highway"}]}),
+        ]
+    )
+
+    answers, asked = await names(lambda request: next(responses), RoadNameCache(10), asks=2)
+
+    assert answers == [None, "Pembina Highway"]
+    assert asked == 2
+
+
+def test_the_least_recently_used_point_is_dropped_when_full() -> None:
+    a, b, c = points(3)
+    cache = RoadNameCache(max_points=2)
+    cache.put(a, "Pembina Highway")
+    cache.put(b, None)
+    cache.get(a)  # a is now the most recently used
+
+    cache.put(c, "Chancellor Drive")
+
+    assert cache.get(a) == (True, "Pembina Highway")
+    assert cache.get(b) == (False, None)
+    assert cache.get(c) == (True, "Chancellor Drive")

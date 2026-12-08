@@ -16,6 +16,12 @@ class Settings(BaseSettings):
     # Trips waits for a detour while the rider's request is open, and the contract says to fail
     # fast with 503 when OSRM is slow (#36): under 1 second.
     detour_timeout_seconds: float = 0.8
+    # Road names remembered for pickup labels (#192). A route has a sample every few dozen
+    # metres, so this covers thousands of trips in a few megabytes.
+    road_name_cache_points: int = 50_000
+    # Connections kept open to each OSRM. Search asks OSRM about every matching trip at once;
+    # httpx's default of 20 made busy searches reconnect (and look up the host) over and over.
+    osrm_max_connections: int = 100
     # Riders within this straight-line distance of a route are checked by walking time (#25,
     # #26). Generous on purpose: the walking check is what rules riders out.
     corridor_meters: int = 800

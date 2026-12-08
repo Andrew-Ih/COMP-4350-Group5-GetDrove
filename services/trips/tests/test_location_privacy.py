@@ -97,9 +97,11 @@ def routing(request: httpx.Request) -> httpx.Response:
 
 
 def payments(request: httpx.Request) -> httpx.Response:
-    return httpx.Response(
-        200, json={"amountCents": 200, "currency": "CAD", "explanation": "4.0 km at $0.45/km"}
-    )
+    quote = {"amountCents": 200, "currency": "CAD", "explanation": "4.0 km at $0.45/km"}
+    if request.url.path == "/internal/quotes/batch":  # search prices all trips at once (#192)
+        count = len(json.loads(request.content)["distancesMeters"])
+        return httpx.Response(200, json={"quotes": [quote] * count})
+    return httpx.Response(200, json=quote)
 
 
 def accounts_no_blocks(request: httpx.Request) -> httpx.Response:

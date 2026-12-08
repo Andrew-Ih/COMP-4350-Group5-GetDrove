@@ -1,6 +1,7 @@
 """Auto-accepting a new seat request (#43), with in-memory fakes: when it happens, and that
 anything unknown leaves the request pending for the driver."""
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from unittest.mock import AsyncMock
@@ -114,6 +115,9 @@ class FakeRouting:
 class FakePricing:
     async def quote(self, distance_meters: int) -> Quote:
         return Quote(450, "CAD", "$4.50")
+
+    async def quote_many(self, distances_meters: Sequence[int]) -> list[Quote]:
+        return [await self.quote(d) for d in distances_meters]
 
 
 class FakeCards:
