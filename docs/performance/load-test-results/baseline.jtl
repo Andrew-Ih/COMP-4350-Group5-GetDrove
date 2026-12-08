@@ -1,0 +1,1198 @@
+timeStamp,elapsed,label,responseCode,responseMessage,threadName,dataType,success,failureMessage,bytes,sentBytes,grpThreads,allThreads,URL,Latency,IdleTime,Connect
+1796613710606,495,login,200,OK,drivers 2-1,text,true,,1013,296,1,2,http://localhost/api/accounts/auth/login,495,0,51
+1796613710606,495,login,200,OK,riders 1-1,text,true,,1013,296,1,2,http://localhost/api/accounts/auth/login,495,0,51
+1796613712044,43,accounts: me,200,OK,drivers 2-1,text,true,,346,848,1,2,http://localhost/api/accounts/me,43,0,0
+1796613712044,53,web: ride page,200,OK,riders 1-1,text,true,,8541,837,1,2,http://localhost/ride,51,0,0
+1796613712603,88,notifications: bell,200,OK,drivers 2-1,text,true,,469,859,1,2,http://localhost/api/notifications?limit=20,87,0,0
+1796613712897,12,accounts: me,200,OK,riders 1-1,text,true,,344,848,1,2,http://localhost/api/accounts/me,12,0,0
+1796613713165,90,trips: my trips (driver),200,OK,drivers 2-1,text,true,,3024,859,1,2,http://localhost/api/trips/mine?role=driver,90,0,0
+1796613713538,11,notifications: bell,200,OK,riders 1-1,text,true,,201,859,1,2,http://localhost/api/notifications?limit=20,11,0,0
+1796613713649,37,trips: requests with detour quotes,200,OK,drivers 2-1,text,true,,174,888,1,2,http://localhost/api/trips/53d35c97-6dcb-4564-9925-12f8863f1582/requests,37,0,0
+1796613714121,18,trips: my requests,200,OK,riders 1-1,text,true,,174,856,1,2,http://localhost/api/trips/requests/mine,18,0,0
+1796613714170,182,login,200,OK,riders 1-2,text,true,,1013,296,2,3,http://localhost/api/accounts/auth/login,182,0,1
+1796613714408,247,trips: trip day,200,OK,drivers 2-1,text,true,,683,883,1,3,http://localhost/api/trips/53d35c97-6dcb-4564-9925-12f8863f1582/day,247,0,0
+1796613714740,195,trips: search,200,OK,riders 1-1,text,true,,174,933,2,3,http://localhost/api/trips/search?lat=49.94313&lng=-97.13487&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,195,0,0
+1796613715159,19,web: ride page,200,OK,riders 1-2,text,true,,8541,837,2,3,http://localhost/ride,15,0,0
+1796613715391,153,routing: trip route,200,OK,drivers 2-1,text,true,,11723,896,1,3,http://localhost/api/routing/trips/53d35c97-6dcb-4564-9925-12f8863f1582/geometry,153,0,0
+1796613715738,14,web: ride page,200,OK,riders 1-1,text,true,,8541,837,2,3,http://localhost/ride,13,0,0
+1796613716232,12,accounts: me,200,OK,riders 1-2,text,true,,345,848,2,3,http://localhost/api/accounts/me,11,0,0
+1796613716392,161,payments: earnings,200,OK,drivers 2-1,text,true,,1018,866,1,3,http://localhost/api/payments/earnings?period=term,161,0,0
+1796613716850,6,accounts: me,200,OK,riders 1-1,text,true,,344,848,2,3,http://localhost/api/accounts/me,6,0,0
+1796613717130,13,notifications: bell,200,OK,riders 1-2,text,true,,201,859,2,3,http://localhost/api/notifications?limit=20,13,0,0
+1796613717276,11,accounts: me,200,OK,drivers 2-1,text,true,,346,848,1,3,http://localhost/api/accounts/me,11,0,0
+1796613717727,11,notifications: bell,200,OK,riders 1-1,text,true,,201,859,2,3,http://localhost/api/notifications?limit=20,11,0,0
+1796613718023,22,trips: my requests,200,OK,riders 1-2,text,true,,1051,856,3,4,http://localhost/api/trips/requests/mine,22,0,0
+1796613717915,187,login,200,OK,riders 1-3,text,true,,1013,296,3,4,http://localhost/api/accounts/auth/login,187,0,2
+1796613718337,9,notifications: bell,200,OK,drivers 2-1,text,true,,469,859,1,4,http://localhost/api/notifications?limit=20,9,0,0
+1796613718620,12,trips: my requests,200,OK,riders 1-1,text,true,,174,856,3,4,http://localhost/api/trips/requests/mine,12,0,0
+1796613719212,13,trips: pending request (poll),200,OK,riders 1-2,text,true,,601,888,3,4,http://localhost/api/trips/requests/681822fc-57f4-4227-9be8-3d8d7b61a962,13,0,0
+1796613719353,18,web: ride page,200,OK,riders 1-3,text,true,,8541,837,3,4,http://localhost/ride,16,0,0
+1796613719843,12,trips: my trips (driver),200,OK,drivers 2-1,text,true,,3024,859,1,4,http://localhost/api/trips/mine?role=driver,12,0,0
+1796613720143,70,trips: search,200,OK,riders 1-1,text,true,,174,933,3,4,http://localhost/api/trips/search?lat=49.94313&lng=-97.13487&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,70,0,0
+1796613720440,211,trips: search,200,OK,riders 1-2,text,true,,3914,933,3,4,http://localhost/api/trips/search?lat=49.87893&lng=-97.11772&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,211,0,0
+1796613720731,10,accounts: me,200,OK,riders 1-3,text,true,,345,848,3,4,http://localhost/api/accounts/me,10,0,0
+1796613721017,90,trips: requests with detour quotes,200,OK,drivers 2-1,text,true,,174,888,1,4,http://localhost/api/trips/53d35c97-6dcb-4564-9925-12f8863f1582/requests,90,0,0
+1796613721268,16,web: ride page,200,OK,riders 1-1,text,true,,8541,837,3,4,http://localhost/ride,15,0,0
+1796613721423,17,trips: trip detail (pickups and prices),200,OK,riders 1-2,text,true,,1079,906,3,4,http://localhost/api/trips/662c107f-3a1b-447f-a8b8-32cb0fbd05b9?lat=49.87893&lng=-97.11772,17,0,0
+1796613721655,182,login,200,OK,riders 1-4,text,true,,1013,296,4,5,http://localhost/api/accounts/auth/login,182,0,2
+1796613721937,132,notifications: bell,200,OK,riders 1-3,text,true,,201,859,4,5,http://localhost/api/notifications?limit=20,132,0,0
+1796613722158,58,trips: trip day,200,OK,drivers 2-1,text,true,,683,883,1,5,http://localhost/api/trips/53d35c97-6dcb-4564-9925-12f8863f1582/day,57,0,0
+1796613722517,8,accounts: me,200,OK,riders 1-1,text,true,,344,848,4,5,http://localhost/api/accounts/me,8,0,0
+1796613722832,100,routing: trip route,200,OK,riders 1-2,text,true,,13512,896,4,5,http://localhost/api/routing/trips/662c107f-3a1b-447f-a8b8-32cb0fbd05b9/geometry,100,0,0
+1796613723268,14,web: ride page,200,OK,riders 1-4,text,true,,8541,837,4,5,http://localhost/ride,13,0,0
+1796613723611,11,trips: my requests,200,OK,riders 1-3,text,true,,2885,856,4,5,http://localhost/api/trips/requests/mine,11,0,0
+1796613723984,17,routing: trip route,200,OK,drivers 2-1,text,true,,11723,896,1,5,http://localhost/api/routing/trips/53d35c97-6dcb-4564-9925-12f8863f1582/geometry,17,0,0
+1796613724329,64,notifications: bell,200,OK,riders 1-1,text,true,,201,859,4,5,http://localhost/api/notifications?limit=20,64,0,0
+1796613724535,97,web: ride page,200,OK,riders 1-2,text,true,,8541,837,4,5,http://localhost/ride,92,0,0
+1796613724917,12,accounts: me,200,OK,riders 1-4,text,true,,342,848,4,5,http://localhost/api/accounts/me,12,0,0
+1796613725232,187,trips: search,200,OK,riders 1-3,text,true,,2646,933,5,6,http://localhost/api/trips/search?lat=49.84919&lng=-97.07466&direction=to_campus&time=2026-12-07T08%3A30%3A00-05%3A00,187,0,0
+1796613725518,85,payments: earnings,200,OK,drivers 2-1,text,true,,1018,866,2,7,http://localhost/api/payments/earnings?period=term,85,0,0
+1796613725408,266,login,200,OK,riders 1-5,text,true,,1013,296,5,7,http://localhost/api/accounts/auth/login,266,0,1
+1796613725790,18,trips: my requests,200,OK,riders 1-1,text,true,,174,856,5,7,http://localhost/api/trips/requests/mine,18,0,0
+1796613725423,447,login,200,OK,drivers 2-2,text,true,,1013,296,2,7,http://localhost/api/accounts/auth/login,447,0,1
+1796613726054,11,accounts: me,200,OK,riders 1-2,text,true,,345,848,5,7,http://localhost/api/accounts/me,11,0,0
+1796613726439,11,notifications: bell,200,OK,riders 1-4,text,true,,201,859,5,7,http://localhost/api/notifications?limit=20,11,0,0
+1796613726842,121,trips: trip detail (pickups and prices),200,OK,riders 1-3,text,true,,1221,906,5,7,http://localhost/api/trips/3b598d7a-f4c6-4eb6-bdfb-31384ac706a3?lat=49.84919&lng=-97.07466,121,0,0
+1796613727566,13,accounts: me,200,OK,drivers 2-1,text,true,,346,848,2,7,http://localhost/api/accounts/me,13,0,0
+1796613727687,15,web: ride page,200,OK,riders 1-5,text,true,,8541,837,5,7,http://localhost/ride,14,0,0
+1796613728105,10,accounts: me,200,OK,drivers 2-2,text,true,,343,848,2,7,http://localhost/api/accounts/me,10,0,0
+1796613728222,62,trips: search,200,OK,riders 1-1,text,true,,174,933,5,7,http://localhost/api/trips/search?lat=49.94313&lng=-97.13487&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,62,0,0
+1796613728823,11,notifications: bell,200,OK,riders 1-2,text,true,,201,859,5,7,http://localhost/api/notifications?limit=20,11,0,0
+1796613729122,12,trips: my requests,200,OK,riders 1-4,text,true,,1046,856,5,7,http://localhost/api/trips/requests/mine,11,0,0
+1796613729159,162,login,200,OK,riders 1-6,text,true,,1013,296,6,8,http://localhost/api/accounts/auth/login,162,0,1
+1796613729320,12,routing: trip route,200,OK,riders 1-3,text,true,,7517,896,6,8,http://localhost/api/routing/trips/3b598d7a-f4c6-4eb6-bdfb-31384ac706a3/geometry,12,0,0
+1796613729725,11,notifications: bell,200,OK,drivers 2-1,text,true,,469,859,2,8,http://localhost/api/notifications?limit=20,11,0,0
+1796613730013,10,accounts: me,200,OK,riders 1-5,text,true,,345,848,6,8,http://localhost/api/accounts/me,10,0,0
+1796613730337,11,notifications: bell,200,OK,drivers 2-2,text,true,,469,859,2,8,http://localhost/api/notifications?limit=20,11,0,0
+1796613730572,18,web: ride page,200,OK,riders 1-1,text,true,,8541,837,6,8,http://localhost/ride,17,0,0
+1796613730939,13,trips: my requests,200,OK,riders 1-2,text,true,,1051,856,6,8,http://localhost/api/trips/requests/mine,13,0,0
+1796613731225,10,trips: pending request (poll),200,OK,riders 1-4,text,true,,598,888,6,8,http://localhost/api/trips/requests/f90158d4-ef51-446b-a28b-815293d33e6e,10,0,0
+1796613731694,18,web: ride page,200,OK,riders 1-6,text,true,,8541,837,6,8,http://localhost/ride,16,0,0
+1796613732148,23,routing: walk to pickup,200,OK,riders 1-3,text,true,,653,988,6,8,http://localhost/api/routing/walk,23,0,0
+1796613732427,12,trips: my trips (driver),200,OK,drivers 2-1,text,true,,3024,859,2,8,http://localhost/api/trips/mine?role=driver,12,0,0
+1796613732744,11,notifications: bell,200,OK,riders 1-5,text,true,,201,859,6,8,http://localhost/api/notifications?limit=20,11,0,0
+1796613733028,10,trips: my trips (driver),200,OK,drivers 2-2,text,true,,660,859,2,9,http://localhost/api/trips/mine?role=driver,10,0,0
+1796613732898,177,login,200,OK,riders 1-7,text,true,,1013,296,7,9,http://localhost/api/accounts/auth/login,177,0,1
+1796613733332,9,accounts: me,200,OK,riders 1-1,text,true,,344,848,7,9,http://localhost/api/accounts/me,9,0,0
+1796613733639,13,trips: pending request (poll),200,OK,riders 1-2,text,true,,601,888,7,9,http://localhost/api/trips/requests/681822fc-57f4-4227-9be8-3d8d7b61a962,12,0,0
+1796613733963,120,trips: search,200,OK,riders 1-4,text,true,,2033,932,7,9,http://localhost/api/trips/search?lat=49.85192&lng=-97.1781&direction=to_campus&time=2026-12-07T08%3A30%3A00-05%3A00,120,0,0
+1796613734212,11,accounts: me,200,OK,riders 1-6,text,true,,345,848,7,9,http://localhost/api/accounts/me,11,0,0
+1796613734514,16,web: ride page,200,OK,riders 1-3,text,true,,8541,837,7,9,http://localhost/ride,14,0,0
+1796613734830,16,trips: requests with detour quotes,200,OK,drivers 2-1,text,true,,174,888,2,9,http://localhost/api/trips/53d35c97-6dcb-4564-9925-12f8863f1582/requests,16,0,0
+1796613735145,12,trips: my requests,200,OK,riders 1-5,text,true,,174,856,7,9,http://localhost/api/trips/requests/mine,12,0,0
+1796613735723,18,trips: requests with detour quotes,200,OK,drivers 2-2,text,true,,174,888,2,9,http://localhost/api/trips/c1775c92-3d2b-4a70-afa1-2353fa8279c7/requests,18,0,0
+1796613735880,48,web: ride page,200,OK,riders 1-7,text,true,,8541,837,7,9,http://localhost/ride,45,0,0
+1796613736345,11,notifications: bell,200,OK,riders 1-1,text,true,,201,859,7,9,http://localhost/api/notifications?limit=20,11,0,0
+1796613736632,155,trips: search,200,OK,riders 1-2,text,true,,3914,933,8,10,http://localhost/api/trips/search?lat=49.87893&lng=-97.11772&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,155,0,0
+1796613736807,17,trips: trip detail (pickups and prices),200,OK,riders 1-4,text,true,,1074,905,8,10,http://localhost/api/trips/acf0398e-c165-40ff-a6f3-ca0f2626ada5?lat=49.85192&lng=-97.1781,16,0,0
+1796613736651,235,login,200,OK,riders 1-8,text,true,,1013,296,8,10,http://localhost/api/accounts/auth/login,235,0,2
+1796613737233,12,notifications: bell,200,OK,riders 1-6,text,true,,201,859,8,10,http://localhost/api/notifications?limit=20,12,0,0
+1796613737516,9,accounts: me,200,OK,riders 1-3,text,true,,345,848,8,10,http://localhost/api/accounts/me,9,0,0
+1796613737825,62,trips: trip day,200,OK,drivers 2-1,text,true,,683,883,2,10,http://localhost/api/trips/53d35c97-6dcb-4564-9925-12f8863f1582/day,62,0,0
+1796613738135,62,trips: search,200,OK,riders 1-5,text,true,,174,933,8,10,http://localhost/api/trips/search?lat=49.89297&lng=-97.11886&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,61,0,0
+1796613738418,56,trips: trip day,200,OK,drivers 2-2,text,true,,683,883,2,10,http://localhost/api/trips/c1775c92-3d2b-4a70-afa1-2353fa8279c7/day,56,0,0
+1796613738684,8,accounts: me,200,OK,riders 1-7,text,true,,344,848,8,10,http://localhost/api/accounts/me,8,0,0
+1796613739019,10,trips: my requests,200,OK,riders 1-1,text,true,,174,856,8,10,http://localhost/api/trips/requests/mine,10,0,0
+1796613739479,14,trips: trip detail (pickups and prices),200,OK,riders 1-2,text,true,,1079,906,8,10,http://localhost/api/trips/662c107f-3a1b-447f-a8b8-32cb0fbd05b9?lat=49.87893&lng=-97.11772,14,0,0
+1796613739926,14,routing: trip route,200,OK,riders 1-4,text,true,,6773,896,8,10,http://localhost/api/routing/trips/acf0398e-c165-40ff-a6f3-ca0f2626ada5/geometry,14,0,0
+1796613740004,17,web: ride page,200,OK,riders 1-8,text,true,,8541,837,8,10,http://localhost/ride,15,0,0
+1796613740537,12,trips: my requests,200,OK,riders 1-6,text,true,,1075,856,9,12,http://localhost/api/trips/requests/mine,12,0,0
+1796613740403,176,login,200,OK,riders 1-9,text,true,,1013,296,9,12,http://localhost/api/accounts/auth/login,176,0,2
+1796613740419,306,login,200,OK,drivers 2-3,text,true,,1013,296,3,12,http://localhost/api/accounts/auth/login,306,0,1
+1796613740830,12,notifications: bell,200,OK,riders 1-3,text,true,,201,859,9,12,http://localhost/api/notifications?limit=20,12,0,0
+1796613741085,12,routing: trip route,200,OK,drivers 2-1,text,true,,11723,896,3,12,http://localhost/api/routing/trips/53d35c97-6dcb-4564-9925-12f8863f1582/geometry,12,0,0
+1796613741380,14,web: ride page,200,OK,riders 1-5,text,true,,8541,837,9,12,http://localhost/ride,13,0,0
+1796613741685,9,routing: trip route,200,OK,drivers 2-2,text,true,,6965,896,3,12,http://localhost/api/routing/trips/c1775c92-3d2b-4a70-afa1-2353fa8279c7/geometry,9,0,0
+1796613742034,11,notifications: bell,200,OK,riders 1-7,text,true,,201,859,9,12,http://localhost/api/notifications?limit=20,11,0,0
+1796613742336,47,trips: search,200,OK,riders 1-1,text,true,,174,933,9,12,http://localhost/api/trips/search?lat=49.94313&lng=-97.13487&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,47,0,0
+1796613742638,14,routing: trip route,200,OK,riders 1-2,text,true,,13512,896,9,12,http://localhost/api/routing/trips/662c107f-3a1b-447f-a8b8-32cb0fbd05b9/geometry,14,0,0
+1796613742924,17,web: ride page,200,OK,riders 1-4,text,true,,8541,837,9,12,http://localhost/ride,15,0,0
+1796613743226,8,accounts: me,200,OK,riders 1-8,text,true,,344,848,9,12,http://localhost/api/accounts/me,8,0,0
+1796613744266,33,web: ride page,200,OK,riders 1-9,text,true,,8541,837,10,13,http://localhost/ride,32,0,0
+1796613744122,214,trips: search,200,OK,riders 1-6,text,true,,4527,933,10,13,http://localhost/api/trips/search?lat=49.87079&lng=-97.11264&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,214,0,0
+1796613744155,286,login,200,OK,riders 1-10,text,true,,1013,296,10,13,http://localhost/api/accounts/auth/login,286,0,2
+1796613744451,8,accounts: me,200,OK,drivers 2-3,text,true,,345,848,3,13,http://localhost/api/accounts/me,8,0,0
+1796613745042,13,trips: my requests,200,OK,riders 1-3,text,true,,2885,856,10,13,http://localhost/api/trips/requests/mine,12,0,0
+1796613745326,130,payments: earnings,200,OK,drivers 2-1,text,true,,1018,866,3,13,http://localhost/api/payments/earnings?period=term,130,0,0
+1796613745626,9,accounts: me,200,OK,riders 1-5,text,true,,345,848,10,13,http://localhost/api/accounts/me,9,0,0
+1796613745944,15,payments: earnings,200,OK,drivers 2-2,text,true,,1018,866,3,13,http://localhost/api/payments/earnings?period=term,15,0,0
+1796613746227,8,trips: my requests,200,OK,riders 1-7,text,true,,4761,856,10,13,http://localhost/api/trips/requests/mine,8,0,0
+1796613746489,17,web: ride page,200,OK,riders 1-1,text,true,,8541,837,10,13,http://localhost/ride,16,0,0
+1796613746812,16,web: ride page,200,OK,riders 1-2,text,true,,8541,837,10,13,http://localhost/ride,15,0,0
+1796613747120,8,accounts: me,200,OK,riders 1-4,text,true,,342,848,10,13,http://localhost/api/accounts/me,8,0,0
+1796613747435,11,notifications: bell,200,OK,riders 1-8,text,true,,201,859,10,13,http://localhost/api/notifications?limit=20,11,0,0
+1796613747896,153,login,200,OK,riders 1-11,text,true,,1013,296,11,14,http://localhost/api/accounts/auth/login,153,0,1
+1796613748019,34,accounts: me,200,OK,riders 1-9,text,true,,344,848,11,14,http://localhost/api/accounts/me,34,0,0
+1796613748129,71,trips: trip detail (pickups and prices),200,OK,riders 1-6,text,true,,1214,906,11,14,http://localhost/api/trips/1e707bee-d03b-4dfc-b3d9-1ce7df507f19?lat=49.87079&lng=-97.11264,71,0,0
+1796613748361,15,web: ride page,200,OK,riders 1-10,text,true,,8541,837,11,14,http://localhost/ride,15,0,0
+1796613748924,12,notifications: bell,200,OK,drivers 2-3,text,true,,469,859,3,14,http://localhost/api/notifications?limit=20,12,0,0
+1796613749223,71,trips: search,200,OK,riders 1-3,text,true,,2646,933,11,14,http://localhost/api/trips/search?lat=49.84919&lng=-97.07466&direction=to_campus&time=2026-12-07T08%3A30%3A00-05%3A00,71,0,0
+1796613749412,11,accounts: me,200,OK,drivers 2-1,text,true,,346,848,3,14,http://localhost/api/accounts/me,11,0,0
+1796613749821,10,notifications: bell,200,OK,riders 1-5,text,true,,201,859,11,14,http://localhost/api/notifications?limit=20,10,0,0
+1796613750115,9,accounts: me,200,OK,drivers 2-2,text,true,,343,848,3,14,http://localhost/api/accounts/me,9,0,0
+1796613750432,164,trips: search,200,OK,riders 1-7,text,true,,9087,933,11,14,http://localhost/api/trips/search?lat=49.81313&lng=-97.17937&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,164,0,0
+1796613750734,10,accounts: me,200,OK,riders 1-1,text,true,,344,848,11,14,http://localhost/api/accounts/me,10,0,0
+1796613751030,9,accounts: me,200,OK,riders 1-2,text,true,,345,848,11,14,http://localhost/api/accounts/me,9,0,0
+1796613751331,11,notifications: bell,200,OK,riders 1-4,text,true,,201,859,11,14,http://localhost/api/notifications?limit=20,11,0,0
+1796613751643,11,trips: my requests,200,OK,riders 1-8,text,true,,174,856,12,15,http://localhost/api/trips/requests/mine,11,0,0
+1796613751645,170,login,200,OK,riders 1-12,text,true,,1013,296,12,15,http://localhost/api/accounts/auth/login,170,0,2
+1796613752098,15,web: ride page,200,OK,riders 1-11,text,true,,8541,837,12,15,http://localhost/ride,13,0,0
+1796613752502,10,notifications: bell,200,OK,riders 1-9,text,true,,201,859,12,15,http://localhost/api/notifications?limit=20,10,0,0
+1796613752768,13,routing: trip route,200,OK,riders 1-6,text,true,,8543,896,12,15,http://localhost/api/routing/trips/1e707bee-d03b-4dfc-b3d9-1ce7df507f19/geometry,13,0,0
+1796613753133,8,accounts: me,200,OK,riders 1-10,text,true,,344,848,12,15,http://localhost/api/accounts/me,8,0,0
+1796613753434,9,trips: my trips (driver),200,OK,drivers 2-3,text,true,,1601,859,3,15,http://localhost/api/trips/mine?role=driver,9,0,0
+1796613753668,61,trips: trip detail (pickups and prices),200,OK,riders 1-3,text,true,,1221,906,12,15,http://localhost/api/trips/3b598d7a-f4c6-4eb6-bdfb-31384ac706a3?lat=49.84919&lng=-97.07466,61,0,0
+1796613754036,11,notifications: bell,200,OK,drivers 2-1,text,true,,469,859,3,15,http://localhost/api/notifications?limit=20,11,0,0
+1796613754354,9,trips: my requests,200,OK,riders 1-5,text,true,,174,856,12,15,http://localhost/api/trips/requests/mine,9,0,0
+1796613754646,14,notifications: bell,200,OK,drivers 2-2,text,true,,469,859,3,15,http://localhost/api/notifications?limit=20,14,0,0
+1796613754776,91,trips: trip detail (pickups and prices),200,OK,riders 1-7,text,true,,1262,906,12,15,http://localhost/api/trips/acda82c9-9227-4fef-b9a7-03cc74e6e51c?lat=49.81313&lng=-97.17937,90,0,0
+1796613755230,11,notifications: bell,200,OK,riders 1-1,text,true,,201,859,12,15,http://localhost/api/notifications?limit=20,11,0,0
+1796613755544,9,notifications: bell,200,OK,riders 1-2,text,true,,201,859,13,17,http://localhost/api/notifications?limit=20,9,0,0
+1796613755396,161,login,200,OK,riders 1-13,text,true,,1013,296,13,17,http://localhost/api/accounts/auth/login,161,0,2
+1796613755425,284,login,200,OK,drivers 2-4,text,true,,1013,296,4,17,http://localhost/api/accounts/auth/login,284,0,1
+1796613755839,11,trips: my requests,200,OK,riders 1-4,text,true,,1046,856,13,17,http://localhost/api/trips/requests/mine,11,0,0
+1796613756587,12,web: ride page,200,OK,riders 1-12,text,true,,8541,837,13,17,http://localhost/ride,11,0,0
+1796613756431,216,trips: search,200,OK,riders 1-8,text,true,,8811,933,13,17,http://localhost/api/trips/search?lat=49.86197&lng=-97.16069&direction=to_campus&time=2026-12-07T08%3A30%3A00-05%3A00,216,0,0
+1796613757052,18,accounts: me,200,OK,riders 1-11,text,true,,345,848,13,17,http://localhost/api/accounts/me,18,0,0
+1796613757338,10,trips: my requests,200,OK,riders 1-9,text,true,,174,856,13,17,http://localhost/api/trips/requests/mine,10,0,0
+1796613757636,12,routing: walk to pickup,200,OK,riders 1-6,text,true,,333,988,13,17,http://localhost/api/routing/walk,12,0,0
+1796613757932,16,notifications: bell,200,OK,riders 1-10,text,true,,201,859,13,17,http://localhost/api/notifications?limit=20,16,0,0
+1796613758226,10,trips: requests with detour quotes,200,OK,drivers 2-3,text,true,,174,888,4,17,http://localhost/api/trips/77ba6b4f-c15d-4e37-867d-eec389285161/requests,10,0,0
+1796613758494,13,routing: trip route,200,OK,riders 1-3,text,true,,7517,896,13,17,http://localhost/api/routing/trips/3b598d7a-f4c6-4eb6-bdfb-31384ac706a3/geometry,13,0,0
+1796613758846,11,trips: my trips (driver),200,OK,drivers 2-1,text,true,,3024,859,4,17,http://localhost/api/trips/mine?role=driver,11,0,0
+1796613759134,64,trips: search,200,OK,riders 1-5,text,true,,174,933,14,18,http://localhost/api/trips/search?lat=49.89297&lng=-97.11886&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,64,0,0
+1796613759144,182,login,200,OK,riders 1-14,text,true,,1013,296,14,18,http://localhost/api/accounts/auth/login,182,0,2
+1796613759422,12,trips: my trips (driver),200,OK,drivers 2-2,text,true,,660,859,4,18,http://localhost/api/trips/mine?role=driver,12,0,0
+1796613759660,12,routing: trip route,200,OK,riders 1-7,text,true,,13605,896,14,18,http://localhost/api/routing/trips/acda82c9-9227-4fef-b9a7-03cc74e6e51c/geometry,12,0,0
+1796613760028,9,trips: my requests,200,OK,riders 1-1,text,true,,174,856,14,18,http://localhost/api/trips/requests/mine,9,0,0
+1796613760927,26,trips: my requests,200,OK,riders 1-2,text,true,,1051,856,14,18,http://localhost/api/trips/requests/mine,26,0,0
+1796613761094,30,web: ride page,200,OK,riders 1-13,text,true,,8541,837,14,18,http://localhost/ride,28,0,0
+1796613761266,24,accounts: me,200,OK,drivers 2-4,text,true,,345,848,4,18,http://localhost/api/accounts/me,24,0,0
+1796613761827,27,trips: pending request (poll),200,OK,riders 1-4,text,true,,598,888,14,18,http://localhost/api/trips/requests/f90158d4-ef51-446b-a28b-815293d33e6e,27,0,0
+1796613762126,25,accounts: me,200,OK,riders 1-12,text,true,,344,848,14,18,http://localhost/api/accounts/me,25,0,0
+1796613762220,99,trips: trip detail (pickups and prices),200,OK,riders 1-8,text,true,,1199,906,14,18,http://localhost/api/trips/421bb59e-8f12-4a7c-b622-372c1eb43b10?lat=49.86197&lng=-97.16069,99,0,0
+1796613762713,16,notifications: bell,200,OK,riders 1-11,text,true,,201,859,14,18,http://localhost/api/notifications?limit=20,16,0,0
+1796613762898,158,login,200,OK,riders 1-15,text,true,,1013,296,15,19,http://localhost/api/accounts/auth/login,158,0,2
+1796613763031,57,trips: search,200,OK,riders 1-9,text,true,,174,932,15,19,http://localhost/api/trips/search?lat=49.86375&lng=-97.0753&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,57,0,0
+1796613763328,31,web: ride page,200,OK,riders 1-6,text,true,,8541,837,15,19,http://localhost/ride,29,0,0
+1796613763614,27,trips: my requests,200,OK,riders 1-10,text,true,,2873,856,15,19,http://localhost/api/trips/requests/mine,27,0,0
+1796613763940,70,trips: trip day,200,OK,drivers 2-3,text,true,,687,883,4,19,http://localhost/api/trips/77ba6b4f-c15d-4e37-867d-eec389285161/day,70,0,0
+1796613764219,25,routing: walk to pickup,200,OK,riders 1-3,text,true,,653,988,15,19,http://localhost/api/routing/walk,25,0,0
+1796613764517,25,trips: requests with detour quotes,200,OK,drivers 2-1,text,true,,174,888,4,19,http://localhost/api/trips/53d35c97-6dcb-4564-9925-12f8863f1582/requests,25,0,0
+1796613765072,32,web: ride page,200,OK,riders 1-5,text,true,,8541,837,15,19,http://localhost/ride,31,0,0
+1796613765268,73,web: ride page,200,OK,riders 1-14,text,true,,8541,837,15,19,http://localhost/ride,57,0,0
+1796613765730,29,trips: requests with detour quotes,200,OK,drivers 2-2,text,true,,174,888,4,19,http://localhost/api/trips/c1775c92-3d2b-4a70-afa1-2353fa8279c7/requests,29,0,0
+1796613766018,28,routing: walk to pickup,200,OK,riders 1-7,text,true,,472,989,15,19,http://localhost/api/routing/walk,28,0,0
+1796613766344,60,trips: search,200,OK,riders 1-1,text,true,,174,933,15,19,http://localhost/api/trips/search?lat=49.94313&lng=-97.13487&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,60,0,0
+1796613766627,30,trips: pending request (poll),200,OK,riders 1-2,text,true,,601,888,16,20,http://localhost/api/trips/requests/681822fc-57f4-4227-9be8-3d8d7b61a962,30,0,0
+1796613766644,177,login,200,OK,riders 1-16,text,true,,1013,296,16,20,http://localhost/api/accounts/auth/login,176,0,2
+1796613766911,24,accounts: me,200,OK,riders 1-13,text,true,,344,848,16,20,http://localhost/api/accounts/me,24,0,0
+1796613767212,28,notifications: bell,200,OK,drivers 2-4,text,true,,469,859,4,20,http://localhost/api/notifications?limit=20,27,0,0
+1796613767520,79,trips: search,200,OK,riders 1-4,text,true,,2033,932,16,20,http://localhost/api/trips/search?lat=49.85192&lng=-97.1781&direction=to_campus&time=2026-12-07T08%3A30%3A00-05%3A00,79,0,0
+1796613767803,25,notifications: bell,200,OK,riders 1-12,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,25,0,0
+1796613768050,28,routing: trip route,200,OK,riders 1-8,text,true,,8752,896,16,20,http://localhost/api/routing/trips/421bb59e-8f12-4a7c-b622-372c1eb43b10/geometry,28,0,0
+1796613768421,34,trips: my requests,200,OK,riders 1-11,text,true,,174,856,16,20,http://localhost/api/trips/requests/mine,34,0,0
+1796613768887,29,web: ride page,200,OK,riders 1-15,text,true,,8541,837,16,20,http://localhost/ride,27,0,0
+1796613769272,16,web: ride page,200,OK,riders 1-9,text,true,,8541,837,16,20,http://localhost/ride,13,0,0
+1796613769604,24,accounts: me,200,OK,riders 1-6,text,true,,345,848,16,20,http://localhost/api/accounts/me,24,0,0
+1796613769921,180,trips: search,200,OK,riders 1-10,text,true,,7630,933,16,20,http://localhost/api/trips/search?lat=49.85185&lng=-97.10664&direction=to_campus&time=2026-12-07T08%3A30%3A00-05%3A00,180,0,0
+1796613770171,25,routing: trip route,200,OK,drivers 2-3,text,true,,5771,896,4,20,http://localhost/api/routing/trips/77ba6b4f-c15d-4e37-867d-eec389285161/geometry,25,0,0
+1796613770521,27,web: ride page,200,OK,riders 1-3,text,true,,8541,837,16,20,http://localhost/ride,25,0,0
+1796613770828,51,trips: trip day,200,OK,drivers 2-1,text,true,,683,883,4,20,http://localhost/api/trips/53d35c97-6dcb-4564-9925-12f8863f1582/day,51,0,3
+1796613771106,24,accounts: me,200,OK,riders 1-5,text,true,,345,848,16,20,http://localhost/api/accounts/me,24,0,0
+1796613771372,28,accounts: me,200,OK,riders 1-14,text,true,,344,848,16,20,http://localhost/api/accounts/me,28,0,0
+1796613771707,60,trips: trip day,200,OK,drivers 2-2,text,true,,683,883,4,20,http://localhost/api/trips/c1775c92-3d2b-4a70-afa1-2353fa8279c7/day,60,0,0
+1796613772022,29,web: ride page,200,OK,riders 1-7,text,true,,8541,837,16,20,http://localhost/ride,28,0,0
+1796613772278,14,web: ride page,200,OK,riders 1-1,text,true,,8541,837,16,20,http://localhost/ride,13,0,1
+1796613772907,148,trips: search,200,OK,riders 1-2,text,true,,3914,933,16,20,http://localhost/api/trips/search?lat=49.87893&lng=-97.11772&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,148,0,0
+1796613773072,17,web: ride page,200,OK,riders 1-16,text,true,,8541,837,16,20,http://localhost/ride,16,0,0
+1796613773515,28,notifications: bell,200,OK,riders 1-13,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,28,0,0
+1796613773810,24,trips: my trips (driver),200,OK,drivers 2-4,text,true,,661,859,4,20,http://localhost/api/trips/mine?role=driver,24,0,0
+1796613774066,22,trips: trip detail (pickups and prices),200,OK,riders 1-4,text,true,,1074,905,16,20,http://localhost/api/trips/acf0398e-c165-40ff-a6f3-ca0f2626ada5?lat=49.85192&lng=-97.1781,22,0,0
+1796613774426,26,trips: my requests,200,OK,riders 1-12,text,true,,1066,856,16,20,http://localhost/api/trips/requests/mine,26,0,0
+1796613774710,20,routing: walk to pickup,200,OK,riders 1-8,text,true,,356,988,16,20,http://localhost/api/routing/walk,20,0,0
+1796613775002,45,trips: search,200,OK,riders 1-11,text,true,,174,933,16,20,http://localhost/api/trips/search?lat=49.94642&lng=-97.14366&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,45,0,0
+1796613775323,24,accounts: me,200,OK,riders 1-15,text,true,,345,848,16,20,http://localhost/api/accounts/me,24,0,0
+1796613775626,17,accounts: me,200,OK,riders 1-9,text,true,,344,848,16,20,http://localhost/api/accounts/me,17,0,0
+1796613775912,25,notifications: bell,200,OK,riders 1-6,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,25,0,0
+1796613776066,62,trips: trip detail (pickups and prices),200,OK,riders 1-10,text,true,,838,906,16,20,http://localhost/api/trips/4dceab30-6208-439d-b872-b853d3a7cf42?lat=49.85185&lng=-97.10664,62,0,0
+1796613776512,29,payments: earnings,200,OK,drivers 2-3,text,true,,1018,866,4,20,http://localhost/api/payments/earnings?period=term,28,0,0
+1796613776807,24,accounts: me,200,OK,riders 1-3,text,true,,345,848,16,20,http://localhost/api/accounts/me,23,0,0
+1796613777088,28,routing: trip route,200,OK,drivers 2-1,text,true,,11723,896,4,20,http://localhost/api/routing/trips/53d35c97-6dcb-4564-9925-12f8863f1582/geometry,28,0,0
+1796613777421,26,notifications: bell,200,OK,riders 1-5,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,26,0,0
+1796613777703,22,notifications: bell,200,OK,riders 1-14,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,22,0,0
+1796613777982,27,routing: trip route,200,OK,drivers 2-2,text,true,,6965,896,4,20,http://localhost/api/routing/trips/c1775c92-3d2b-4a70-afa1-2353fa8279c7/geometry,27,0,0
+1796613778313,24,accounts: me,200,OK,riders 1-7,text,true,,344,848,16,20,http://localhost/api/accounts/me,23,0,0
+1796613778625,27,accounts: me,200,OK,riders 1-1,text,true,,344,848,16,20,http://localhost/api/accounts/me,27,0,0
+1796613778796,26,trips: trip detail (pickups and prices),200,OK,riders 1-2,text,true,,1079,906,16,20,http://localhost/api/trips/662c107f-3a1b-447f-a8b8-32cb0fbd05b9?lat=49.87893&lng=-97.11772,26,0,3
+1796613779218,22,accounts: me,200,OK,riders 1-16,text,true,,345,848,16,20,http://localhost/api/accounts/me,22,0,0
+1796613779516,12,trips: my requests,200,OK,riders 1-13,text,true,,4761,856,16,20,http://localhost/api/trips/requests/mine,12,0,0
+1796613779816,27,trips: requests with detour quotes,200,OK,drivers 2-4,text,true,,174,888,4,20,http://localhost/api/trips/c35851a4-f5e6-4936-b26e-42034a3de3d2/requests,27,0,0
+1796613780126,25,routing: trip route,200,OK,riders 1-4,text,true,,6773,896,16,20,http://localhost/api/routing/trips/acf0398e-c165-40ff-a6f3-ca0f2626ada5/geometry,25,0,0
+1796613780409,24,trips: pending request (poll),200,OK,riders 1-12,text,true,,616,888,16,20,http://localhost/api/trips/requests/4455915e-05e0-477c-8649-379feb83f109,24,0,0
+1796613780722,32,web: ride page,200,OK,riders 1-8,text,true,,8541,837,16,20,http://localhost/ride,30,0,0
+1796613781000,25,web: ride page,200,OK,riders 1-11,text,true,,8541,837,16,20,http://localhost/ride,25,0,0
+1796613781316,13,notifications: bell,200,OK,riders 1-15,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,13,0,0
+1796613781632,12,notifications: bell,200,OK,riders 1-9,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,12,0,0
+1796613781923,25,trips: my requests,200,OK,riders 1-6,text,true,,1075,856,16,20,http://localhost/api/trips/requests/mine,25,0,0
+1796613782168,15,routing: trip route,200,OK,riders 1-10,text,true,,5943,896,16,20,http://localhost/api/routing/trips/4dceab30-6208-439d-b872-b853d3a7cf42/geometry,15,0,0
+1796613782505,25,accounts: me,200,OK,drivers 2-3,text,true,,345,848,4,20,http://localhost/api/accounts/me,25,0,0
+1796613782817,14,notifications: bell,200,OK,riders 1-3,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,14,0,1
+1796613783119,18,payments: earnings,200,OK,drivers 2-1,text,true,,1018,866,4,20,http://localhost/api/payments/earnings?period=term,17,0,0
+1796613783419,12,trips: my requests,200,OK,riders 1-5,text,true,,174,856,16,20,http://localhost/api/trips/requests/mine,12,0,0
+1796613783725,27,trips: my requests,200,OK,riders 1-14,text,true,,174,856,16,20,http://localhost/api/trips/requests/mine,27,0,0
+1796613784019,26,payments: earnings,200,OK,drivers 2-2,text,true,,1018,866,4,20,http://localhost/api/payments/earnings?period=term,26,0,0
+1796613784320,13,notifications: bell,200,OK,riders 1-7,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,13,0,0
+1796613784605,11,notifications: bell,200,OK,riders 1-1,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,11,0,0
+1796613784906,26,routing: trip route,200,OK,riders 1-2,text,true,,13512,896,16,20,http://localhost/api/routing/trips/662c107f-3a1b-447f-a8b8-32cb0fbd05b9/geometry,26,0,0
+1796613785220,33,notifications: bell,200,OK,riders 1-16,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,33,0,0
+1796613785520,185,trips: search,200,OK,riders 1-13,text,true,,9079,933,16,20,http://localhost/api/trips/search?lat=49.81344&lng=-97.17595&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,185,0,0
+1796613785823,51,trips: trip day,200,OK,drivers 2-4,text,true,,688,883,4,20,http://localhost/api/trips/c35851a4-f5e6-4936-b26e-42034a3de3d2/day,51,0,0
+1796613786113,21,web: ride page,200,OK,riders 1-4,text,true,,8541,837,16,20,http://localhost/ride,20,0,1
+1796613786709,22,accounts: me,200,OK,riders 1-8,text,true,,344,848,16,20,http://localhost/api/accounts/me,22,0,0
+1796613786428,484,trips: search,200,OK,riders 1-12,text,true,,25032,933,16,20,http://localhost/api/trips/search?lat=49.81604&lng=-97.15082&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,484,0,0
+1796613787024,10,accounts: me,200,OK,riders 1-11,text,true,,345,848,16,20,http://localhost/api/accounts/me,10,0,0
+1796613787319,17,trips: my requests,200,OK,riders 1-15,text,true,,174,856,16,20,http://localhost/api/trips/requests/mine,17,0,0
+1796613787622,12,trips: my requests,200,OK,riders 1-9,text,true,,174,856,16,20,http://localhost/api/trips/requests/mine,12,0,0
+1796613787910,104,trips: search,200,OK,riders 1-6,text,true,,4527,933,16,20,http://localhost/api/trips/search?lat=49.87079&lng=-97.11264&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,104,0,0
+1796613788225,31,routing: walk to pickup,200,OK,riders 1-10,text,true,,724,989,16,20,http://localhost/api/routing/walk,31,0,0
+1796613788522,26,notifications: bell,200,OK,drivers 2-3,text,true,,469,859,4,20,http://localhost/api/notifications?limit=20,26,0,0
+1796613788833,24,trips: my requests,200,OK,riders 1-3,text,true,,2885,856,16,20,http://localhost/api/trips/requests/mine,24,0,0
+1796613789114,22,accounts: me,200,OK,drivers 2-1,text,true,,346,848,4,20,http://localhost/api/accounts/me,22,0,0
+1796613789422,43,trips: search,200,OK,riders 1-5,text,true,,174,933,16,20,http://localhost/api/trips/search?lat=49.89297&lng=-97.11886&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,43,0,2
+1796613789718,147,trips: search,200,OK,riders 1-14,text,true,,4519,933,16,20,http://localhost/api/trips/search?lat=49.91755&lng=-97.14916&direction=to_campus&time=2026-12-07T08%3A30%3A00-05%3A00,146,0,0
+1796613790011,15,accounts: me,200,OK,drivers 2-2,text,true,,343,848,4,20,http://localhost/api/accounts/me,15,0,1
+1796613790328,13,trips: my requests,200,OK,riders 1-7,text,true,,4761,856,16,20,http://localhost/api/trips/requests/mine,13,0,0
+1796613790633,25,trips: my requests,200,OK,riders 1-1,text,true,,174,856,16,20,http://localhost/api/trips/requests/mine,25,0,0
+1796613790912,30,web: ride page,200,OK,riders 1-2,text,true,,8541,837,16,20,http://localhost/ride,29,0,0
+1796613791213,26,trips: my requests,200,OK,riders 1-16,text,true,,174,856,16,20,http://localhost/api/trips/requests/mine,26,0,0
+1796613791354,92,trips: trip detail (pickups and prices),200,OK,riders 1-13,text,true,,1262,906,16,20,http://localhost/api/trips/acda82c9-9227-4fef-b9a7-03cc74e6e51c?lat=49.81344&lng=-97.17595,92,0,0
+1796613791795,25,routing: trip route,200,OK,drivers 2-4,text,true,,9806,896,4,20,http://localhost/api/routing/trips/c35851a4-f5e6-4936-b26e-42034a3de3d2/geometry,25,0,0
+1796613792122,25,accounts: me,200,OK,riders 1-4,text,true,,342,848,16,20,http://localhost/api/accounts/me,25,0,0
+1796613792247,27,trips: trip detail (pickups and prices),200,OK,riders 1-12,text,true,,1094,906,16,20,http://localhost/api/trips/b127c450-b29c-487e-b18c-a45ab7697318?lat=49.81604&lng=-97.15082,27,0,0
+1796613792417,26,notifications: bell,200,OK,riders 1-8,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,26,0,0
+1796613793030,12,notifications: bell,200,OK,riders 1-11,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,12,0,0
+1796613793323,65,trips: search,200,OK,riders 1-15,text,true,,174,932,16,20,http://localhost/api/trips/search?lat=49.8262&lng=-97.06827&direction=to_campus&time=2026-12-07T08%3A30%3A00-05%3A00,65,0,0
+1796613793633,48,trips: search,200,OK,riders 1-9,text,true,,174,932,16,20,http://localhost/api/trips/search?lat=49.86375&lng=-97.0753&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,48,0,0
+1796613793841,62,trips: trip detail (pickups and prices),200,OK,riders 1-6,text,true,,1214,906,16,20,http://localhost/api/trips/1e707bee-d03b-4dfc-b3d9-1ce7df507f19?lat=49.87079&lng=-97.11264,62,0,2
+1796613794215,16,web: ride page,200,OK,riders 1-10,text,true,,8541,837,16,20,http://localhost/ride,15,0,0
+1796613794511,27,trips: my trips (driver),200,OK,drivers 2-3,text,true,,1601,859,4,20,http://localhost/api/trips/mine?role=driver,27,0,0
+1796613794814,73,trips: search,200,OK,riders 1-3,text,true,,2646,933,16,20,http://localhost/api/trips/search?lat=49.84919&lng=-97.07466&direction=to_campus&time=2026-12-07T08%3A30%3A00-05%3A00,73,0,0
+1796613795117,23,notifications: bell,200,OK,drivers 2-1,text,true,,469,859,4,20,http://localhost/api/notifications?limit=20,23,0,0
+1796613795399,26,web: ride page,200,OK,riders 1-5,text,true,,8541,837,16,20,http://localhost/ride,26,0,0
+1796613795600,71,trips: trip detail (pickups and prices),200,OK,riders 1-14,text,true,,1022,906,16,20,http://localhost/api/trips/b127c450-b29c-487e-b18c-a45ab7697318?lat=49.91755&lng=-97.14916,71,0,0
+1796613796039,27,notifications: bell,200,OK,drivers 2-2,text,true,,469,859,4,20,http://localhost/api/notifications?limit=20,27,0,0
+1796613796321,232,trips: search,200,OK,riders 1-7,text,true,,9087,933,16,20,http://localhost/api/trips/search?lat=49.81313&lng=-97.17937&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,232,0,3
+1796613796616,53,trips: search,200,OK,riders 1-1,text,true,,174,933,16,20,http://localhost/api/trips/search?lat=49.94313&lng=-97.13487&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,53,0,0
+1796613796917,26,accounts: me,200,OK,riders 1-2,text,true,,345,848,16,20,http://localhost/api/accounts/me,25,0,0
+1796613797218,51,trips: search,200,OK,riders 1-16,text,true,,174,933,16,20,http://localhost/api/trips/search?lat=49.88388&lng=-97.18538&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,51,0,0
+1796613797452,19,routing: trip route,200,OK,riders 1-13,text,true,,13605,896,16,20,http://localhost/api/routing/trips/acda82c9-9227-4fef-b9a7-03cc74e6e51c/geometry,19,0,0
+1796613797804,29,payments: earnings,200,OK,drivers 2-4,text,true,,1018,866,4,20,http://localhost/api/payments/earnings?period=term,29,0,0
+1796613798103,26,notifications: bell,200,OK,riders 1-4,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,26,0,0
+1796613798414,18,routing: trip route,200,OK,riders 1-12,text,true,,16251,896,16,20,http://localhost/api/routing/trips/b127c450-b29c-487e-b18c-a45ab7697318/geometry,18,0,0
+1796613798718,16,trips: my requests,200,OK,riders 1-8,text,true,,174,856,16,20,http://localhost/api/trips/requests/mine,16,0,2
+1796613799021,25,trips: my requests,200,OK,riders 1-11,text,true,,174,856,16,20,http://localhost/api/trips/requests/mine,25,0,0
+1796613799288,28,web: ride page,200,OK,riders 1-15,text,true,,8541,837,16,20,http://localhost/ride,26,0,0
+1796613799594,22,web: ride page,200,OK,riders 1-9,text,true,,8541,837,16,20,http://localhost/ride,21,0,0
+1796613799887,26,routing: trip route,200,OK,riders 1-6,text,true,,8543,896,16,20,http://localhost/api/routing/trips/1e707bee-d03b-4dfc-b3d9-1ce7df507f19/geometry,26,0,0
+1796613800220,17,accounts: me,200,OK,riders 1-10,text,true,,344,848,16,20,http://localhost/api/accounts/me,17,0,0
+1796613800523,16,trips: requests with detour quotes,200,OK,drivers 2-3,text,true,,174,888,4,20,http://localhost/api/trips/77ba6b4f-c15d-4e37-867d-eec389285161/requests,16,0,1
+1796613800769,77,trips: trip detail (pickups and prices),200,OK,riders 1-3,text,true,,1221,906,16,20,http://localhost/api/trips/3b598d7a-f4c6-4eb6-bdfb-31384ac706a3?lat=49.84919&lng=-97.07466,77,0,0
+1796613801126,26,trips: my trips (driver),200,OK,drivers 2-1,text,true,,3024,859,4,20,http://localhost/api/trips/mine?role=driver,26,0,0
+1796613801422,13,accounts: me,200,OK,riders 1-5,text,true,,345,848,16,20,http://localhost/api/accounts/me,13,0,0
+1796613801668,27,routing: trip route,200,OK,riders 1-14,text,true,,16251,896,16,20,http://localhost/api/routing/trips/b127c450-b29c-487e-b18c-a45ab7697318/geometry,27,0,0
+1796613802012,23,trips: my trips (driver),200,OK,drivers 2-2,text,true,,660,859,4,20,http://localhost/api/trips/mine?role=driver,23,0,0
+1796613802120,92,trips: trip detail (pickups and prices),200,OK,riders 1-7,text,true,,1262,906,16,20,http://localhost/api/trips/acda82c9-9227-4fef-b9a7-03cc74e6e51c?lat=49.81313&lng=-97.17937,92,0,0
+1796613802592,29,web: ride page,200,OK,riders 1-1,text,true,,8541,837,16,20,http://localhost/ride,27,0,0
+1796613802923,26,notifications: bell,200,OK,riders 1-2,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,26,0,0
+1796613803189,26,web: ride page,200,OK,riders 1-16,text,true,,8541,837,16,20,http://localhost/ride,25,0,0
+1796613803529,30,routing: walk to pickup,200,OK,riders 1-13,text,true,,540,989,16,20,http://localhost/api/routing/walk,30,0,0
+1796613803827,25,accounts: me,200,OK,drivers 2-4,text,true,,345,848,4,20,http://localhost/api/accounts/me,25,0,0
+1796613804124,27,trips: my requests,200,OK,riders 1-4,text,true,,1046,856,16,20,http://localhost/api/trips/requests/mine,27,0,0
+1796613804422,31,web: ride page,200,OK,riders 1-12,text,true,,8541,837,16,20,http://localhost/ride,29,0,0
+1796613804719,177,trips: search,200,OK,riders 1-8,text,true,,8811,933,16,20,http://localhost/api/trips/search?lat=49.86197&lng=-97.16069&direction=to_campus&time=2026-12-07T08%3A30%3A00-05%3A00,177,0,0
+1796613805017,47,trips: search,200,OK,riders 1-11,text,true,,174,933,16,20,http://localhost/api/trips/search?lat=49.94642&lng=-97.14366&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,47,0,0
+1796613805306,25,accounts: me,200,OK,riders 1-15,text,true,,345,848,16,20,http://localhost/api/accounts/me,25,0,0
+1796613805627,13,accounts: me,200,OK,riders 1-9,text,true,,344,848,16,20,http://localhost/api/accounts/me,13,0,2
+1796613805907,36,routing: walk to pickup,200,OK,riders 1-6,text,true,,333,988,16,20,http://localhost/api/routing/walk,36,0,0
+1796613806235,16,notifications: bell,200,OK,riders 1-10,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,16,0,2
+1796613806531,64,trips: trip day,200,OK,drivers 2-3,text,true,,687,883,4,20,http://localhost/api/trips/77ba6b4f-c15d-4e37-867d-eec389285161/day,64,0,0
+1796613806772,27,routing: trip route,200,OK,riders 1-3,text,true,,7517,896,16,20,http://localhost/api/routing/trips/3b598d7a-f4c6-4eb6-bdfb-31384ac706a3/geometry,27,0,0
+1796613807114,26,trips: requests with detour quotes,200,OK,drivers 2-1,text,true,,174,888,4,20,http://localhost/api/trips/53d35c97-6dcb-4564-9925-12f8863f1582/requests,26,0,0
+1796613807426,24,notifications: bell,200,OK,riders 1-5,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,24,0,0
+1796613807708,34,routing: walk to pickup,200,OK,riders 1-14,text,true,,608,988,16,20,http://localhost/api/routing/walk,34,0,0
+1796613808019,27,trips: requests with detour quotes,200,OK,drivers 2-2,text,true,,174,888,4,20,http://localhost/api/trips/c1775c92-3d2b-4a70-afa1-2353fa8279c7/requests,27,0,0
+1796613808238,29,routing: trip route,200,OK,riders 1-7,text,true,,13605,896,16,20,http://localhost/api/routing/trips/acda82c9-9227-4fef-b9a7-03cc74e6e51c/geometry,28,0,0
+1796613808619,25,accounts: me,200,OK,riders 1-1,text,true,,344,848,16,20,http://localhost/api/accounts/me,25,0,0
+1796613808916,23,trips: my requests,200,OK,riders 1-2,text,true,,1051,856,16,20,http://localhost/api/trips/requests/mine,23,0,0
+1796613809212,24,accounts: me,200,OK,riders 1-16,text,true,,345,848,16,20,http://localhost/api/accounts/me,23,0,0
+1796613809500,35,web: ride page,200,OK,riders 1-13,text,true,,8541,837,16,20,http://localhost/ride,32,0,0
+1796613809812,26,notifications: bell,200,OK,drivers 2-4,text,true,,469,859,4,20,http://localhost/api/notifications?limit=20,26,0,0
+1796613810108,25,trips: pending request (poll),200,OK,riders 1-4,text,true,,598,888,16,20,http://localhost/api/trips/requests/f90158d4-ef51-446b-a28b-815293d33e6e,25,0,0
+1796613810415,25,accounts: me,200,OK,riders 1-12,text,true,,344,848,16,20,http://localhost/api/accounts/me,25,0,0
+1796613810572,75,trips: trip detail (pickups and prices),200,OK,riders 1-8,text,true,,1199,906,16,20,http://localhost/api/trips/421bb59e-8f12-4a7c-b622-372c1eb43b10?lat=49.86197&lng=-97.16069,75,0,0
+1796613810995,26,web: ride page,200,OK,riders 1-11,text,true,,8541,837,16,20,http://localhost/ride,26,0,3
+1796613811324,31,notifications: bell,200,OK,riders 1-15,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,31,0,0
+1796613811622,24,notifications: bell,200,OK,riders 1-9,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,24,0,0
+1796613811906,26,web: ride page,200,OK,riders 1-6,text,true,,8541,837,16,20,http://localhost/ride,25,0,0
+1796613812217,26,trips: my requests,200,OK,riders 1-10,text,true,,2873,856,16,20,http://localhost/api/trips/requests/mine,26,0,0
+1796613812467,25,routing: trip route,200,OK,drivers 2-3,text,true,,5771,896,4,20,http://localhost/api/routing/trips/77ba6b4f-c15d-4e37-867d-eec389285161/geometry,25,0,0
+1796613812809,28,routing: walk to pickup,200,OK,riders 1-3,text,true,,653,988,16,20,http://localhost/api/routing/walk,28,0,0
+1796613813120,67,trips: trip day,200,OK,drivers 2-1,text,true,,683,883,4,20,http://localhost/api/trips/53d35c97-6dcb-4564-9925-12f8863f1582/day,67,0,0
+1796613813427,26,trips: my requests,200,OK,riders 1-5,text,true,,174,856,16,20,http://localhost/api/trips/requests/mine,26,0,0
+1796613813717,28,web: ride page,200,OK,riders 1-14,text,true,,8541,837,16,20,http://localhost/ride,27,0,0
+1796613814011,60,trips: trip day,200,OK,drivers 2-2,text,true,,683,883,4,20,http://localhost/api/trips/c1775c92-3d2b-4a70-afa1-2353fa8279c7/day,60,0,0
+1796613814321,26,routing: walk to pickup,200,OK,riders 1-7,text,true,,472,989,16,20,http://localhost/api/routing/walk,26,0,0
+1796613814612,27,notifications: bell,200,OK,riders 1-1,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,27,0,0
+1796613814906,25,trips: pending request (poll),200,OK,riders 1-2,text,true,,601,888,16,20,http://localhost/api/trips/requests/681822fc-57f4-4227-9be8-3d8d7b61a962,25,0,0
+1796613815222,48,notifications: bell,200,OK,riders 1-16,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,48,0,0
+1796613815506,17,accounts: me,200,OK,riders 1-13,text,true,,344,848,16,20,http://localhost/api/accounts/me,17,0,1
+1796613815807,14,trips: my trips (driver),200,OK,drivers 2-4,text,true,,661,859,4,20,http://localhost/api/trips/mine?role=driver,14,0,2
+1796613816127,80,trips: search,200,OK,riders 1-4,text,true,,2033,932,16,20,http://localhost/api/trips/search?lat=49.85192&lng=-97.1781&direction=to_campus&time=2026-12-07T08%3A30%3A00-05%3A00,80,0,0
+1796613816425,17,notifications: bell,200,OK,riders 1-12,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,17,0,2
+1796613816659,25,routing: trip route,200,OK,riders 1-8,text,true,,8752,896,16,20,http://localhost/api/routing/trips/421bb59e-8f12-4a7c-b622-372c1eb43b10/geometry,25,0,0
+1796613817021,25,accounts: me,200,OK,riders 1-11,text,true,,345,848,16,20,http://localhost/api/accounts/me,25,0,0
+1796613817307,9,trips: my requests,200,OK,riders 1-15,text,true,,174,856,16,20,http://localhost/api/trips/requests/mine,9,0,0
+1796613817614,25,trips: my requests,200,OK,riders 1-9,text,true,,174,856,16,20,http://localhost/api/trips/requests/mine,25,0,0
+1796613817927,27,accounts: me,200,OK,riders 1-6,text,true,,345,848,16,20,http://localhost/api/accounts/me,27,0,0
+1796613818219,171,trips: search,200,OK,riders 1-10,text,true,,7630,933,16,20,http://localhost/api/trips/search?lat=49.85185&lng=-97.10664&direction=to_campus&time=2026-12-07T08%3A30%3A00-05%3A00,171,0,0
+1796613818527,29,payments: earnings,200,OK,drivers 2-3,text,true,,1018,866,4,20,http://localhost/api/payments/earnings?period=term,29,0,0
+1796613818810,26,web: ride page,200,OK,riders 1-3,text,true,,8541,837,16,20,http://localhost/ride,25,0,0
+1796613819069,21,routing: trip route,200,OK,drivers 2-1,text,true,,11723,896,4,20,http://localhost/api/routing/trips/53d35c97-6dcb-4564-9925-12f8863f1582/geometry,21,0,0
+1796613819406,55,trips: search,200,OK,riders 1-5,text,true,,174,933,16,20,http://localhost/api/trips/search?lat=49.89297&lng=-97.11886&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,54,0,0
+1796613819701,12,accounts: me,200,OK,riders 1-14,text,true,,344,848,16,20,http://localhost/api/accounts/me,12,0,2
+1796613819990,26,routing: trip route,200,OK,drivers 2-2,text,true,,6965,896,4,20,http://localhost/api/routing/trips/c1775c92-3d2b-4a70-afa1-2353fa8279c7/geometry,26,0,0
+1796613820316,28,web: ride page,200,OK,riders 1-7,text,true,,8541,837,16,20,http://localhost/ride,28,0,0
+1796613820612,26,trips: my requests,200,OK,riders 1-1,text,true,,174,856,16,20,http://localhost/api/trips/requests/mine,26,0,0
+1796613820921,107,trips: search,200,OK,riders 1-2,text,true,,3914,933,16,20,http://localhost/api/trips/search?lat=49.87893&lng=-97.11772&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,107,0,0
+1796613821200,23,trips: my requests,200,OK,riders 1-16,text,true,,174,856,16,20,http://localhost/api/trips/requests/mine,23,0,0
+1796613821526,29,notifications: bell,200,OK,riders 1-13,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,29,0,0
+1796613821839,27,trips: requests with detour quotes,200,OK,drivers 2-4,text,true,,174,888,4,20,http://localhost/api/trips/c35851a4-f5e6-4936-b26e-42034a3de3d2/requests,27,0,0
+1796613822057,28,trips: trip detail (pickups and prices),200,OK,riders 1-4,text,true,,1074,905,16,20,http://localhost/api/trips/acf0398e-c165-40ff-a6f3-ca0f2626ada5?lat=49.85192&lng=-97.1781,28,0,0
+1796613822428,28,trips: my requests,200,OK,riders 1-12,text,true,,1066,856,16,20,http://localhost/api/trips/requests/mine,28,0,0
+1796613822731,30,routing: walk to pickup,200,OK,riders 1-8,text,true,,356,988,16,20,http://localhost/api/routing/walk,30,0,0
+1796613823014,12,notifications: bell,200,OK,riders 1-11,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,12,0,0
+1796613823336,44,trips: search,200,OK,riders 1-15,text,true,,174,932,16,20,http://localhost/api/trips/search?lat=49.8262&lng=-97.06827&direction=to_campus&time=2026-12-07T08%3A30%3A00-05%3A00,44,0,2
+1796613823615,59,trips: search,200,OK,riders 1-9,text,true,,174,932,16,20,http://localhost/api/trips/search?lat=49.86375&lng=-97.0753&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,59,0,0
+1796613823902,23,notifications: bell,200,OK,riders 1-6,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,23,0,0
+1796613824066,53,trips: trip detail (pickups and prices),200,OK,riders 1-10,text,true,,838,906,16,20,http://localhost/api/trips/4dceab30-6208-439d-b872-b853d3a7cf42?lat=49.85185&lng=-97.10664,53,0,0
+1796613824499,138,trips: post a trip (route computation),201,Created,drivers 2-3,text,true,,660,1017,4,20,http://localhost/api/trips/,138,0,0
+1796613824817,26,accounts: me,200,OK,riders 1-3,text,true,,345,848,16,20,http://localhost/api/accounts/me,26,0,0
+1796613825113,28,payments: earnings,200,OK,drivers 2-1,text,true,,1018,866,4,20,http://localhost/api/payments/earnings?period=term,28,0,0
+1796613825389,22,web: ride page,200,OK,riders 1-5,text,true,,8541,837,16,20,http://localhost/ride,21,0,0
+1796613825732,28,notifications: bell,200,OK,riders 1-14,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,28,0,0
+1796613826003,21,payments: earnings,200,OK,drivers 2-2,text,true,,1018,866,4,20,http://localhost/api/payments/earnings?period=term,21,0,0
+1796613826316,26,accounts: me,200,OK,riders 1-7,text,true,,344,848,16,20,http://localhost/api/accounts/me,26,0,0
+1796613826616,60,trips: search,200,OK,riders 1-1,text,true,,174,933,16,20,http://localhost/api/trips/search?lat=49.94313&lng=-97.13487&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,60,0,0
+1796613826834,29,trips: trip detail (pickups and prices),200,OK,riders 1-2,text,true,,1079,906,16,20,http://localhost/api/trips/662c107f-3a1b-447f-a8b8-32cb0fbd05b9?lat=49.87893&lng=-97.11772,29,0,0
+1796613827218,32,trips: search,200,OK,riders 1-16,text,true,,174,933,16,20,http://localhost/api/trips/search?lat=49.88388&lng=-97.18538&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,32,0,2
+1796613827518,26,trips: my requests,200,OK,riders 1-13,text,true,,4761,856,16,20,http://localhost/api/trips/requests/mine,26,0,0
+1796613827803,56,trips: trip day,200,OK,drivers 2-4,text,true,,688,883,4,20,http://localhost/api/trips/c35851a4-f5e6-4936-b26e-42034a3de3d2/day,56,0,0
+1796613828108,28,routing: trip route,200,OK,riders 1-4,text,true,,6773,896,16,20,http://localhost/api/routing/trips/acf0398e-c165-40ff-a6f3-ca0f2626ada5/geometry,28,0,0
+1796613828404,26,trips: pending request (poll),200,OK,riders 1-12,text,true,,616,888,16,20,http://localhost/api/trips/requests/4455915e-05e0-477c-8649-379feb83f109,26,0,0
+1796613828706,14,web: ride page,200,OK,riders 1-8,text,true,,8541,837,16,20,http://localhost/ride,13,0,0
+1796613829035,13,trips: my requests,200,OK,riders 1-11,text,true,,174,856,16,20,http://localhost/api/trips/requests/mine,13,0,0
+1796613829288,43,web: ride page,200,OK,riders 1-15,text,true,,8541,837,16,20,http://localhost/ride,40,0,0
+1796613829588,18,web: ride page,200,OK,riders 1-9,text,true,,8541,837,16,20,http://localhost/ride,16,0,0
+1796613829918,13,trips: my requests,200,OK,riders 1-6,text,true,,1075,856,16,20,http://localhost/api/trips/requests/mine,13,0,0
+1796613830190,25,routing: trip route,200,OK,riders 1-10,text,true,,5943,896,16,20,http://localhost/api/routing/trips/4dceab30-6208-439d-b872-b853d3a7cf42/geometry,25,0,0
+1796613830406,41,trips: cancel posted trip,200,OK,drivers 2-3,text,true,,645,906,4,20,http://localhost/api/trips/4e28fc3a-ee1d-4182-8ead-55c710aabdf8/cancel,41,0,0
+1796613830823,14,notifications: bell,200,OK,riders 1-3,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,14,0,0
+1796613831118,18,accounts: me,200,OK,drivers 2-1,text,true,,346,848,4,20,http://localhost/api/accounts/me,18,0,2
+1796613831424,27,accounts: me,200,OK,riders 1-5,text,true,,345,848,16,20,http://localhost/api/accounts/me,27,0,0
+1796613831717,25,trips: my requests,200,OK,riders 1-14,text,true,,174,856,16,20,http://localhost/api/trips/requests/mine,25,0,0
+1796613832026,25,accounts: me,200,OK,drivers 2-2,text,true,,343,848,4,20,http://localhost/api/accounts/me,25,0,0
+1796613832309,25,notifications: bell,200,OK,riders 1-7,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,25,0,0
+1796613832592,25,web: ride page,200,OK,riders 1-1,text,true,,8541,837,16,20,http://localhost/ride,24,0,2
+1796613832910,28,routing: trip route,200,OK,riders 1-2,text,true,,13512,896,16,20,http://localhost/api/routing/trips/662c107f-3a1b-447f-a8b8-32cb0fbd05b9/geometry,28,0,0
+1796613833209,11,web: ride page,200,OK,riders 1-16,text,true,,8541,837,16,20,http://localhost/ride,11,0,0
+1796613833510,170,trips: search,200,OK,riders 1-13,text,true,,9079,933,16,20,http://localhost/api/trips/search?lat=49.81344&lng=-97.17595&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,170,0,0
+1796613833793,27,routing: trip route,200,OK,drivers 2-4,text,true,,9806,896,4,20,http://localhost/api/routing/trips/c35851a4-f5e6-4936-b26e-42034a3de3d2/geometry,27,0,0
+1796613834111,19,web: ride page,200,OK,riders 1-4,text,true,,8541,837,16,20,http://localhost/ride,17,0,0
+1796613834729,13,accounts: me,200,OK,riders 1-8,text,true,,344,848,16,20,http://localhost/api/accounts/me,13,0,0
+1796613834427,442,trips: search,200,OK,riders 1-12,text,true,,25032,933,16,20,http://localhost/api/trips/search?lat=49.81604&lng=-97.15082&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,442,0,0
+1796613835022,42,trips: search,200,OK,riders 1-11,text,true,,174,933,16,20,http://localhost/api/trips/search?lat=49.94642&lng=-97.14366&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,42,0,0
+1796613835300,20,accounts: me,200,OK,riders 1-15,text,true,,345,848,16,20,http://localhost/api/accounts/me,20,0,0
+1796613835629,22,accounts: me,200,OK,riders 1-9,text,true,,344,848,16,20,http://localhost/api/accounts/me,22,0,0
+1796613835928,100,trips: search,200,OK,riders 1-6,text,true,,4527,933,16,20,http://localhost/api/trips/search?lat=49.87079&lng=-97.11264&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,100,0,0
+1796613836215,28,routing: walk to pickup,200,OK,riders 1-10,text,true,,724,989,16,20,http://localhost/api/routing/walk,28,0,0
+1796613836497,27,accounts: me,200,OK,drivers 2-3,text,true,,345,848,4,20,http://localhost/api/accounts/me,27,0,0
+1796613836824,26,trips: my requests,200,OK,riders 1-3,text,true,,2885,856,16,20,http://localhost/api/trips/requests/mine,26,0,0
+1796613837130,26,notifications: bell,200,OK,drivers 2-1,text,true,,469,859,4,20,http://localhost/api/notifications?limit=20,26,0,0
+1796613837413,26,notifications: bell,200,OK,riders 1-5,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,26,0,0
+1796613837713,110,trips: search,200,OK,riders 1-14,text,true,,4519,933,16,20,http://localhost/api/trips/search?lat=49.91755&lng=-97.14916&direction=to_campus&time=2026-12-07T08%3A30%3A00-05%3A00,110,0,0
+1796613838015,26,notifications: bell,200,OK,drivers 2-2,text,true,,469,859,4,20,http://localhost/api/notifications?limit=20,26,0,0
+1796613838314,20,trips: my requests,200,OK,riders 1-7,text,true,,4761,856,16,20,http://localhost/api/trips/requests/mine,20,0,0
+1796613838615,25,accounts: me,200,OK,riders 1-1,text,true,,344,848,16,20,http://localhost/api/accounts/me,25,0,0
+1796613838916,22,web: ride page,200,OK,riders 1-2,text,true,,8541,837,16,20,http://localhost/ride,22,0,2
+1796613839226,23,accounts: me,200,OK,riders 1-16,text,true,,345,848,16,20,http://localhost/api/accounts/me,23,0,0
+1796613839384,103,trips: trip detail (pickups and prices),200,OK,riders 1-13,text,true,,1262,906,16,20,http://localhost/api/trips/acda82c9-9227-4fef-b9a7-03cc74e6e51c?lat=49.81344&lng=-97.17595,103,0,0
+1796613839815,22,payments: earnings,200,OK,drivers 2-4,text,true,,1018,866,4,20,http://localhost/api/payments/earnings?period=term,22,0,0
+1796613840132,26,accounts: me,200,OK,riders 1-4,text,true,,342,848,16,20,http://localhost/api/accounts/me,26,0,0
+1796613840299,34,trips: trip detail (pickups and prices),200,OK,riders 1-12,text,true,,1094,906,16,20,http://localhost/api/trips/b127c450-b29c-487e-b18c-a45ab7697318?lat=49.81604&lng=-97.15082,34,0,0
+1796613840434,26,notifications: bell,200,OK,riders 1-8,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,26,0,0
+1796613840999,30,web: ride page,200,OK,riders 1-11,text,true,,8541,837,16,20,http://localhost/ride,29,0,0
+1796613841333,25,notifications: bell,200,OK,riders 1-15,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,25,0,0
+1796613841615,25,notifications: bell,200,OK,riders 1-9,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,25,0,0
+1796613841850,77,trips: trip detail (pickups and prices),200,OK,riders 1-6,text,true,,1214,906,16,20,http://localhost/api/trips/1e707bee-d03b-4dfc-b3d9-1ce7df507f19?lat=49.87079&lng=-97.11264,77,0,0
+1796613842224,29,web: ride page,200,OK,riders 1-10,text,true,,8541,837,16,20,http://localhost/ride,27,0,0
+1796613842519,16,notifications: bell,200,OK,drivers 2-3,text,true,,469,859,4,20,http://localhost/api/notifications?limit=20,16,0,0
+1796613842820,79,trips: search,200,OK,riders 1-3,text,true,,2646,933,16,20,http://localhost/api/trips/search?lat=49.84919&lng=-97.07466&direction=to_campus&time=2026-12-07T08%3A30%3A00-05%3A00,79,0,2
+1796613843119,22,trips: my trips (driver),200,OK,drivers 2-1,text,true,,3024,859,4,20,http://localhost/api/trips/mine?role=driver,22,0,0
+1796613843414,27,trips: my requests,200,OK,riders 1-5,text,true,,174,856,16,20,http://localhost/api/trips/requests/mine,27,0,0
+1796613843633,57,trips: trip detail (pickups and prices),200,OK,riders 1-14,text,true,,1022,906,16,20,http://localhost/api/trips/b127c450-b29c-487e-b18c-a45ab7697318?lat=49.91755&lng=-97.14916,57,0,0
+1796613844021,21,trips: my trips (driver),200,OK,drivers 2-2,text,true,,660,859,4,20,http://localhost/api/trips/mine?role=driver,21,0,0
+1796613844324,178,trips: search,200,OK,riders 1-7,text,true,,9087,933,16,20,http://localhost/api/trips/search?lat=49.81313&lng=-97.17937&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,178,0,0
+1796613844606,24,notifications: bell,200,OK,riders 1-1,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,24,0,0
+1796613844921,24,accounts: me,200,OK,riders 1-2,text,true,,345,848,16,20,http://localhost/api/accounts/me,24,0,0
+1796613845217,26,notifications: bell,200,OK,riders 1-16,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,26,0,0
+1796613845434,31,routing: trip route,200,OK,riders 1-13,text,true,,13605,896,16,20,http://localhost/api/routing/trips/acda82c9-9227-4fef-b9a7-03cc74e6e51c/geometry,31,0,0
+1796613845821,13,accounts: me,200,OK,drivers 2-4,text,true,,345,848,4,20,http://localhost/api/accounts/me,13,0,0
+1796613846107,24,notifications: bell,200,OK,riders 1-4,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,24,0,0
+1796613846392,41,routing: trip route,200,OK,riders 1-12,text,true,,16251,896,16,20,http://localhost/api/routing/trips/b127c450-b29c-487e-b18c-a45ab7697318/geometry,27,0,0
+1796613846707,25,trips: my requests,200,OK,riders 1-8,text,true,,174,856,16,20,http://localhost/api/trips/requests/mine,24,0,0
+1796613847007,24,accounts: me,200,OK,riders 1-11,text,true,,345,848,16,20,http://localhost/api/accounts/me,24,0,0
+1796613847307,23,trips: my requests,200,OK,riders 1-15,text,true,,174,856,16,20,http://localhost/api/trips/requests/mine,23,0,0
+1796613847610,26,trips: my requests,200,OK,riders 1-9,text,true,,174,856,16,20,http://localhost/api/trips/requests/mine,26,0,0
+1796613847855,13,routing: trip route,200,OK,riders 1-6,text,true,,8543,896,16,20,http://localhost/api/routing/trips/1e707bee-d03b-4dfc-b3d9-1ce7df507f19/geometry,13,0,0
+1796613848207,25,accounts: me,200,OK,riders 1-10,text,true,,344,848,16,20,http://localhost/api/accounts/me,25,0,0
+1796613848531,26,trips: my trips (driver),200,OK,drivers 2-3,text,true,,2073,859,4,20,http://localhost/api/trips/mine?role=driver,26,0,0
+1796613848760,73,trips: trip detail (pickups and prices),200,OK,riders 1-3,text,true,,1221,906,16,20,http://localhost/api/trips/3b598d7a-f4c6-4eb6-bdfb-31384ac706a3?lat=49.84919&lng=-97.07466,73,0,0
+1796613849106,27,trips: requests with detour quotes,200,OK,drivers 2-1,text,true,,174,888,4,20,http://localhost/api/trips/53d35c97-6dcb-4564-9925-12f8863f1582/requests,27,0,0
+1796613849420,46,trips: search,200,OK,riders 1-5,text,true,,174,933,16,20,http://localhost/api/trips/search?lat=49.89297&lng=-97.11886&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,46,0,0
+1796613849694,27,routing: trip route,200,OK,riders 1-14,text,true,,16251,896,16,20,http://localhost/api/routing/trips/b127c450-b29c-487e-b18c-a45ab7697318/geometry,27,0,0
+1796613850011,14,trips: requests with detour quotes,200,OK,drivers 2-2,text,true,,174,888,4,20,http://localhost/api/trips/c1775c92-3d2b-4a70-afa1-2353fa8279c7/requests,14,0,1
+1796613850157,87,trips: trip detail (pickups and prices),200,OK,riders 1-7,text,true,,1262,906,16,20,http://localhost/api/trips/acda82c9-9227-4fef-b9a7-03cc74e6e51c?lat=49.81313&lng=-97.17937,87,0,0
+1796613850628,25,trips: my requests,200,OK,riders 1-1,text,true,,174,856,16,20,http://localhost/api/trips/requests/mine,25,0,0
+1796613850921,20,notifications: bell,200,OK,riders 1-2,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,20,0,0
+1796613851213,13,trips: my requests,200,OK,riders 1-16,text,true,,174,856,16,20,http://localhost/api/trips/requests/mine,13,0,0
+1796613851514,16,routing: walk to pickup,200,OK,riders 1-13,text,true,,540,989,16,20,http://localhost/api/routing/walk,16,0,0
+1796613851830,17,notifications: bell,200,OK,drivers 2-4,text,true,,469,859,4,20,http://localhost/api/notifications?limit=20,17,0,0
+1796613852131,17,trips: my requests,200,OK,riders 1-4,text,true,,1046,856,16,20,http://localhost/api/trips/requests/mine,17,0,2
+1796613852415,34,web: ride page,200,OK,riders 1-12,text,true,,8541,837,16,20,http://localhost/ride,30,0,0
+1796613852715,163,trips: search,200,OK,riders 1-8,text,true,,8811,933,16,20,http://localhost/api/trips/search?lat=49.86197&lng=-97.16069&direction=to_campus&time=2026-12-07T08%3A30%3A00-05%3A00,162,0,0
+1796613853031,11,notifications: bell,200,OK,riders 1-11,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,11,0,0
+1796613853316,50,trips: search,200,OK,riders 1-15,text,true,,174,932,16,20,http://localhost/api/trips/search?lat=49.8262&lng=-97.06827&direction=to_campus&time=2026-12-07T08%3A30%3A00-05%3A00,50,0,0
+1796613853623,56,trips: search,200,OK,riders 1-9,text,true,,174,932,16,20,http://localhost/api/trips/search?lat=49.86375&lng=-97.0753&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,56,0,0
+1796613853933,21,routing: walk to pickup,200,OK,riders 1-6,text,true,,333,988,16,20,http://localhost/api/routing/walk,21,0,3
+1796613854225,26,notifications: bell,200,OK,riders 1-10,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,26,0,0
+1796613854507,27,trips: requests with detour quotes,200,OK,drivers 2-3,text,true,,174,888,4,20,http://localhost/api/trips/77ba6b4f-c15d-4e37-867d-eec389285161/requests,27,0,0
+1796613854774,27,routing: trip route,200,OK,riders 1-3,text,true,,7517,896,16,20,http://localhost/api/routing/trips/3b598d7a-f4c6-4eb6-bdfb-31384ac706a3/geometry,27,0,0
+1796613855117,63,trips: trip day,200,OK,drivers 2-1,text,true,,683,883,4,20,http://localhost/api/trips/53d35c97-6dcb-4564-9925-12f8863f1582/day,63,0,0
+1796613855391,22,web: ride page,200,OK,riders 1-5,text,true,,8541,837,16,20,http://localhost/ride,22,0,1
+1796613855713,34,routing: walk to pickup,200,OK,riders 1-14,text,true,,608,988,16,20,http://localhost/api/routing/walk,34,0,0
+1796613856040,69,trips: trip day,200,OK,drivers 2-2,text,true,,683,883,4,20,http://localhost/api/trips/c1775c92-3d2b-4a70-afa1-2353fa8279c7/day,69,0,0
+1796613856251,28,routing: trip route,200,OK,riders 1-7,text,true,,13605,896,16,20,http://localhost/api/routing/trips/acda82c9-9227-4fef-b9a7-03cc74e6e51c/geometry,27,0,0
+1796613856618,53,trips: search,200,OK,riders 1-1,text,true,,174,933,16,20,http://localhost/api/trips/search?lat=49.94313&lng=-97.13487&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,53,0,0
+1796613856917,27,trips: my requests,200,OK,riders 1-2,text,true,,1051,856,16,20,http://localhost/api/trips/requests/mine,27,0,0
+1796613857230,46,trips: search,200,OK,riders 1-16,text,true,,174,933,16,20,http://localhost/api/trips/search?lat=49.88388&lng=-97.18538&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,46,0,0
+1796613857529,265,trips: ask for a seat,201,Created,riders 1-13,text,true,,620,964,16,20,http://localhost/api/trips/acda82c9-9227-4fef-b9a7-03cc74e6e51c/requests,265,0,0
+1796613857827,23,trips: my trips (driver),200,OK,drivers 2-4,text,true,,661,859,4,20,http://localhost/api/trips/mine?role=driver,23,0,0
+1796613858120,27,trips: pending request (poll),200,OK,riders 1-4,text,true,,598,888,16,20,http://localhost/api/trips/requests/f90158d4-ef51-446b-a28b-815293d33e6e,27,0,0
+1796613858403,28,accounts: me,200,OK,riders 1-12,text,true,,344,848,16,20,http://localhost/api/accounts/me,28,0,0
+1796613858577,82,trips: trip detail (pickups and prices),200,OK,riders 1-8,text,true,,1199,906,16,20,http://localhost/api/trips/421bb59e-8f12-4a7c-b622-372c1eb43b10?lat=49.86197&lng=-97.16069,82,0,0
+1796613859031,27,trips: my requests,200,OK,riders 1-11,text,true,,174,856,16,20,http://localhost/api/trips/requests/mine,27,0,0
+1796613859296,28,web: ride page,200,OK,riders 1-15,text,true,,8541,837,16,20,http://localhost/ride,28,0,0
+1796613859591,31,web: ride page,200,OK,riders 1-9,text,true,,8541,837,16,20,http://localhost/ride,30,0,0
+1796613859919,33,web: ride page,200,OK,riders 1-6,text,true,,8541,837,16,20,http://localhost/ride,31,0,0
+1796613860212,28,trips: my requests,200,OK,riders 1-10,text,true,,2873,856,16,20,http://localhost/api/trips/requests/mine,27,0,0
+1796613860517,64,trips: trip day,200,OK,drivers 2-3,text,true,,687,883,4,20,http://localhost/api/trips/77ba6b4f-c15d-4e37-867d-eec389285161/day,64,0,0
+1796613860814,25,routing: walk to pickup,200,OK,riders 1-3,text,true,,653,988,16,20,http://localhost/api/routing/walk,25,0,0
+1796613861078,32,routing: trip route,200,OK,drivers 2-1,text,true,,11723,896,4,20,http://localhost/api/routing/trips/53d35c97-6dcb-4564-9925-12f8863f1582/geometry,31,0,0
+1796613861425,25,accounts: me,200,OK,riders 1-5,text,true,,345,848,16,20,http://localhost/api/accounts/me,25,0,0
+1796613861706,29,web: ride page,200,OK,riders 1-14,text,true,,8541,837,16,20,http://localhost/ride,28,0,0
+1796613861970,12,routing: trip route,200,OK,drivers 2-2,text,true,,6965,896,4,20,http://localhost/api/routing/trips/c1775c92-3d2b-4a70-afa1-2353fa8279c7/geometry,12,0,0
+1796613862323,17,routing: walk to pickup,200,OK,riders 1-7,text,true,,472,989,16,20,http://localhost/api/routing/walk,17,0,2
+1796613862589,12,web: ride page,200,OK,riders 1-1,text,true,,8541,837,16,20,http://localhost/ride,10,0,0
+1796613862920,20,trips: pending request (poll),200,OK,riders 1-2,text,true,,601,888,16,20,http://localhost/api/trips/requests/681822fc-57f4-4227-9be8-3d8d7b61a962,20,0,0
+1796613863193,34,web: ride page,200,OK,riders 1-16,text,true,,8541,837,16,20,http://localhost/ride,32,0,0
+1796613863273,41,trips: cancel seat request,200,OK,riders 1-13,text,true,,642,915,16,20,http://localhost/api/trips/requests/ca00d621-a9e6-4b23-8661-2f142d22d784/cancel,41,0,0
+1796613863821,27,trips: requests with detour quotes,200,OK,drivers 2-4,text,true,,174,888,4,20,http://localhost/api/trips/c35851a4-f5e6-4936-b26e-42034a3de3d2/requests,27,0,0
+1796613864104,104,trips: search,200,OK,riders 1-4,text,true,,2033,932,16,20,http://localhost/api/trips/search?lat=49.85192&lng=-97.1781&direction=to_campus&time=2026-12-07T08%3A30%3A00-05%3A00,104,0,0
+1796613864405,22,notifications: bell,200,OK,riders 1-12,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,22,0,0
+1796613864669,19,routing: trip route,200,OK,riders 1-8,text,true,,8752,896,16,20,http://localhost/api/routing/trips/421bb59e-8f12-4a7c-b622-372c1eb43b10/geometry,18,0,2
+1796613865013,45,trips: search,200,OK,riders 1-11,text,true,,174,933,16,20,http://localhost/api/trips/search?lat=49.94642&lng=-97.14366&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,45,0,0
+1796613865313,16,accounts: me,200,OK,riders 1-15,text,true,,345,848,16,20,http://localhost/api/accounts/me,16,0,0
+1796613865608,26,accounts: me,200,OK,riders 1-9,text,true,,344,848,16,20,http://localhost/api/accounts/me,26,0,0
+1796613865906,23,accounts: me,200,OK,riders 1-6,text,true,,345,848,16,20,http://localhost/api/accounts/me,23,0,0
+1796613866206,137,trips: search,200,OK,riders 1-10,text,true,,7630,933,16,20,http://localhost/api/trips/search?lat=49.85185&lng=-97.10664&direction=to_campus&time=2026-12-07T08%3A30%3A00-05%3A00,137,0,0
+1796613866480,15,routing: trip route,200,OK,drivers 2-3,text,true,,5771,896,4,20,http://localhost/api/routing/trips/77ba6b4f-c15d-4e37-867d-eec389285161/geometry,15,0,2
+1796613866809,31,web: ride page,200,OK,riders 1-3,text,true,,8541,837,16,20,http://localhost/ride,30,0,0
+1796613867120,30,payments: earnings,200,OK,drivers 2-1,text,true,,1018,866,4,20,http://localhost/api/payments/earnings?period=term,30,0,0
+1796613867418,26,notifications: bell,200,OK,riders 1-5,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,26,0,0
+1796613867714,24,accounts: me,200,OK,riders 1-14,text,true,,344,848,16,20,http://localhost/api/accounts/me,24,0,0
+1796613868027,27,payments: earnings,200,OK,drivers 2-2,text,true,,1018,866,4,20,http://localhost/api/payments/earnings?period=term,27,0,0
+1796613868319,26,web: ride page,200,OK,riders 1-7,text,true,,8541,837,16,20,http://localhost/ride,26,0,0
+1796613868622,23,accounts: me,200,OK,riders 1-1,text,true,,344,848,16,20,http://localhost/api/accounts/me,23,0,0
+1796613868917,132,trips: search,200,OK,riders 1-2,text,true,,3914,933,16,20,http://localhost/api/trips/search?lat=49.87893&lng=-97.11772&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,132,0,0
+1796613869213,25,accounts: me,200,OK,riders 1-16,text,true,,345,848,16,20,http://localhost/api/accounts/me,25,0,0
+1796613869497,22,web: ride page,200,OK,riders 1-13,text,true,,8541,837,16,20,http://localhost/ride,19,0,0
+1796613869805,53,trips: trip day,200,OK,drivers 2-4,text,true,,688,883,4,20,http://localhost/api/trips/c35851a4-f5e6-4936-b26e-42034a3de3d2/day,53,0,0
+1796613870039,26,trips: trip detail (pickups and prices),200,OK,riders 1-4,text,true,,1074,905,16,20,http://localhost/api/trips/acf0398e-c165-40ff-a6f3-ca0f2626ada5?lat=49.85192&lng=-97.1781,26,0,0
+1796613870426,27,trips: my requests,200,OK,riders 1-12,text,true,,1066,856,16,20,http://localhost/api/trips/requests/mine,27,0,0
+1796613870713,29,routing: walk to pickup,200,OK,riders 1-8,text,true,,356,988,16,20,http://localhost/api/routing/walk,29,0,0
+1796613870984,14,web: ride page,200,OK,riders 1-11,text,true,,8541,837,16,20,http://localhost/ride,12,0,0
+1796613871333,35,notifications: bell,200,OK,riders 1-15,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,35,0,0
+1796613871617,16,notifications: bell,200,OK,riders 1-9,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,16,0,2
+1796613871918,28,notifications: bell,200,OK,riders 1-6,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,28,0,0
+1796613872102,48,trips: trip detail (pickups and prices),200,OK,riders 1-10,text,true,,838,906,16,20,http://localhost/api/trips/4dceab30-6208-439d-b872-b853d3a7cf42?lat=49.85185&lng=-97.10664,48,0,1
+1796613872521,30,payments: earnings,200,OK,drivers 2-3,text,true,,1018,866,4,20,http://localhost/api/payments/earnings?period=term,30,0,0
+1796613872817,26,accounts: me,200,OK,riders 1-3,text,true,,345,848,16,20,http://localhost/api/accounts/me,26,0,0
+1796613873109,25,accounts: me,200,OK,drivers 2-1,text,true,,346,848,4,20,http://localhost/api/accounts/me,25,0,0
+1796613873409,25,trips: my requests,200,OK,riders 1-5,text,true,,174,856,16,20,http://localhost/api/trips/requests/mine,25,0,0
+1796613873710,27,notifications: bell,200,OK,riders 1-14,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,27,0,0
+1796613874020,26,accounts: me,200,OK,drivers 2-2,text,true,,343,848,4,20,http://localhost/api/accounts/me,25,0,0
+1796613874317,23,accounts: me,200,OK,riders 1-7,text,true,,344,848,16,20,http://localhost/api/accounts/me,23,0,0
+1796613874618,17,notifications: bell,200,OK,riders 1-1,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,17,0,0
+1796613874806,24,trips: trip detail (pickups and prices),200,OK,riders 1-2,text,true,,1079,906,16,20,http://localhost/api/trips/662c107f-3a1b-447f-a8b8-32cb0fbd05b9?lat=49.87893&lng=-97.11772,24,0,0
+1796613875222,12,notifications: bell,200,OK,riders 1-16,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,12,0,0
+1796613875523,19,accounts: me,200,OK,riders 1-13,text,true,,344,848,16,20,http://localhost/api/accounts/me,19,0,3
+1796613875788,29,routing: trip route,200,OK,drivers 2-4,text,true,,9806,896,4,20,http://localhost/api/routing/trips/c35851a4-f5e6-4936-b26e-42034a3de3d2/geometry,29,0,0
+1796613876126,25,routing: trip route,200,OK,riders 1-4,text,true,,6773,896,16,20,http://localhost/api/routing/trips/acf0398e-c165-40ff-a6f3-ca0f2626ada5/geometry,25,0,0
+1796613876409,24,trips: pending request (poll),200,OK,riders 1-12,text,true,,616,888,16,20,http://localhost/api/trips/requests/4455915e-05e0-477c-8649-379feb83f109,24,0,0
+1796613876719,31,web: ride page,200,OK,riders 1-8,text,true,,8541,837,16,20,http://localhost/ride,30,0,0
+1796613877051,17,accounts: me,200,OK,riders 1-11,text,true,,345,848,16,20,http://localhost/api/accounts/me,17,0,2
+1796613877309,26,trips: my requests,200,OK,riders 1-15,text,true,,174,856,16,20,http://localhost/api/trips/requests/mine,26,0,0
+1796613877623,28,trips: my requests,200,OK,riders 1-9,text,true,,174,856,16,20,http://localhost/api/trips/requests/mine,28,0,0
+1796613877942,23,trips: my requests,200,OK,riders 1-6,text,true,,1075,856,16,20,http://localhost/api/trips/requests/mine,23,0,0
+1796613878193,27,routing: trip route,200,OK,riders 1-10,text,true,,5943,896,16,20,http://localhost/api/routing/trips/4dceab30-6208-439d-b872-b853d3a7cf42/geometry,27,0,0
+1796613878516,21,accounts: me,200,OK,drivers 2-3,text,true,,345,848,4,20,http://localhost/api/accounts/me,21,0,0
+1796613878810,19,notifications: bell,200,OK,riders 1-3,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,19,0,0
+1796613879115,18,notifications: bell,200,OK,drivers 2-1,text,true,,469,859,4,20,http://localhost/api/notifications?limit=20,18,0,0
+1796613879414,53,trips: search,200,OK,riders 1-5,text,true,,174,933,16,20,http://localhost/api/trips/search?lat=49.89297&lng=-97.11886&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,53,0,0
+1796613879710,15,trips: my requests,200,OK,riders 1-14,text,true,,174,856,16,20,http://localhost/api/trips/requests/mine,15,0,2
+1796613880008,12,notifications: bell,200,OK,drivers 2-2,text,true,,469,859,4,20,http://localhost/api/notifications?limit=20,12,0,0
+1796613880342,16,notifications: bell,200,OK,riders 1-7,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,16,0,0
+1796613880627,27,trips: my requests,200,OK,riders 1-1,text,true,,174,856,16,20,http://localhost/api/trips/requests/mine,27,0,0
+1796613880929,18,routing: trip route,200,OK,riders 1-2,text,true,,13512,896,16,20,http://localhost/api/routing/trips/662c107f-3a1b-447f-a8b8-32cb0fbd05b9/geometry,17,0,0
+1796613881229,28,trips: my requests,200,OK,riders 1-16,text,true,,174,856,16,20,http://localhost/api/trips/requests/mine,28,0,0
+1796613881526,29,notifications: bell,200,OK,riders 1-13,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,29,0,0
+1796613881813,18,payments: earnings,200,OK,drivers 2-4,text,true,,1018,866,4,20,http://localhost/api/payments/earnings?period=term,18,0,2
+1796613882107,20,web: ride page,200,OK,riders 1-4,text,true,,8541,837,16,20,http://localhost/ride,19,0,0
+1796613882714,15,accounts: me,200,OK,riders 1-8,text,true,,344,848,16,20,http://localhost/api/accounts/me,15,0,0
+1796613883011,12,notifications: bell,200,OK,riders 1-11,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,12,0,0
+1796613883307,49,trips: search,200,OK,riders 1-15,text,true,,174,932,16,20,http://localhost/api/trips/search?lat=49.8262&lng=-97.06827&direction=to_campus&time=2026-12-07T08%3A30%3A00-05%3A00,49,0,0
+1796613883616,46,trips: search,200,OK,riders 1-9,text,true,,174,932,16,20,http://localhost/api/trips/search?lat=49.86375&lng=-97.0753&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,46,0,0
+1796613882430,1719,trips: search,200,OK,riders 1-12,text,true,,25032,933,16,20,http://localhost/api/trips/search?lat=49.81604&lng=-97.15082&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,1718,0,3
+1796613883898,253,trips: search,200,OK,riders 1-6,text,true,,4527,933,16,20,http://localhost/api/trips/search?lat=49.87079&lng=-97.11264&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,252,0,0
+1796613884215,19,routing: walk to pickup,200,OK,riders 1-10,text,true,,724,989,16,20,http://localhost/api/routing/walk,19,0,0
+1796613884516,16,notifications: bell,200,OK,drivers 2-3,text,true,,469,859,4,20,http://localhost/api/notifications?limit=20,16,0,0
+1796613884818,25,trips: my requests,200,OK,riders 1-3,text,true,,2885,856,16,20,http://localhost/api/trips/requests/mine,25,0,0
+1796613885118,25,trips: my trips (driver),200,OK,drivers 2-1,text,true,,3024,859,4,20,http://localhost/api/trips/mine?role=driver,25,0,0
+1796613885395,17,web: ride page,200,OK,riders 1-5,text,true,,8541,837,16,20,http://localhost/ride,15,0,0
+1796613885726,121,trips: search,200,OK,riders 1-14,text,true,,4519,933,16,20,http://localhost/api/trips/search?lat=49.91755&lng=-97.14916&direction=to_campus&time=2026-12-07T08%3A30%3A00-05%3A00,121,0,0
+1796613886026,26,trips: my trips (driver),200,OK,drivers 2-2,text,true,,660,859,4,20,http://localhost/api/trips/mine?role=driver,26,0,0
+1796613886315,30,trips: my requests,200,OK,riders 1-7,text,true,,4761,856,16,20,http://localhost/api/trips/requests/mine,29,0,0
+1796613886614,58,trips: search,200,OK,riders 1-1,text,true,,174,933,16,20,http://localhost/api/trips/search?lat=49.94313&lng=-97.13487&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,58,0,0
+1796613886912,24,web: ride page,200,OK,riders 1-2,text,true,,8541,837,16,20,http://localhost/ride,24,0,0
+1796613887209,34,trips: search,200,OK,riders 1-16,text,true,,174,933,16,20,http://localhost/api/trips/search?lat=49.88388&lng=-97.18538&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,34,0,0
+1796613887504,26,trips: my requests,200,OK,riders 1-13,text,true,,5678,856,16,20,http://localhost/api/trips/requests/mine,26,0,0
+1796613887824,25,accounts: me,200,OK,drivers 2-4,text,true,,345,848,4,20,http://localhost/api/accounts/me,25,0,0
+1796613887917,12,trips: trip detail (pickups and prices),200,OK,riders 1-12,text,true,,1094,906,16,20,http://localhost/api/trips/b127c450-b29c-487e-b18c-a45ab7697318?lat=49.81604&lng=-97.15082,12,0,0
+1796613888124,27,accounts: me,200,OK,riders 1-4,text,true,,342,848,16,20,http://localhost/api/accounts/me,27,0,0
+1796613888420,29,notifications: bell,200,OK,riders 1-8,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,29,0,0
+1796613888736,26,trips: my requests,200,OK,riders 1-11,text,true,,174,856,16,20,http://localhost/api/trips/requests/mine,26,0,0
+1796613888999,21,web: ride page,200,OK,riders 1-15,text,true,,8541,837,16,20,http://localhost/ride,20,0,2
+1796613889288,31,web: ride page,200,OK,riders 1-9,text,true,,8541,837,16,20,http://localhost/ride,29,0,0
+1796613889688,80,trips: trip detail (pickups and prices),200,OK,riders 1-6,text,true,,1214,906,16,20,http://localhost/api/trips/1e707bee-d03b-4dfc-b3d9-1ce7df507f19?lat=49.87079&lng=-97.11264,80,0,0
+1796613890224,138,trips: ask for a seat,201,Created,riders 1-10,text,true,,604,962,16,20,http://localhost/api/trips/4dceab30-6208-439d-b872-b853d3a7cf42/requests,138,0,0
+1796613890538,25,trips: my trips (driver),200,OK,drivers 2-3,text,true,,2073,859,4,20,http://localhost/api/trips/mine?role=driver,25,0,0
+1796613890821,122,trips: search,200,OK,riders 1-3,text,true,,2646,933,16,20,http://localhost/api/trips/search?lat=49.84919&lng=-97.07466&direction=to_campus&time=2026-12-07T08%3A30%3A00-05%3A00,122,0,0
+1796613891115,27,trips: requests with detour quotes,200,OK,drivers 2-1,text,true,,174,888,4,20,http://localhost/api/trips/53d35c97-6dcb-4564-9925-12f8863f1582/requests,27,0,0
+1796613891424,24,accounts: me,200,OK,riders 1-5,text,true,,345,848,16,20,http://localhost/api/accounts/me,24,0,0
+1796613891622,69,trips: trip detail (pickups and prices),200,OK,riders 1-14,text,true,,1022,906,16,20,http://localhost/api/trips/b127c450-b29c-487e-b18c-a45ab7697318?lat=49.91755&lng=-97.14916,69,0,0
+1796613892019,29,trips: requests with detour quotes,200,OK,drivers 2-2,text,true,,174,888,4,20,http://localhost/api/trips/c1775c92-3d2b-4a70-afa1-2353fa8279c7/requests,29,0,0
+1796613892311,163,trips: search,200,OK,riders 1-7,text,true,,9087,933,16,20,http://localhost/api/trips/search?lat=49.81313&lng=-97.17937&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,163,0,0
+1796613892592,19,web: ride page,200,OK,riders 1-1,text,true,,8541,837,16,20,http://localhost/ride,18,0,1
+1796613892919,24,accounts: me,200,OK,riders 1-2,text,true,,345,848,16,20,http://localhost/api/accounts/me,24,0,0
+1796613893213,21,web: ride page,200,OK,riders 1-16,text,true,,8541,837,16,20,http://localhost/ride,20,0,2
+1796613893512,165,trips: search,200,OK,riders 1-13,text,true,,9079,933,16,20,http://localhost/api/trips/search?lat=49.81344&lng=-97.17595&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,165,0,0
+1796613893814,28,notifications: bell,200,OK,drivers 2-4,text,true,,469,859,4,20,http://localhost/api/notifications?limit=20,28,0,0
+1796613894131,29,routing: trip route,200,OK,riders 1-12,text,true,,16251,896,16,20,http://localhost/api/routing/trips/b127c450-b29c-487e-b18c-a45ab7697318/geometry,29,0,0
+1796613894411,26,notifications: bell,200,OK,riders 1-4,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,26,0,0
+1796613894705,23,trips: my requests,200,OK,riders 1-8,text,true,,174,856,16,20,http://localhost/api/trips/requests/mine,23,0,0
+1796613895022,45,trips: search,200,OK,riders 1-11,text,true,,174,933,16,20,http://localhost/api/trips/search?lat=49.94642&lng=-97.14366&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,45,0,0
+1796613895321,24,accounts: me,200,OK,riders 1-15,text,true,,345,848,16,20,http://localhost/api/accounts/me,24,0,0
+1796613895617,24,accounts: me,200,OK,riders 1-9,text,true,,344,848,16,20,http://localhost/api/accounts/me,24,0,0
+1796613895869,27,routing: trip route,200,OK,riders 1-6,text,true,,8543,896,16,20,http://localhost/api/routing/trips/1e707bee-d03b-4dfc-b3d9-1ce7df507f19/geometry,27,0,0
+1796613896103,45,trips: cancel seat request,200,OK,riders 1-10,text,true,,626,915,16,20,http://localhost/api/trips/requests/e43d855e-6cc2-4bdb-96f7-61db868ccdf4/cancel,45,0,0
+1796613896510,26,trips: requests with detour quotes,200,OK,drivers 2-3,text,true,,174,888,4,20,http://localhost/api/trips/77ba6b4f-c15d-4e37-867d-eec389285161/requests,26,0,0
+1796613896729,79,trips: trip detail (pickups and prices),200,OK,riders 1-3,text,true,,1221,906,16,20,http://localhost/api/trips/3b598d7a-f4c6-4eb6-bdfb-31384ac706a3?lat=49.84919&lng=-97.07466,79,0,0
+1796613897118,79,trips: trip day,200,OK,drivers 2-1,text,true,,683,883,4,20,http://localhost/api/trips/53d35c97-6dcb-4564-9925-12f8863f1582/day,79,0,2
+1796613897415,25,notifications: bell,200,OK,riders 1-5,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,25,0,0
+1796613897682,29,routing: trip route,200,OK,riders 1-14,text,true,,16251,896,16,20,http://localhost/api/routing/trips/b127c450-b29c-487e-b18c-a45ab7697318/geometry,29,0,0
+1796613898016,68,trips: trip day,200,OK,drivers 2-2,text,true,,683,883,4,20,http://localhost/api/trips/c1775c92-3d2b-4a70-afa1-2353fa8279c7/day,68,0,0
+1796613898173,93,trips: trip detail (pickups and prices),200,OK,riders 1-7,text,true,,1262,906,16,20,http://localhost/api/trips/acda82c9-9227-4fef-b9a7-03cc74e6e51c?lat=49.81313&lng=-97.17937,93,0,0
+1796613898623,26,accounts: me,200,OK,riders 1-1,text,true,,344,848,16,20,http://localhost/api/accounts/me,26,0,0
+1796613898919,18,notifications: bell,200,OK,riders 1-2,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,18,0,2
+1796613899216,25,accounts: me,200,OK,riders 1-16,text,true,,345,848,16,20,http://localhost/api/accounts/me,25,0,0
+1796613899381,94,trips: trip detail (pickups and prices),200,OK,riders 1-13,text,true,,1262,906,16,20,http://localhost/api/trips/acda82c9-9227-4fef-b9a7-03cc74e6e51c?lat=49.81344&lng=-97.17595,94,0,0
+1796613899826,26,trips: my trips (driver),200,OK,drivers 2-4,text,true,,661,859,4,20,http://localhost/api/trips/mine?role=driver,26,0,0
+1796613900109,33,web: ride page,200,OK,riders 1-12,text,true,,8541,837,16,20,http://localhost/ride,31,0,0
+1796613900419,26,trips: my requests,200,OK,riders 1-4,text,true,,1046,856,16,20,http://localhost/api/trips/requests/mine,26,0,0
+1796613900732,284,trips: search,200,OK,riders 1-8,text,true,,8811,933,16,20,http://localhost/api/trips/search?lat=49.86197&lng=-97.16069&direction=to_campus&time=2026-12-07T08%3A30%3A00-05%3A00,284,0,0
+1796613900995,48,web: ride page,200,OK,riders 1-11,text,true,,8541,837,16,20,http://localhost/ride,43,0,0
+1796613901320,24,notifications: bell,200,OK,riders 1-15,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,24,0,0
+1796613901617,26,notifications: bell,200,OK,riders 1-9,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,26,0,0
+1796613901915,26,routing: walk to pickup,200,OK,riders 1-6,text,true,,333,988,16,20,http://localhost/api/routing/walk,26,0,0
+1796613902206,31,web: ride page,200,OK,riders 1-10,text,true,,8541,837,16,20,http://localhost/ride,30,0,0
+1796613902517,70,trips: trip day,200,OK,drivers 2-3,text,true,,687,883,4,20,http://localhost/api/trips/77ba6b4f-c15d-4e37-867d-eec389285161/day,70,0,0
+1796613902757,27,routing: trip route,200,OK,riders 1-3,text,true,,7517,896,16,20,http://localhost/api/routing/trips/3b598d7a-f4c6-4eb6-bdfb-31384ac706a3/geometry,27,0,0
+1796613903072,25,routing: trip route,200,OK,drivers 2-1,text,true,,11723,896,4,20,http://localhost/api/routing/trips/53d35c97-6dcb-4564-9925-12f8863f1582/geometry,25,0,0
+1796613903417,26,trips: my requests,200,OK,riders 1-5,text,true,,174,856,16,20,http://localhost/api/trips/requests/mine,26,0,0
+1796613903701,34,routing: walk to pickup,200,OK,riders 1-14,text,true,,608,988,16,20,http://localhost/api/routing/walk,34,0,0
+1796613903969,26,routing: trip route,200,OK,drivers 2-2,text,true,,6965,896,4,20,http://localhost/api/routing/trips/c1775c92-3d2b-4a70-afa1-2353fa8279c7/geometry,26,0,0
+1796613904246,67,routing: trip route,200,OK,riders 1-7,text,true,,13605,896,16,20,http://localhost/api/routing/trips/acda82c9-9227-4fef-b9a7-03cc74e6e51c/geometry,67,0,0
+1796613904607,25,notifications: bell,200,OK,riders 1-1,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,25,0,0
+1796613904937,12,trips: my requests,200,OK,riders 1-2,text,true,,1051,856,16,20,http://localhost/api/trips/requests/mine,12,0,0
+1796613905222,15,notifications: bell,200,OK,riders 1-16,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,15,0,0
+1796613905439,12,routing: trip route,200,OK,riders 1-13,text,true,,13605,896,16,20,http://localhost/api/routing/trips/acda82c9-9227-4fef-b9a7-03cc74e6e51c/geometry,12,0,0
+1796613905808,28,trips: requests with detour quotes,200,OK,drivers 2-4,text,true,,174,888,4,20,http://localhost/api/trips/c35851a4-f5e6-4936-b26e-42034a3de3d2/requests,28,0,0
+1796613906108,10,accounts: me,200,OK,riders 1-12,text,true,,344,848,16,20,http://localhost/api/accounts/me,10,0,0
+1796613906414,23,trips: pending request (poll),200,OK,riders 1-4,text,true,,598,888,16,20,http://localhost/api/trips/requests/f90158d4-ef51-446b-a28b-815293d33e6e,23,0,0
+1796613906459,119,trips: trip detail (pickups and prices),200,OK,riders 1-8,text,true,,1199,906,16,20,http://localhost/api/trips/421bb59e-8f12-4a7c-b622-372c1eb43b10?lat=49.86197&lng=-97.16069,119,0,0
+1796613906993,23,accounts: me,200,OK,riders 1-11,text,true,,345,848,16,20,http://localhost/api/accounts/me,23,0,0
+1796613907313,25,trips: my requests,200,OK,riders 1-15,text,true,,174,856,16,20,http://localhost/api/trips/requests/mine,25,0,0
+1796613907614,23,trips: my requests,200,OK,riders 1-9,text,true,,174,856,16,20,http://localhost/api/trips/requests/mine,23,0,0
+1796613907909,30,web: ride page,200,OK,riders 1-6,text,true,,8541,837,16,20,http://localhost/ride,29,0,0
+1796613908204,16,accounts: me,200,OK,riders 1-10,text,true,,344,848,16,20,http://localhost/api/accounts/me,16,0,0
+1796613908478,23,routing: trip route,200,OK,drivers 2-3,text,true,,5771,896,4,20,http://localhost/api/routing/trips/77ba6b4f-c15d-4e37-867d-eec389285161/geometry,23,0,0
+1796613908819,20,routing: walk to pickup,200,OK,riders 1-3,text,true,,653,988,16,20,http://localhost/api/routing/walk,20,0,3
+1796613909112,14,payments: earnings,200,OK,drivers 2-1,text,true,,1018,866,4,20,http://localhost/api/payments/earnings?period=term,14,0,0
+1796613909420,60,trips: search,200,OK,riders 1-5,text,true,,174,933,16,20,http://localhost/api/trips/search?lat=49.89297&lng=-97.11886&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,60,0,0
+1796613909707,190,trips: ask for a seat,201,Created,riders 1-14,text,true,,602,963,16,20,http://localhost/api/trips/b127c450-b29c-487e-b18c-a45ab7697318/requests,190,0,0
+1796613910014,12,payments: earnings,200,OK,drivers 2-2,text,true,,1018,866,4,20,http://localhost/api/payments/earnings?period=term,12,0,1
+1796613910279,29,routing: walk to pickup,200,OK,riders 1-7,text,true,,472,989,16,20,http://localhost/api/routing/walk,29,0,0
+1796613910629,25,trips: my requests,200,OK,riders 1-1,text,true,,174,856,16,20,http://localhost/api/trips/requests/mine,25,0,0
+1796613910923,26,trips: pending request (poll),200,OK,riders 1-2,text,true,,601,888,16,20,http://localhost/api/trips/requests/681822fc-57f4-4227-9be8-3d8d7b61a962,26,0,0
+1796613911218,25,trips: my requests,200,OK,riders 1-16,text,true,,174,856,16,20,http://localhost/api/trips/requests/mine,25,0,0
+1796613911538,29,routing: walk to pickup,200,OK,riders 1-13,text,true,,540,989,16,20,http://localhost/api/routing/walk,29,0,0
+1796613911818,65,trips: trip day,200,OK,drivers 2-4,text,true,,688,883,4,20,http://localhost/api/trips/c35851a4-f5e6-4936-b26e-42034a3de3d2/day,65,0,0
+1796613912132,26,notifications: bell,200,OK,riders 1-12,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,26,0,0
+1796613912427,90,trips: search,200,OK,riders 1-4,text,true,,2033,932,16,20,http://localhost/api/trips/search?lat=49.85192&lng=-97.1781&direction=to_campus&time=2026-12-07T08%3A30%3A00-05%3A00,90,0,1
+1796613912608,26,routing: trip route,200,OK,riders 1-8,text,true,,8752,896,16,20,http://localhost/api/routing/trips/421bb59e-8f12-4a7c-b622-372c1eb43b10/geometry,26,0,0
+1796613913007,27,notifications: bell,200,OK,riders 1-11,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,27,0,0
+1796613913322,53,trips: search,200,OK,riders 1-15,text,true,,174,932,16,20,http://localhost/api/trips/search?lat=49.8262&lng=-97.06827&direction=to_campus&time=2026-12-07T08%3A30%3A00-05%3A00,53,0,0
+1796613913617,50,trips: search,200,OK,riders 1-9,text,true,,174,932,16,20,http://localhost/api/trips/search?lat=49.86375&lng=-97.0753&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,50,0,0
+1796613913911,27,accounts: me,200,OK,riders 1-6,text,true,,345,848,16,20,http://localhost/api/accounts/me,27,0,0
+1796613914237,24,notifications: bell,200,OK,riders 1-10,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,24,0,0
+1796613914520,24,payments: earnings,200,OK,drivers 2-3,text,true,,1018,866,4,20,http://localhost/api/payments/earnings?period=term,24,0,0
+1796613914814,32,web: ride page,200,OK,riders 1-3,text,true,,8541,837,16,20,http://localhost/ride,30,0,0
+1796613915127,25,accounts: me,200,OK,drivers 2-1,text,true,,346,848,4,20,http://localhost/api/accounts/me,25,0,0
+1796613915379,27,web: ride page,200,OK,riders 1-5,text,true,,8541,837,16,20,http://localhost/ride,25,0,0
+1796613915551,34,trips: cancel seat request,200,OK,riders 1-14,text,true,,624,915,16,20,http://localhost/api/trips/requests/cfa0f833-cfd6-468d-85e5-e881945559e8/cancel,34,0,0
+1796613916032,25,accounts: me,200,OK,drivers 2-2,text,true,,343,848,4,20,http://localhost/api/accounts/me,25,0,0
+1796613916319,25,web: ride page,200,OK,riders 1-7,text,true,,8541,837,16,20,http://localhost/ride,24,0,0
+1796613916610,55,trips: search,200,OK,riders 1-1,text,true,,174,933,16,20,http://localhost/api/trips/search?lat=49.94313&lng=-97.13487&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,55,0,0
+1796613916916,111,trips: search,200,OK,riders 1-2,text,true,,3914,933,16,20,http://localhost/api/trips/search?lat=49.87893&lng=-97.11772&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,111,0,0
+1796613917225,52,trips: search,200,OK,riders 1-16,text,true,,174,933,16,20,http://localhost/api/trips/search?lat=49.88388&lng=-97.18538&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,52,0,0
+1796613917507,155,trips: ask for a seat,201,Created,riders 1-13,text,true,,620,964,16,20,http://localhost/api/trips/acda82c9-9227-4fef-b9a7-03cc74e6e51c/requests,155,0,0
+1796613917768,26,routing: trip route,200,OK,drivers 2-4,text,true,,9806,896,4,20,http://localhost/api/routing/trips/c35851a4-f5e6-4936-b26e-42034a3de3d2/geometry,26,0,0
+1796613918110,26,trips: my requests,200,OK,riders 1-12,text,true,,1066,856,16,20,http://localhost/api/trips/requests/mine,26,0,0
+1796613918340,26,trips: trip detail (pickups and prices),200,OK,riders 1-4,text,true,,1074,905,16,20,http://localhost/api/trips/acf0398e-c165-40ff-a6f3-ca0f2626ada5?lat=49.85192&lng=-97.1781,26,0,0
+1796613918719,28,routing: walk to pickup,200,OK,riders 1-8,text,true,,356,988,16,20,http://localhost/api/routing/walk,28,0,0
+1796613919021,26,trips: my requests,200,OK,riders 1-11,text,true,,174,856,16,20,http://localhost/api/trips/requests/mine,26,0,0
+1796613919284,30,web: ride page,200,OK,riders 1-15,text,true,,8541,837,16,20,http://localhost/ride,29,0,0
+1796613919587,28,web: ride page,200,OK,riders 1-9,text,true,,8541,837,16,20,http://localhost/ride,27,0,0
+1796613919917,20,notifications: bell,200,OK,riders 1-6,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,20,0,1
+1796613920213,27,trips: my requests,200,OK,riders 1-10,text,true,,3772,856,16,20,http://localhost/api/trips/requests/mine,27,0,0
+1796613920506,23,accounts: me,200,OK,drivers 2-3,text,true,,345,848,4,20,http://localhost/api/accounts/me,23,0,0
+1796613920806,14,accounts: me,200,OK,riders 1-3,text,true,,345,848,16,20,http://localhost/api/accounts/me,14,0,0
+1796613921124,16,notifications: bell,200,OK,drivers 2-1,text,true,,469,859,4,20,http://localhost/api/notifications?limit=20,16,0,0
+1796613921408,14,accounts: me,200,OK,riders 1-5,text,true,,345,848,16,20,http://localhost/api/accounts/me,14,0,2
+1796613921723,18,web: ride page,200,OK,riders 1-14,text,true,,8541,837,16,20,http://localhost/ride,17,0,0
+1796613922025,24,notifications: bell,200,OK,drivers 2-2,text,true,,469,859,4,20,http://localhost/api/notifications?limit=20,24,0,0
+1796613922311,23,accounts: me,200,OK,riders 1-7,text,true,,344,848,16,20,http://localhost/api/accounts/me,23,0,0
+1796613922591,29,web: ride page,200,OK,riders 1-1,text,true,,8541,837,16,20,http://localhost/ride,27,0,0
+1796613922827,26,trips: trip detail (pickups and prices),200,OK,riders 1-2,text,true,,1079,906,16,20,http://localhost/api/trips/662c107f-3a1b-447f-a8b8-32cb0fbd05b9?lat=49.87893&lng=-97.11772,26,0,0
+1796613923185,31,web: ride page,200,OK,riders 1-16,text,true,,8541,837,16,20,http://localhost/ride,29,0,0
+1796613923391,37,trips: cancel seat request,200,OK,riders 1-13,text,true,,642,915,16,20,http://localhost/api/trips/requests/bff67288-5fd8-4eb5-836e-16b086365a8a/cancel,37,0,0
+1796613923817,25,payments: earnings,200,OK,drivers 2-4,text,true,,1018,866,4,20,http://localhost/api/payments/earnings?period=term,25,0,0
+1796613924113,22,trips: pending request (poll),200,OK,riders 1-12,text,true,,616,888,16,20,http://localhost/api/trips/requests/4455915e-05e0-477c-8649-379feb83f109,22,0,0
+1796613924424,29,routing: trip route,200,OK,riders 1-4,text,true,,6773,896,16,20,http://localhost/api/routing/trips/acf0398e-c165-40ff-a6f3-ca0f2626ada5/geometry,29,0,0
+1796613924713,24,web: ride page,200,OK,riders 1-8,text,true,,8541,837,16,20,http://localhost/ride,23,0,2
+1796613925017,51,trips: search,200,OK,riders 1-11,text,true,,174,933,16,20,http://localhost/api/trips/search?lat=49.94642&lng=-97.14366&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,51,0,0
+1796613925313,24,accounts: me,200,OK,riders 1-15,text,true,,345,848,16,20,http://localhost/api/accounts/me,24,0,0
+1796613925623,25,accounts: me,200,OK,riders 1-9,text,true,,344,848,16,20,http://localhost/api/accounts/me,25,0,0
+1796613925922,27,trips: my requests,200,OK,riders 1-6,text,true,,1075,856,16,20,http://localhost/api/trips/requests/mine,27,0,0
+1796613926207,144,trips: search,200,OK,riders 1-10,text,true,,7630,933,16,20,http://localhost/api/trips/search?lat=49.85185&lng=-97.10664&direction=to_campus&time=2026-12-07T08%3A30%3A00-05%3A00,144,0,0
+1796613926520,20,notifications: bell,200,OK,drivers 2-3,text,true,,469,859,4,20,http://localhost/api/notifications?limit=20,20,0,2
+1796613926834,25,notifications: bell,200,OK,riders 1-3,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,25,0,0
+1796613927128,26,trips: my trips (driver),200,OK,drivers 2-1,text,true,,3024,859,4,20,http://localhost/api/trips/mine?role=driver,26,0,0
+1796613927439,23,notifications: bell,200,OK,riders 1-5,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,23,0,0
+1796613927714,26,accounts: me,200,OK,riders 1-14,text,true,,344,848,16,20,http://localhost/api/accounts/me,26,0,0
+1796613928007,22,trips: my trips (driver),200,OK,drivers 2-2,text,true,,660,859,4,20,http://localhost/api/trips/mine?role=driver,22,0,0
+1796613928325,23,notifications: bell,200,OK,riders 1-7,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,22,0,2
+1796613928615,25,accounts: me,200,OK,riders 1-1,text,true,,344,848,16,20,http://localhost/api/accounts/me,25,0,0
+1796613928926,30,routing: trip route,200,OK,riders 1-2,text,true,,13512,896,16,20,http://localhost/api/routing/trips/662c107f-3a1b-447f-a8b8-32cb0fbd05b9/geometry,30,0,0
+1796613929215,28,accounts: me,200,OK,riders 1-16,text,true,,345,848,16,20,http://localhost/api/accounts/me,27,0,0
+1796613929502,13,web: ride page,200,OK,riders 1-13,text,true,,8541,837,16,20,http://localhost/ride,12,0,0
+1796613929816,11,accounts: me,200,OK,drivers 2-4,text,true,,345,848,4,20,http://localhost/api/accounts/me,11,0,0
+1796613930415,28,web: ride page,200,OK,riders 1-4,text,true,,8541,837,16,20,http://localhost/ride,27,0,0
+1796613930715,32,accounts: me,200,OK,riders 1-8,text,true,,344,848,16,20,http://localhost/api/accounts/me,32,0,0
+1796613930994,41,web: ride page,200,OK,riders 1-11,text,true,,8541,837,16,20,http://localhost/ride,40,0,0
+1796613931320,10,notifications: bell,200,OK,riders 1-15,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,10,0,0
+1796613931614,11,notifications: bell,200,OK,riders 1-9,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,11,0,0
+1796613930124,1589,trips: search,200,OK,riders 1-12,text,true,,25032,933,16,20,http://localhost/api/trips/search?lat=49.81604&lng=-97.15082&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,1589,0,0
+1796613931924,89,trips: search,200,OK,riders 1-6,text,true,,4527,933,16,20,http://localhost/api/trips/search?lat=49.87079&lng=-97.11264&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,89,0,0
+1796613932096,39,trips: trip detail (pickups and prices),200,OK,riders 1-10,text,true,,838,906,16,20,http://localhost/api/trips/4dceab30-6208-439d-b872-b853d3a7cf42?lat=49.85185&lng=-97.10664,39,0,0
+1796613932529,12,trips: my trips (driver),200,OK,drivers 2-3,text,true,,2073,859,4,20,http://localhost/api/trips/mine?role=driver,12,0,0
+1796613932809,12,trips: my requests,200,OK,riders 1-3,text,true,,2885,856,16,20,http://localhost/api/trips/requests/mine,12,0,0
+1796613933105,15,trips: requests with detour quotes,200,OK,drivers 2-1,text,true,,174,888,4,20,http://localhost/api/trips/53d35c97-6dcb-4564-9925-12f8863f1582/requests,15,0,0
+1796613933418,10,trips: my requests,200,OK,riders 1-5,text,true,,174,856,16,20,http://localhost/api/trips/requests/mine,10,0,0
+1796613933713,13,notifications: bell,200,OK,riders 1-14,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,13,0,0
+1796613934022,14,trips: requests with detour quotes,200,OK,drivers 2-2,text,true,,174,888,4,20,http://localhost/api/trips/c1775c92-3d2b-4a70-afa1-2353fa8279c7/requests,14,0,0
+1796613934318,12,trips: my requests,200,OK,riders 1-7,text,true,,4761,856,16,20,http://localhost/api/trips/requests/mine,12,0,0
+1796613934616,14,notifications: bell,200,OK,riders 1-1,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,14,0,0
+1796613934898,19,web: ride page,200,OK,riders 1-2,text,true,,8541,837,16,20,http://localhost/ride,18,0,0
+1796613935225,10,notifications: bell,200,OK,riders 1-16,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,10,0,0
+1796613935537,16,accounts: me,200,OK,riders 1-13,text,true,,344,848,16,20,http://localhost/api/accounts/me,16,0,2
+1796613935834,12,notifications: bell,200,OK,drivers 2-4,text,true,,469,859,4,20,http://localhost/api/notifications?limit=20,12,0,0
+1796613936048,13,trips: trip detail (pickups and prices),200,OK,riders 1-12,text,true,,1094,906,16,20,http://localhost/api/trips/b127c450-b29c-487e-b18c-a45ab7697318?lat=49.81604&lng=-97.15082,13,0,0
+1796613936100,14,accounts: me,200,OK,riders 1-4,text,true,,342,848,16,20,http://localhost/api/accounts/me,14,0,0
+1796613936409,10,notifications: bell,200,OK,riders 1-8,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,10,0,0
+1796613936690,11,accounts: me,200,OK,riders 1-11,text,true,,345,848,16,20,http://localhost/api/accounts/me,11,0,0
+1796613937021,11,trips: my requests,200,OK,riders 1-15,text,true,,174,856,16,20,http://localhost/api/trips/requests/mine,11,0,0
+1796613937322,14,trips: my requests,200,OK,riders 1-9,text,true,,174,856,16,20,http://localhost/api/trips/requests/mine,14,0,1
+1796613937838,65,trips: trip detail (pickups and prices),200,OK,riders 1-6,text,true,,1214,906,16,20,http://localhost/api/trips/1e707bee-d03b-4dfc-b3d9-1ce7df507f19?lat=49.87079&lng=-97.11264,65,0,0
+1796613938201,19,routing: trip route,200,OK,riders 1-10,text,true,,5943,896,16,20,http://localhost/api/routing/trips/4dceab30-6208-439d-b872-b853d3a7cf42/geometry,19,0,1
+1796613938519,13,trips: requests with detour quotes,200,OK,drivers 2-3,text,true,,174,888,4,20,http://localhost/api/trips/77ba6b4f-c15d-4e37-867d-eec389285161/requests,13,0,0
+1796613938828,86,trips: search,200,OK,riders 1-3,text,true,,2646,933,16,20,http://localhost/api/trips/search?lat=49.84919&lng=-97.07466&direction=to_campus&time=2026-12-07T08%3A30%3A00-05%3A00,86,0,0
+1796613939121,48,trips: trip day,200,OK,drivers 2-1,text,true,,683,883,4,20,http://localhost/api/trips/53d35c97-6dcb-4564-9925-12f8863f1582/day,48,0,0
+1796613939421,44,trips: search,200,OK,riders 1-5,text,true,,174,933,16,20,http://localhost/api/trips/search?lat=49.89297&lng=-97.11886&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,44,0,0
+1796613939725,14,trips: my requests,200,OK,riders 1-14,text,true,,1074,856,16,20,http://localhost/api/trips/requests/mine,14,0,3
+1796613940023,48,trips: trip day,200,OK,drivers 2-2,text,true,,683,883,4,20,http://localhost/api/trips/c1775c92-3d2b-4a70-afa1-2353fa8279c7/day,48,0,0
+1796613940320,146,trips: search,200,OK,riders 1-7,text,true,,9087,933,16,20,http://localhost/api/trips/search?lat=49.81313&lng=-97.17937&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,146,0,0
+1796613940615,12,trips: my requests,200,OK,riders 1-1,text,true,,174,856,16,20,http://localhost/api/trips/requests/mine,12,0,0
+1796613940922,11,accounts: me,200,OK,riders 1-2,text,true,,345,848,16,20,http://localhost/api/accounts/me,11,0,0
+1796613941217,11,trips: my requests,200,OK,riders 1-16,text,true,,174,856,16,20,http://localhost/api/trips/requests/mine,11,0,0
+1796613941516,16,notifications: bell,200,OK,riders 1-13,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,16,0,0
+1796613941825,14,trips: my trips (driver),200,OK,drivers 2-4,text,true,,661,859,4,20,http://localhost/api/trips/mine?role=driver,14,0,1
+1796613942127,16,routing: trip route,200,OK,riders 1-12,text,true,,16251,896,16,20,http://localhost/api/routing/trips/b127c450-b29c-487e-b18c-a45ab7697318/geometry,15,0,0
+1796613942427,12,notifications: bell,200,OK,riders 1-4,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,12,0,0
+1796613942732,12,trips: my requests,200,OK,riders 1-8,text,true,,174,856,16,20,http://localhost/api/trips/requests/mine,12,0,0
+1796613943033,15,notifications: bell,200,OK,riders 1-11,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,15,0,2
+1796613943329,35,trips: search,200,OK,riders 1-15,text,true,,174,932,16,20,http://localhost/api/trips/search?lat=49.8262&lng=-97.06827&direction=to_campus&time=2026-12-07T08%3A30%3A00-05%3A00,35,0,0
+1796613943628,35,trips: search,200,OK,riders 1-9,text,true,,174,932,16,20,http://localhost/api/trips/search?lat=49.86375&lng=-97.0753&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,35,0,0
+1796613943877,12,routing: trip route,200,OK,riders 1-6,text,true,,8543,896,16,20,http://localhost/api/routing/trips/1e707bee-d03b-4dfc-b3d9-1ce7df507f19/geometry,12,0,0
+1796613944223,17,routing: walk to pickup,200,OK,riders 1-10,text,true,,724,989,16,20,http://localhost/api/routing/walk,17,0,0
+1796613944530,49,trips: trip day,200,OK,drivers 2-3,text,true,,687,883,4,20,http://localhost/api/trips/77ba6b4f-c15d-4e37-867d-eec389285161/day,49,0,0
+1796613944754,59,trips: trip detail (pickups and prices),200,OK,riders 1-3,text,true,,1221,906,16,20,http://localhost/api/trips/3b598d7a-f4c6-4eb6-bdfb-31384ac706a3?lat=49.84919&lng=-97.07466,59,0,0
+1796613945095,15,routing: trip route,200,OK,drivers 2-1,text,true,,11723,896,4,20,http://localhost/api/routing/trips/53d35c97-6dcb-4564-9925-12f8863f1582/geometry,15,0,0
+1796613945399,16,web: ride page,200,OK,riders 1-5,text,true,,8541,837,16,20,http://localhost/ride,15,0,0
+1796613945728,97,trips: search,200,OK,riders 1-14,text,true,,4519,933,16,20,http://localhost/api/trips/search?lat=49.91755&lng=-97.14916&direction=to_campus&time=2026-12-07T08%3A30%3A00-05%3A00,97,0,0
+1796613945996,13,routing: trip route,200,OK,drivers 2-2,text,true,,6965,896,4,20,http://localhost/api/routing/trips/c1775c92-3d2b-4a70-afa1-2353fa8279c7/geometry,13,0,0
+1796613946198,77,trips: trip detail (pickups and prices),200,OK,riders 1-7,text,true,,1262,906,16,20,http://localhost/api/trips/acda82c9-9227-4fef-b9a7-03cc74e6e51c?lat=49.81313&lng=-97.17937,77,0,0
+1796613946629,48,trips: search,200,OK,riders 1-1,text,true,,174,933,16,20,http://localhost/api/trips/search?lat=49.94313&lng=-97.13487&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,48,0,0
+1796613946933,16,notifications: bell,200,OK,riders 1-2,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,16,0,0
+1796613947232,34,trips: search,200,OK,riders 1-16,text,true,,174,933,16,20,http://localhost/api/trips/search?lat=49.88388&lng=-97.18538&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,34,0,0
+1796613947525,14,trips: my requests,200,OK,riders 1-13,text,true,,6595,856,16,20,http://localhost/api/trips/requests/mine,14,0,0
+1796613947827,12,trips: requests with detour quotes,200,OK,drivers 2-4,text,true,,174,888,4,20,http://localhost/api/trips/c35851a4-f5e6-4936-b26e-42034a3de3d2/requests,12,0,0
+1796613948129,21,web: ride page,200,OK,riders 1-12,text,true,,8541,837,16,20,http://localhost/ride,19,0,2
+1796613948430,13,trips: my requests,200,OK,riders 1-4,text,true,,1046,856,16,20,http://localhost/api/trips/requests/mine,13,0,0
+1796613948734,145,trips: search,200,OK,riders 1-8,text,true,,8811,933,16,20,http://localhost/api/trips/search?lat=49.86197&lng=-97.16069&direction=to_campus&time=2026-12-07T08%3A30%3A00-05%3A00,145,0,0
+1796613949025,9,trips: my requests,200,OK,riders 1-11,text,true,,174,856,16,20,http://localhost/api/trips/requests/mine,9,0,0
+1796613949306,15,web: ride page,200,OK,riders 1-15,text,true,,8541,837,16,20,http://localhost/ride,14,0,1
+1796613949605,18,web: ride page,200,OK,riders 1-9,text,true,,8541,837,16,20,http://localhost/ride,17,0,0
+1796613949930,15,routing: walk to pickup,200,OK,riders 1-6,text,true,,333,988,16,20,http://localhost/api/routing/walk,15,0,0
+1796613950225,14,web: ride page,200,OK,riders 1-10,text,true,,8541,837,16,20,http://localhost/ride,13,0,0
+1796613950492,12,routing: trip route,200,OK,drivers 2-3,text,true,,5771,896,4,20,http://localhost/api/routing/trips/77ba6b4f-c15d-4e37-867d-eec389285161/geometry,12,0,0
+1796613950783,10,routing: trip route,200,OK,riders 1-3,text,true,,7517,896,16,20,http://localhost/api/routing/trips/3b598d7a-f4c6-4eb6-bdfb-31384ac706a3/geometry,10,0,0
+1796613951126,16,payments: earnings,200,OK,drivers 2-1,text,true,,1018,866,4,20,http://localhost/api/payments/earnings?period=term,16,0,0
+1796613951423,12,accounts: me,200,OK,riders 1-5,text,true,,345,848,16,20,http://localhost/api/accounts/me,12,0,0
+1796613951645,51,trips: trip detail (pickups and prices),200,OK,riders 1-14,text,true,,1022,906,16,20,http://localhost/api/trips/b127c450-b29c-487e-b18c-a45ab7697318?lat=49.91755&lng=-97.14916,51,0,0
+1796613952028,14,payments: earnings,200,OK,drivers 2-2,text,true,,1018,866,4,20,http://localhost/api/payments/earnings?period=term,14,0,0
+1796613952264,16,routing: trip route,200,OK,riders 1-7,text,true,,13605,896,16,20,http://localhost/api/routing/trips/acda82c9-9227-4fef-b9a7-03cc74e6e51c/geometry,16,0,0
+1796613952593,21,web: ride page,200,OK,riders 1-1,text,true,,8541,837,16,20,http://localhost/ride,19,0,1
+1796613952923,14,trips: my requests,200,OK,riders 1-2,text,true,,1051,856,16,20,http://localhost/api/trips/requests/mine,14,0,0
+1796613953206,14,web: ride page,200,OK,riders 1-16,text,true,,8541,837,16,20,http://localhost/ride,12,0,0
+1796613953529,149,trips: search,200,OK,riders 1-13,text,true,,9079,933,16,20,http://localhost/api/trips/search?lat=49.81344&lng=-97.17595&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,149,0,0
+1796613953832,50,trips: trip day,200,OK,drivers 2-4,text,true,,688,883,4,20,http://localhost/api/trips/c35851a4-f5e6-4936-b26e-42034a3de3d2/day,50,0,0
+1796613954120,13,accounts: me,200,OK,riders 1-12,text,true,,344,848,16,20,http://localhost/api/accounts/me,13,0,0
+1796613954429,10,trips: pending request (poll),200,OK,riders 1-4,text,true,,598,888,16,20,http://localhost/api/trips/requests/f90158d4-ef51-446b-a28b-815293d33e6e,10,0,0
+1796613954594,60,trips: trip detail (pickups and prices),200,OK,riders 1-8,text,true,,1199,906,16,20,http://localhost/api/trips/421bb59e-8f12-4a7c-b622-372c1eb43b10?lat=49.86197&lng=-97.16069,60,0,0
+1796613955033,33,trips: search,200,OK,riders 1-11,text,true,,174,933,16,20,http://localhost/api/trips/search?lat=49.94642&lng=-97.14366&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,33,0,0
+1796613955328,10,accounts: me,200,OK,riders 1-15,text,true,,345,848,16,20,http://localhost/api/accounts/me,10,0,0
+1796613955625,12,accounts: me,200,OK,riders 1-9,text,true,,344,848,16,20,http://localhost/api/accounts/me,11,0,0
+1796613955927,16,web: ride page,200,OK,riders 1-6,text,true,,8541,837,16,20,http://localhost/ride,15,0,0
+1796613956230,9,accounts: me,200,OK,riders 1-10,text,true,,344,848,16,20,http://localhost/api/accounts/me,8,0,0
+1796613956531,8,payments: earnings,200,OK,drivers 2-3,text,true,,1018,866,4,20,http://localhost/api/payments/earnings?period=term,8,0,0
+1796613956833,14,routing: walk to pickup,200,OK,riders 1-3,text,true,,653,988,16,20,http://localhost/api/routing/walk,14,0,0
+1796613957126,19,accounts: me,200,OK,drivers 2-1,text,true,,346,848,4,20,http://localhost/api/accounts/me,19,0,2
+1796613957430,12,notifications: bell,200,OK,riders 1-5,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,12,0,0
+1796613957690,11,routing: trip route,200,OK,riders 1-14,text,true,,16251,896,16,20,http://localhost/api/routing/trips/b127c450-b29c-487e-b18c-a45ab7697318/geometry,11,0,0
+1796613958030,9,accounts: me,200,OK,drivers 2-2,text,true,,343,848,4,20,http://localhost/api/accounts/me,9,0,0
+1796613958326,14,routing: walk to pickup,200,OK,riders 1-7,text,true,,472,989,16,20,http://localhost/api/routing/walk,14,0,0
+1796613958623,10,accounts: me,200,OK,riders 1-1,text,true,,344,848,16,20,http://localhost/api/accounts/me,10,0,0
+1796613958930,14,trips: pending request (poll),200,OK,riders 1-2,text,true,,601,888,16,20,http://localhost/api/trips/requests/681822fc-57f4-4227-9be8-3d8d7b61a962,14,0,1
+1796613959231,17,accounts: me,200,OK,riders 1-16,text,true,,345,848,16,20,http://localhost/api/accounts/me,17,0,2
+1796613959393,73,trips: trip detail (pickups and prices),200,OK,riders 1-13,text,true,,1262,906,16,20,http://localhost/api/trips/acda82c9-9227-4fef-b9a7-03cc74e6e51c?lat=49.81344&lng=-97.17595,73,0,0
+1796613959792,11,routing: trip route,200,OK,drivers 2-4,text,true,,9806,896,4,20,http://localhost/api/routing/trips/c35851a4-f5e6-4936-b26e-42034a3de3d2/geometry,11,0,0
+1796613960133,13,notifications: bell,200,OK,riders 1-12,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,13,0,0
+1796613960433,78,trips: search,200,OK,riders 1-4,text,true,,2033,932,16,20,http://localhost/api/trips/search?lat=49.85192&lng=-97.1781&direction=to_campus&time=2026-12-07T08%3A30%3A00-05%3A00,78,0,0
+1796613960695,26,routing: trip route,200,OK,riders 1-8,text,true,,8752,896,16,20,http://localhost/api/routing/trips/421bb59e-8f12-4a7c-b622-372c1eb43b10/geometry,26,0,0
+1796613961014,27,web: ride page,200,OK,riders 1-11,text,true,,8541,837,16,20,http://localhost/ride,26,0,0
+1796613961339,28,notifications: bell,200,OK,riders 1-15,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,28,0,0
+1796613961629,16,notifications: bell,200,OK,riders 1-9,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,16,0,0
+1796613961942,25,accounts: me,200,OK,riders 1-6,text,true,,345,848,16,20,http://localhost/api/accounts/me,25,0,0
+1796613962235,26,notifications: bell,200,OK,riders 1-10,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,26,0,0
+1796613962531,13,accounts: me,200,OK,drivers 2-3,text,true,,345,848,4,20,http://localhost/api/accounts/me,13,0,0
+1796613962831,32,web: ride page,200,OK,riders 1-3,text,true,,8541,837,16,20,http://localhost/ride,30,0,0
+1796613963127,23,notifications: bell,200,OK,drivers 2-1,text,true,,469,859,4,20,http://localhost/api/notifications?limit=20,23,0,0
+1796613963431,18,trips: my requests,200,OK,riders 1-5,text,true,,174,856,16,20,http://localhost/api/trips/requests/mine,18,0,0
+1796613963741,28,routing: walk to pickup,200,OK,riders 1-14,text,true,,608,988,16,20,http://localhost/api/routing/walk,28,0,0
+1796613964031,21,notifications: bell,200,OK,drivers 2-2,text,true,,469,859,4,20,http://localhost/api/notifications?limit=20,21,0,0
+1796613964327,180,trips: ask for a seat,201,Created,riders 1-7,text,true,,620,964,16,20,http://localhost/api/trips/acda82c9-9227-4fef-b9a7-03cc74e6e51c/requests,180,0,0
+1796613964632,25,notifications: bell,200,OK,riders 1-1,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,25,0,0
+1796613964928,91,trips: search,200,OK,riders 1-2,text,true,,3914,933,16,20,http://localhost/api/trips/search?lat=49.87893&lng=-97.11772&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,91,0,0
+1796613965224,11,notifications: bell,200,OK,riders 1-16,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,11,0,0
+1796613965486,27,routing: trip route,200,OK,riders 1-13,text,true,,13605,896,16,20,http://localhost/api/routing/trips/acda82c9-9227-4fef-b9a7-03cc74e6e51c/geometry,27,0,0
+1796613965834,29,payments: earnings,200,OK,drivers 2-4,text,true,,1018,866,4,20,http://localhost/api/payments/earnings?period=term,29,0,0
+1796613966124,29,trips: my requests,200,OK,riders 1-12,text,true,,1066,856,16,20,http://localhost/api/trips/requests/mine,29,0,0
+1796613966375,21,trips: trip detail (pickups and prices),200,OK,riders 1-4,text,true,,1074,905,16,20,http://localhost/api/trips/acf0398e-c165-40ff-a6f3-ca0f2626ada5?lat=49.85192&lng=-97.1781,21,0,0
+1796613966708,30,routing: walk to pickup,200,OK,riders 1-8,text,true,,356,988,16,20,http://localhost/api/routing/walk,30,0,0
+1796613967020,27,accounts: me,200,OK,riders 1-11,text,true,,345,848,16,20,http://localhost/api/accounts/me,27,0,0
+1796613967309,15,trips: my requests,200,OK,riders 1-15,text,true,,174,856,16,20,http://localhost/api/trips/requests/mine,15,0,0
+1796613967641,25,trips: my requests,200,OK,riders 1-9,text,true,,174,856,16,20,http://localhost/api/trips/requests/mine,25,0,0
+1796613967904,16,notifications: bell,200,OK,riders 1-6,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,16,0,0
+1796613968225,28,trips: my requests,200,OK,riders 1-10,text,true,,3772,856,16,20,http://localhost/api/trips/requests/mine,28,0,0
+1796613968533,23,notifications: bell,200,OK,drivers 2-3,text,true,,469,859,4,20,http://localhost/api/notifications?limit=20,23,0,0
+1796613968811,26,accounts: me,200,OK,riders 1-3,text,true,,345,848,16,20,http://localhost/api/accounts/me,26,0,0
+1796613969128,28,trips: my trips (driver),200,OK,drivers 2-1,text,true,,3024,859,4,20,http://localhost/api/trips/mine?role=driver,28,0,0
+1796613969426,52,trips: search,200,OK,riders 1-5,text,true,,174,933,16,20,http://localhost/api/trips/search?lat=49.89297&lng=-97.11886&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,52,0,0
+1796613969712,35,web: ride page,200,OK,riders 1-14,text,true,,8541,837,16,20,http://localhost/ride,34,0,0
+1796613970027,18,trips: my trips (driver),200,OK,drivers 2-2,text,true,,660,859,4,20,http://localhost/api/trips/mine?role=driver,18,0,3
+1796613970162,35,trips: cancel seat request,200,OK,riders 1-7,text,true,,642,915,16,20,http://localhost/api/trips/requests/21775150-6e02-400d-a023-56638fc1aa8d/cancel,35,0,0
+1796613970623,26,trips: my requests,200,OK,riders 1-1,text,true,,174,856,16,20,http://localhost/api/trips/requests/mine,26,0,0
+1796613970861,29,trips: trip detail (pickups and prices),200,OK,riders 1-2,text,true,,1079,906,16,20,http://localhost/api/trips/662c107f-3a1b-447f-a8b8-32cb0fbd05b9?lat=49.87893&lng=-97.11772,29,0,0
+1796613971241,15,trips: my requests,200,OK,riders 1-16,text,true,,174,856,16,20,http://localhost/api/trips/requests/mine,15,0,0
+1796613971498,29,routing: walk to pickup,200,OK,riders 1-13,text,true,,540,989,16,20,http://localhost/api/routing/walk,29,0,0
+1796613971826,102,trips: post a trip (route computation),201,Created,drivers 2-4,text,true,,662,1017,4,20,http://localhost/api/trips/,102,0,0
+1796613972130,12,trips: pending request (poll),200,OK,riders 1-12,text,true,,616,888,16,20,http://localhost/api/trips/requests/4455915e-05e0-477c-8649-379feb83f109,12,0,0
+1796613972414,29,routing: trip route,200,OK,riders 1-4,text,true,,6773,896,16,20,http://localhost/api/routing/trips/acf0398e-c165-40ff-a6f3-ca0f2626ada5/geometry,29,0,0
+1796613972709,63,web: ride page,200,OK,riders 1-8,text,true,,8541,837,16,20,http://localhost/ride,35,0,0
+1796613973005,17,notifications: bell,200,OK,riders 1-11,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,17,0,0
+1796613973350,55,trips: search,200,OK,riders 1-15,text,true,,174,932,16,20,http://localhost/api/trips/search?lat=49.8262&lng=-97.06827&direction=to_campus&time=2026-12-07T08%3A30%3A00-05%3A00,54,0,0
+1796613973615,40,trips: search,200,OK,riders 1-9,text,true,,174,932,16,20,http://localhost/api/trips/search?lat=49.86375&lng=-97.0753&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,40,0,0
+1796613973922,25,trips: my requests,200,OK,riders 1-6,text,true,,1075,856,16,20,http://localhost/api/trips/requests/mine,25,0,0
+1796613974207,209,trips: search,200,OK,riders 1-10,text,true,,7630,933,16,20,http://localhost/api/trips/search?lat=49.85185&lng=-97.10664&direction=to_campus&time=2026-12-07T08%3A30%3A00-05%3A00,209,0,0
+1796613974516,28,trips: my trips (driver),200,OK,drivers 2-3,text,true,,2073,859,4,20,http://localhost/api/trips/mine?role=driver,28,0,0
+1796613974823,18,notifications: bell,200,OK,riders 1-3,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,18,0,2
+1796613975121,14,trips: requests with detour quotes,200,OK,drivers 2-1,text,true,,174,888,4,20,http://localhost/api/trips/53d35c97-6dcb-4564-9925-12f8863f1582/requests,14,0,0
+1796613975386,30,web: ride page,200,OK,riders 1-5,text,true,,8541,837,16,20,http://localhost/ride,28,0,0
+1796613975703,25,accounts: me,200,OK,riders 1-14,text,true,,344,848,16,20,http://localhost/api/accounts/me,25,0,0
+1796613976021,28,trips: requests with detour quotes,200,OK,drivers 2-2,text,true,,174,888,4,20,http://localhost/api/trips/c1775c92-3d2b-4a70-afa1-2353fa8279c7/requests,28,0,0
+1796613976320,29,web: ride page,200,OK,riders 1-7,text,true,,8541,837,16,20,http://localhost/ride,28,0,0
+1796613976624,57,trips: search,200,OK,riders 1-1,text,true,,174,933,16,20,http://localhost/api/trips/search?lat=49.94313&lng=-97.13487&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,57,0,0
+1796613976912,25,routing: trip route,200,OK,riders 1-2,text,true,,13512,896,16,20,http://localhost/api/routing/trips/662c107f-3a1b-447f-a8b8-32cb0fbd05b9/geometry,25,0,0
+1796613977220,47,trips: search,200,OK,riders 1-16,text,true,,174,933,16,20,http://localhost/api/trips/search?lat=49.88388&lng=-97.18538&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,47,0,0
+1796613977522,24,web: ride page,200,OK,riders 1-13,text,true,,8541,837,16,20,http://localhost/ride,22,0,0
+1796613977748,30,trips: cancel posted trip,200,OK,drivers 2-4,text,true,,647,906,4,20,http://localhost/api/trips/b51ef5bd-2e05-429e-a09c-fe2012189a56/cancel,30,0,0
+1796613978407,25,web: ride page,200,OK,riders 1-4,text,true,,8541,837,16,20,http://localhost/ride,24,0,2
+1796613978123,367,trips: search,200,OK,riders 1-12,text,true,,25032,933,16,20,http://localhost/api/trips/search?lat=49.81604&lng=-97.15082&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,367,0,0
+1796613978677,16,accounts: me,200,OK,riders 1-8,text,true,,344,848,16,20,http://localhost/api/accounts/me,16,0,0
+1796613979026,23,trips: my requests,200,OK,riders 1-11,text,true,,174,856,16,20,http://localhost/api/trips/requests/mine,23,0,0
+1796613979273,28,web: ride page,200,OK,riders 1-15,text,true,,8541,837,16,20,http://localhost/ride,27,0,0
+1796613979599,30,web: ride page,200,OK,riders 1-9,text,true,,8541,837,16,20,http://localhost/ride,28,0,0
+1796613979937,99,trips: search,200,OK,riders 1-6,text,true,,4527,933,16,20,http://localhost/api/trips/search?lat=49.87079&lng=-97.11264&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,99,0,2
+1796613980026,55,trips: trip detail (pickups and prices),200,OK,riders 1-10,text,true,,838,906,16,20,http://localhost/api/trips/4dceab30-6208-439d-b872-b853d3a7cf42?lat=49.85185&lng=-97.10664,55,0,0
+1796613980518,20,trips: requests with detour quotes,200,OK,drivers 2-3,text,true,,174,888,4,20,http://localhost/api/trips/77ba6b4f-c15d-4e37-867d-eec389285161/requests,20,0,0
+1796613980826,29,trips: my requests,200,OK,riders 1-3,text,true,,2885,856,16,20,http://localhost/api/trips/requests/mine,29,0,0
+1796613981123,59,trips: trip day,200,OK,drivers 2-1,text,true,,683,883,4,20,http://localhost/api/trips/53d35c97-6dcb-4564-9925-12f8863f1582/day,59,0,0
+1796613981423,18,accounts: me,200,OK,riders 1-5,text,true,,345,848,16,20,http://localhost/api/accounts/me,18,0,2
+1796613981726,28,notifications: bell,200,OK,riders 1-14,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,28,0,0
+1796613982026,68,trips: trip day,200,OK,drivers 2-2,text,true,,683,883,4,20,http://localhost/api/trips/c1775c92-3d2b-4a70-afa1-2353fa8279c7/day,67,0,0
+1796613982307,12,accounts: me,200,OK,riders 1-7,text,true,,344,848,16,20,http://localhost/api/accounts/me,12,0,0
+1796613982576,12,web: ride page,200,OK,riders 1-1,text,true,,8541,837,16,20,http://localhost/ride,11,0,0
+1796613982920,20,web: ride page,200,OK,riders 1-2,text,true,,8541,837,16,20,http://localhost/ride,20,0,0
+1796613983193,16,web: ride page,200,OK,riders 1-16,text,true,,8541,837,16,20,http://localhost/ride,15,0,0
+1796613983510,10,accounts: me,200,OK,riders 1-13,text,true,,344,848,16,20,http://localhost/api/accounts/me,10,0,0
+1796613983810,9,accounts: me,200,OK,drivers 2-4,text,true,,345,848,4,20,http://localhost/api/accounts/me,9,0,0
+1796613984076,28,trips: trip detail (pickups and prices),200,OK,riders 1-12,text,true,,1094,906,16,20,http://localhost/api/trips/b127c450-b29c-487e-b18c-a45ab7697318?lat=49.81604&lng=-97.15082,28,0,0
+1796613984127,24,accounts: me,200,OK,riders 1-4,text,true,,342,848,16,20,http://localhost/api/accounts/me,24,0,0
+1796613984728,26,notifications: bell,200,OK,riders 1-8,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,26,0,2
+1796613985029,47,trips: search,200,OK,riders 1-11,text,true,,174,933,16,20,http://localhost/api/trips/search?lat=49.94642&lng=-97.14366&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,47,0,0
+1796613985318,24,accounts: me,200,OK,riders 1-15,text,true,,345,848,16,20,http://localhost/api/accounts/me,24,0,0
+1796613985605,23,accounts: me,200,OK,riders 1-9,text,true,,344,848,16,20,http://localhost/api/accounts/me,23,0,0
+1796613985837,66,trips: trip detail (pickups and prices),200,OK,riders 1-6,text,true,,1214,906,16,20,http://localhost/api/trips/1e707bee-d03b-4dfc-b3d9-1ce7df507f19?lat=49.87079&lng=-97.11264,66,0,0
+1796613986198,29,routing: trip route,200,OK,riders 1-10,text,true,,5943,896,16,20,http://localhost/api/routing/trips/4dceab30-6208-439d-b872-b853d3a7cf42/geometry,29,0,0
+1796613986521,64,trips: trip day,200,OK,drivers 2-3,text,true,,687,883,4,20,http://localhost/api/trips/77ba6b4f-c15d-4e37-867d-eec389285161/day,64,0,0
+1796613986810,77,trips: search,200,OK,riders 1-3,text,true,,2646,933,16,20,http://localhost/api/trips/search?lat=49.84919&lng=-97.07466&direction=to_campus&time=2026-12-07T08%3A30%3A00-05%3A00,77,0,0
+1796613987082,25,routing: trip route,200,OK,drivers 2-1,text,true,,11723,896,4,20,http://localhost/api/routing/trips/53d35c97-6dcb-4564-9925-12f8863f1582/geometry,25,0,0
+1796613987416,35,notifications: bell,200,OK,riders 1-5,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,35,0,0
+1796613987705,15,trips: my requests,200,OK,riders 1-14,text,true,,1074,856,16,20,http://localhost/api/trips/requests/mine,15,0,0
+1796613987969,25,routing: trip route,200,OK,drivers 2-2,text,true,,6965,896,4,20,http://localhost/api/routing/trips/c1775c92-3d2b-4a70-afa1-2353fa8279c7/geometry,25,0,0
+1796613988331,16,notifications: bell,200,OK,riders 1-7,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,16,0,2
+1796613988638,22,accounts: me,200,OK,riders 1-1,text,true,,344,848,16,20,http://localhost/api/accounts/me,22,0,0
+1796613988933,25,accounts: me,200,OK,riders 1-2,text,true,,345,848,16,20,http://localhost/api/accounts/me,25,0,0
+1796613989230,12,accounts: me,200,OK,riders 1-16,text,true,,345,848,16,20,http://localhost/api/accounts/me,12,0,0
+1796613989545,24,notifications: bell,200,OK,riders 1-13,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,24,0,0
+1796613989830,29,notifications: bell,200,OK,drivers 2-4,text,true,,469,859,4,20,http://localhost/api/notifications?limit=20,29,0,0
+1796613990113,16,routing: trip route,200,OK,riders 1-12,text,true,,16251,896,16,20,http://localhost/api/routing/trips/b127c450-b29c-487e-b18c-a45ab7697318/geometry,16,0,0
+1796613990435,13,notifications: bell,200,OK,riders 1-4,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,13,0,0
+1796613990719,19,trips: my requests,200,OK,riders 1-8,text,true,,174,856,16,20,http://localhost/api/trips/requests/mine,19,0,0
+1796613990982,19,web: ride page,200,OK,riders 1-11,text,true,,8541,837,16,20,http://localhost/ride,17,0,0
+1796613991314,25,notifications: bell,200,OK,riders 1-15,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,25,0,0
+1796613991620,22,notifications: bell,200,OK,riders 1-9,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,21,0,0
+1796613991870,13,routing: trip route,200,OK,riders 1-6,text,true,,8543,896,16,20,http://localhost/api/routing/trips/1e707bee-d03b-4dfc-b3d9-1ce7df507f19/geometry,13,0,0
+1796613992202,31,routing: walk to pickup,200,OK,riders 1-10,text,true,,724,989,16,20,http://localhost/api/routing/walk,31,0,0
+1796613992487,17,routing: trip route,200,OK,drivers 2-3,text,true,,5771,896,4,20,http://localhost/api/routing/trips/77ba6b4f-c15d-4e37-867d-eec389285161/geometry,17,0,2
+1796613992773,142,trips: trip detail (pickups and prices),200,OK,riders 1-3,text,true,,1221,906,16,20,http://localhost/api/trips/3b598d7a-f4c6-4eb6-bdfb-31384ac706a3?lat=49.84919&lng=-97.07466,142,0,0
+1796613993124,29,payments: earnings,200,OK,drivers 2-1,text,true,,1018,866,4,20,http://localhost/api/payments/earnings?period=term,29,0,0
+1796613993408,27,trips: my requests,200,OK,riders 1-5,text,true,,174,856,16,20,http://localhost/api/trips/requests/mine,27,0,0
+1796613993729,156,trips: search,200,OK,riders 1-14,text,true,,4519,933,16,20,http://localhost/api/trips/search?lat=49.91755&lng=-97.14916&direction=to_campus&time=2026-12-07T08%3A30%3A00-05%3A00,156,0,0
+1796613994018,28,payments: earnings,200,OK,drivers 2-2,text,true,,1018,866,4,20,http://localhost/api/payments/earnings?period=term,28,0,0
+1796613994321,30,trips: my requests,200,OK,riders 1-7,text,true,,5678,856,16,20,http://localhost/api/trips/requests/mine,30,0,0
+1796613994621,32,notifications: bell,200,OK,riders 1-1,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,32,0,0
+1796613994915,29,notifications: bell,200,OK,riders 1-2,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,29,0,0
+1796613995229,27,notifications: bell,200,OK,riders 1-16,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,27,0,0
+1796613995515,16,trips: my requests,200,OK,riders 1-13,text,true,,6595,856,16,20,http://localhost/api/trips/requests/mine,16,0,0
+1796613995842,26,trips: my trips (driver),200,OK,drivers 2-4,text,true,,1135,859,4,20,http://localhost/api/trips/mine?role=driver,26,0,0
+1796613996126,15,web: ride page,200,OK,riders 1-12,text,true,,8541,837,16,20,http://localhost/ride,15,0,0
+1796613996432,24,trips: my requests,200,OK,riders 1-4,text,true,,1046,856,16,20,http://localhost/api/trips/requests/mine,24,0,0
+1796613996729,203,trips: search,200,OK,riders 1-8,text,true,,8811,933,16,20,http://localhost/api/trips/search?lat=49.86197&lng=-97.16069&direction=to_campus&time=2026-12-07T08%3A30%3A00-05%3A00,203,0,0
+1796613997027,25,accounts: me,200,OK,riders 1-11,text,true,,345,848,16,20,http://localhost/api/accounts/me,25,0,0
+1796613997327,13,trips: my requests,200,OK,riders 1-15,text,true,,174,856,16,20,http://localhost/api/trips/requests/mine,13,0,0
+1796613997628,18,trips: my requests,200,OK,riders 1-9,text,true,,174,856,16,20,http://localhost/api/trips/requests/mine,18,0,3
+1796613997940,28,routing: walk to pickup,200,OK,riders 1-6,text,true,,333,988,16,20,http://localhost/api/routing/walk,28,0,0
+1796613998216,141,trips: ask for a seat,201,Created,riders 1-10,text,true,,604,962,16,20,http://localhost/api/trips/4dceab30-6208-439d-b872-b853d3a7cf42/requests,141,0,2
+1796613998518,25,payments: earnings,200,OK,drivers 2-3,text,true,,1018,866,4,20,http://localhost/api/payments/earnings?period=term,25,0,0
+1796613998712,27,routing: trip route,200,OK,riders 1-3,text,true,,7517,896,16,20,http://localhost/api/routing/trips/3b598d7a-f4c6-4eb6-bdfb-31384ac706a3/geometry,27,0,0
+1796613999129,73,trips: post a trip (route computation),201,Created,drivers 2-1,text,true,,660,1017,4,20,http://localhost/api/trips/,73,0,0
+1796613999414,54,trips: search,200,OK,riders 1-5,text,true,,174,933,16,20,http://localhost/api/trips/search?lat=49.89297&lng=-97.11886&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,54,0,0
+1796613999590,65,trips: trip detail (pickups and prices),200,OK,riders 1-14,text,true,,1022,906,16,20,http://localhost/api/trips/b127c450-b29c-487e-b18c-a45ab7697318?lat=49.91755&lng=-97.14916,65,0,0
+1796614000012,24,accounts: me,200,OK,drivers 2-2,text,true,,343,848,4,20,http://localhost/api/accounts/me,24,0,0
+1796614000312,189,trips: search,200,OK,riders 1-7,text,true,,9087,933,16,20,http://localhost/api/trips/search?lat=49.81313&lng=-97.17937&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,189,0,0
+1796614000606,26,trips: my requests,200,OK,riders 1-1,text,true,,174,856,16,20,http://localhost/api/trips/requests/mine,26,0,0
+1796614000915,13,trips: my requests,200,OK,riders 1-2,text,true,,1051,856,16,20,http://localhost/api/trips/requests/mine,13,0,0
+1796614001215,25,trips: my requests,200,OK,riders 1-16,text,true,,174,856,16,20,http://localhost/api/trips/requests/mine,25,0,0
+1796614001533,149,trips: search,200,OK,riders 1-13,text,true,,9079,933,16,20,http://localhost/api/trips/search?lat=49.81344&lng=-97.17595&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,149,0,2
+1796614001798,27,trips: requests with detour quotes,200,OK,drivers 2-4,text,true,,174,888,4,20,http://localhost/api/trips/c35851a4-f5e6-4936-b26e-42034a3de3d2/requests,27,0,0
+1796614002131,10,accounts: me,200,OK,riders 1-12,text,true,,344,848,16,20,http://localhost/api/accounts/me,10,0,0
+1796614002403,25,trips: pending request (poll),200,OK,riders 1-4,text,true,,598,888,16,20,http://localhost/api/trips/requests/f90158d4-ef51-446b-a28b-815293d33e6e,25,0,0
+1796614002533,73,trips: trip detail (pickups and prices),200,OK,riders 1-8,text,true,,1199,906,16,20,http://localhost/api/trips/421bb59e-8f12-4a7c-b622-372c1eb43b10?lat=49.86197&lng=-97.16069,73,0,0
+1796614003014,17,notifications: bell,200,OK,riders 1-11,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,17,0,0
+1796614003321,38,trips: search,200,OK,riders 1-15,text,true,,174,932,16,20,http://localhost/api/trips/search?lat=49.8262&lng=-97.06827&direction=to_campus&time=2026-12-07T08%3A30%3A00-05%3A00,38,0,0
+1796614003615,42,trips: search,200,OK,riders 1-9,text,true,,174,932,16,20,http://localhost/api/trips/search?lat=49.86375&lng=-97.0753&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,42,0,0
+1796614003902,28,web: ride page,200,OK,riders 1-6,text,true,,8541,837,16,20,http://localhost/ride,26,0,0
+1796614004102,37,trips: cancel seat request,200,OK,riders 1-10,text,true,,626,915,16,20,http://localhost/api/trips/requests/c20cb90a-c8fd-4564-ab3c-c8366395d0a4/cancel,37,0,0
+1796614004518,142,trips: post a trip (route computation),201,Created,drivers 2-3,text,true,,660,1017,4,20,http://localhost/api/trips/,142,0,0
+1796614004803,13,routing: walk to pickup,200,OK,riders 1-3,text,true,,653,988,16,20,http://localhost/api/routing/walk,13,0,0
+1796614005052,52,trips: cancel posted trip,200,OK,drivers 2-1,text,true,,645,906,4,20,http://localhost/api/trips/a7f5e52b-5568-4407-b5cc-74a1f62baa88/cancel,52,0,0
+1796614005392,30,web: ride page,200,OK,riders 1-5,text,true,,8541,837,16,20,http://localhost/ride,30,0,0
+1796614005678,21,routing: trip route,200,OK,riders 1-14,text,true,,16251,896,16,20,http://localhost/api/routing/trips/b127c450-b29c-487e-b18c-a45ab7697318/geometry,21,0,2
+1796614006020,26,notifications: bell,200,OK,drivers 2-2,text,true,,469,859,4,20,http://localhost/api/notifications?limit=20,26,0,0
+1796614006153,78,trips: trip detail (pickups and prices),200,OK,riders 1-7,text,true,,1262,906,16,20,http://localhost/api/trips/acda82c9-9227-4fef-b9a7-03cc74e6e51c?lat=49.81313&lng=-97.17937,78,0,0
+1796614006620,53,trips: search,200,OK,riders 1-1,text,true,,174,933,16,20,http://localhost/api/trips/search?lat=49.94313&lng=-97.13487&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,53,0,0
+1796614006921,24,trips: pending request (poll),200,OK,riders 1-2,text,true,,601,888,16,20,http://localhost/api/trips/requests/681822fc-57f4-4227-9be8-3d8d7b61a962,24,0,0
+1796614007221,41,trips: search,200,OK,riders 1-16,text,true,,174,933,16,20,http://localhost/api/trips/search?lat=49.88388&lng=-97.18538&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,41,0,0
+1796614007388,83,trips: trip detail (pickups and prices),200,OK,riders 1-13,text,true,,1262,906,16,20,http://localhost/api/trips/acda82c9-9227-4fef-b9a7-03cc74e6e51c?lat=49.81344&lng=-97.17595,83,0,0
+1796614007822,63,trips: trip day,200,OK,drivers 2-4,text,true,,688,883,4,20,http://localhost/api/trips/c35851a4-f5e6-4936-b26e-42034a3de3d2/day,63,0,2
+1796614008123,15,notifications: bell,200,OK,riders 1-12,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,15,0,0
+1796614008422,98,trips: search,200,OK,riders 1-4,text,true,,2033,932,16,20,http://localhost/api/trips/search?lat=49.85192&lng=-97.1781&direction=to_campus&time=2026-12-07T08%3A30%3A00-05%3A00,98,0,0
+1796614008673,23,routing: trip route,200,OK,riders 1-8,text,true,,8752,896,16,20,http://localhost/api/routing/trips/421bb59e-8f12-4a7c-b622-372c1eb43b10/geometry,23,0,0
+1796614009040,18,trips: my requests,200,OK,riders 1-11,text,true,,174,856,16,20,http://localhost/api/trips/requests/mine,18,0,1
+1796614009306,34,web: ride page,200,OK,riders 1-15,text,true,,8541,837,16,20,http://localhost/ride,32,0,2
+1796614009606,27,web: ride page,200,OK,riders 1-9,text,true,,8541,837,16,20,http://localhost/ride,27,0,0
+1796614009926,25,accounts: me,200,OK,riders 1-6,text,true,,345,848,16,20,http://localhost/api/accounts/me,25,0,0
+1796614010207,28,web: ride page,200,OK,riders 1-10,text,true,,8541,837,16,20,http://localhost/ride,27,0,0
+1796614010399,31,trips: cancel posted trip,200,OK,drivers 2-3,text,true,,645,906,4,20,http://localhost/api/trips/676ae3f7-2ddb-4130-aa03-95341791440f/cancel,31,0,0
+1796614010833,133,trips: ask for a seat,201,Created,riders 1-3,text,true,,607,963,16,20,http://localhost/api/trips/3b598d7a-f4c6-4eb6-bdfb-31384ac706a3/requests,133,0,0
+1796614011093,23,accounts: me,200,OK,drivers 2-1,text,true,,346,848,4,20,http://localhost/api/accounts/me,23,0,0
+1796614011409,24,accounts: me,200,OK,riders 1-5,text,true,,345,848,16,20,http://localhost/api/accounts/me,24,0,0
+1796614011710,18,routing: walk to pickup,200,OK,riders 1-14,text,true,,608,988,16,20,http://localhost/api/routing/walk,18,0,0
+1796614012023,24,trips: my trips (driver),200,OK,drivers 2-2,text,true,,660,859,4,20,http://localhost/api/trips/mine?role=driver,24,0,0
+1796614012266,27,routing: trip route,200,OK,riders 1-7,text,true,,13605,896,16,20,http://localhost/api/routing/trips/acda82c9-9227-4fef-b9a7-03cc74e6e51c/geometry,27,0,0
+1796614012577,27,web: ride page,200,OK,riders 1-1,text,true,,8541,837,16,20,http://localhost/ride,26,0,0
+1796614012910,95,trips: search,200,OK,riders 1-2,text,true,,3914,933,16,20,http://localhost/api/trips/search?lat=49.87893&lng=-97.11772&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,95,0,0
+1796614013194,12,web: ride page,200,OK,riders 1-16,text,true,,8541,837,16,20,http://localhost/ride,12,0,0
+1796614013463,27,routing: trip route,200,OK,riders 1-13,text,true,,13605,896,16,20,http://localhost/api/routing/trips/acda82c9-9227-4fef-b9a7-03cc74e6e51c/geometry,27,0,0
+1796614013780,25,routing: trip route,200,OK,drivers 2-4,text,true,,9806,896,4,20,http://localhost/api/routing/trips/c35851a4-f5e6-4936-b26e-42034a3de3d2/geometry,25,0,0
+1796614014129,17,trips: my requests,200,OK,riders 1-12,text,true,,1066,856,16,20,http://localhost/api/trips/requests/mine,17,0,2
+1796614014341,15,trips: trip detail (pickups and prices),200,OK,riders 1-4,text,true,,1074,905,16,20,http://localhost/api/trips/acf0398e-c165-40ff-a6f3-ca0f2626ada5?lat=49.85192&lng=-97.1781,15,0,0
+1796614014713,13,routing: walk to pickup,200,OK,riders 1-8,text,true,,356,988,16,20,http://localhost/api/routing/walk,13,0,0
+1796614015014,43,trips: search,200,OK,riders 1-11,text,true,,174,933,16,20,http://localhost/api/trips/search?lat=49.94642&lng=-97.14366&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,43,0,0
+1796614015310,13,accounts: me,200,OK,riders 1-15,text,true,,345,848,16,20,http://localhost/api/accounts/me,13,0,0
+1796614015613,12,accounts: me,200,OK,riders 1-9,text,true,,344,848,16,20,http://localhost/api/accounts/me,12,0,0
+1796614015914,17,notifications: bell,200,OK,riders 1-6,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,17,0,0
+1796614016215,26,accounts: me,200,OK,riders 1-10,text,true,,344,848,16,20,http://localhost/api/accounts/me,26,0,0
+1796614016512,24,accounts: me,200,OK,drivers 2-3,text,true,,345,848,4,20,http://localhost/api/accounts/me,24,0,0
+1796614016700,36,trips: cancel seat request,200,OK,riders 1-3,text,true,,629,915,16,20,http://localhost/api/trips/requests/789fd4a5-1a87-4c90-b328-a79104394782/cancel,36,0,0
+1796614017119,23,notifications: bell,200,OK,drivers 2-1,text,true,,469,859,4,20,http://localhost/api/notifications?limit=20,23,0,0
+1796614017416,22,notifications: bell,200,OK,riders 1-5,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,22,0,0
+1796614017736,25,web: ride page,200,OK,riders 1-14,text,true,,8541,837,16,20,http://localhost/ride,24,0,0
+1796614018015,12,trips: requests with detour quotes,200,OK,drivers 2-2,text,true,,174,888,4,20,http://localhost/api/trips/c1775c92-3d2b-4a70-afa1-2353fa8279c7/requests,12,0,0
+1796614018316,17,routing: walk to pickup,200,OK,riders 1-7,text,true,,472,989,16,20,http://localhost/api/routing/walk,17,0,0
+1796614018617,14,accounts: me,200,OK,riders 1-1,text,true,,344,848,16,20,http://localhost/api/accounts/me,14,0,2
+1796614018851,29,trips: trip detail (pickups and prices),200,OK,riders 1-2,text,true,,1079,906,16,20,http://localhost/api/trips/662c107f-3a1b-447f-a8b8-32cb0fbd05b9?lat=49.87893&lng=-97.11772,29,0,0
+1796614019241,15,accounts: me,200,OK,riders 1-16,text,true,,345,848,16,20,http://localhost/api/accounts/me,15,0,2
+1796614019503,27,routing: walk to pickup,200,OK,riders 1-13,text,true,,540,989,16,20,http://localhost/api/routing/walk,27,0,0
+1796614019817,14,payments: earnings,200,OK,drivers 2-4,text,true,,1018,866,4,20,http://localhost/api/payments/earnings?period=term,14,0,0
+1796614020134,28,trips: pending request (poll),200,OK,riders 1-12,text,true,,616,888,16,20,http://localhost/api/trips/requests/4455915e-05e0-477c-8649-379feb83f109,27,0,0
+1796614020425,27,routing: trip route,200,OK,riders 1-4,text,true,,6773,896,16,20,http://localhost/api/routing/trips/acf0398e-c165-40ff-a6f3-ca0f2626ada5/geometry,27,0,0
+1796614020738,34,web: ride page,200,OK,riders 1-8,text,true,,8541,837,16,20,http://localhost/ride,26,0,0
+1796614021003,27,web: ride page,200,OK,riders 1-11,text,true,,8541,837,16,20,http://localhost/ride,25,0,0
+1796614021327,20,notifications: bell,200,OK,riders 1-15,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,20,0,0
+1796614021637,17,notifications: bell,200,OK,riders 1-9,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,17,0,0
+1796614021920,24,trips: my requests,200,OK,riders 1-6,text,true,,1075,856,16,20,http://localhost/api/trips/requests/mine,24,0,0
+1796614022208,25,notifications: bell,200,OK,riders 1-10,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,24,0,0
+1796614022514,26,notifications: bell,200,OK,drivers 2-3,text,true,,469,859,4,20,http://localhost/api/notifications?limit=20,26,0,0
+1796614022816,18,web: ride page,200,OK,riders 1-3,text,true,,8541,837,16,20,http://localhost/ride,17,0,0
+1796614023117,20,trips: my trips (driver),200,OK,drivers 2-1,text,true,,3496,859,4,20,http://localhost/api/trips/mine?role=driver,20,0,2
+1796614023428,27,trips: my requests,200,OK,riders 1-5,text,true,,174,856,16,20,http://localhost/api/trips/requests/mine,27,0,0
+1796614023715,25,accounts: me,200,OK,riders 1-14,text,true,,344,848,16,20,http://localhost/api/accounts/me,25,0,0
+1796614024024,72,trips: trip day,200,OK,drivers 2-2,text,true,,683,883,4,20,http://localhost/api/trips/c1775c92-3d2b-4a70-afa1-2353fa8279c7/day,72,0,0
+1796614024325,232,trips: ask for a seat,201,Created,riders 1-7,text,true,,620,964,16,20,http://localhost/api/trips/acda82c9-9227-4fef-b9a7-03cc74e6e51c/requests,232,0,0
+1796614024624,27,notifications: bell,200,OK,riders 1-1,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,27,0,0
+1796614024913,18,routing: trip route,200,OK,riders 1-2,text,true,,13512,896,16,20,http://localhost/api/routing/trips/662c107f-3a1b-447f-a8b8-32cb0fbd05b9/geometry,17,0,2
+1796614025226,42,notifications: bell,200,OK,riders 1-16,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,42,0,0
+1796614025523,37,web: ride page,200,OK,riders 1-13,text,true,,8541,837,16,20,http://localhost/ride,31,0,0
+1796614025824,26,accounts: me,200,OK,drivers 2-4,text,true,,345,848,4,20,http://localhost/api/accounts/me,26,0,0
+1796614026417,32,web: ride page,200,OK,riders 1-4,text,true,,8541,837,16,20,http://localhost/ride,32,0,0
+1796614026105,413,trips: search,200,OK,riders 1-12,text,true,,25032,933,16,20,http://localhost/api/trips/search?lat=49.81604&lng=-97.15082&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,413,0,0
+1796614026699,9,accounts: me,200,OK,riders 1-8,text,true,,344,848,16,20,http://localhost/api/accounts/me,9,0,0
+1796614027010,11,accounts: me,200,OK,riders 1-11,text,true,,345,848,16,20,http://localhost/api/accounts/me,11,0,0
+1796614027322,19,trips: my requests,200,OK,riders 1-15,text,true,,174,856,16,20,http://localhost/api/trips/requests/mine,19,0,0
+1796614027620,24,trips: my requests,200,OK,riders 1-9,text,true,,174,856,16,20,http://localhost/api/trips/requests/mine,24,0,0
+1796614027916,138,trips: search,200,OK,riders 1-6,text,true,,4527,933,16,20,http://localhost/api/trips/search?lat=49.87079&lng=-97.11264&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,138,0,0
+1796614028227,24,trips: my requests,200,OK,riders 1-10,text,true,,4671,856,16,20,http://localhost/api/trips/requests/mine,24,0,0
+1796614028518,24,trips: my trips (driver),200,OK,drivers 2-3,text,true,,2545,859,4,20,http://localhost/api/trips/mine?role=driver,24,0,0
+1796614028825,24,accounts: me,200,OK,riders 1-3,text,true,,345,848,16,20,http://localhost/api/accounts/me,24,0,0
+1796614029131,18,trips: requests with detour quotes,200,OK,drivers 2-1,text,true,,174,888,4,20,http://localhost/api/trips/53d35c97-6dcb-4564-9925-12f8863f1582/requests,18,0,0
+1796614029422,49,trips: search,200,OK,riders 1-5,text,true,,174,933,16,20,http://localhost/api/trips/search?lat=49.89297&lng=-97.11886&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,49,0,0
+1796614029711,28,notifications: bell,200,OK,riders 1-14,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,28,0,0
+1796614029964,27,routing: trip route,200,OK,drivers 2-2,text,true,,6965,896,4,20,http://localhost/api/routing/trips/c1775c92-3d2b-4a70-afa1-2353fa8279c7/geometry,27,0,0
+1796614030115,38,trips: cancel seat request,200,OK,riders 1-7,text,true,,642,915,16,20,http://localhost/api/trips/requests/64b16d23-de0f-46ed-88c9-477f6eda5cb4/cancel,38,0,0
+1796614030624,27,trips: my requests,200,OK,riders 1-1,text,true,,174,856,16,20,http://localhost/api/trips/requests/mine,27,0,0
+1796614030926,27,web: ride page,200,OK,riders 1-2,text,true,,8541,837,16,20,http://localhost/ride,26,0,0
+1796614031190,23,trips: my requests,200,OK,riders 1-16,text,true,,174,856,16,20,http://localhost/api/trips/requests/mine,23,0,0
+1796614031506,25,accounts: me,200,OK,riders 1-13,text,true,,344,848,16,20,http://localhost/api/accounts/me,25,0,0
+1796614031814,27,notifications: bell,200,OK,drivers 2-4,text,true,,469,859,4,20,http://localhost/api/notifications?limit=20,27,0,0
+1796614032033,27,trips: trip detail (pickups and prices),200,OK,riders 1-12,text,true,,1094,906,16,20,http://localhost/api/trips/b127c450-b29c-487e-b18c-a45ab7697318?lat=49.81604&lng=-97.15082,27,0,0
+1796614032111,26,accounts: me,200,OK,riders 1-4,text,true,,342,848,16,20,http://localhost/api/accounts/me,26,0,0
+1796614032729,24,notifications: bell,200,OK,riders 1-8,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,24,0,0
+1796614033034,25,notifications: bell,200,OK,riders 1-11,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,25,0,0
+1796614033329,52,trips: search,200,OK,riders 1-15,text,true,,174,932,16,20,http://localhost/api/trips/search?lat=49.8262&lng=-97.06827&direction=to_campus&time=2026-12-07T08%3A30%3A00-05%3A00,52,0,0
+1796614033622,51,trips: search,200,OK,riders 1-9,text,true,,174,932,16,20,http://localhost/api/trips/search?lat=49.86375&lng=-97.0753&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,51,0,0
+1796614033810,79,trips: trip detail (pickups and prices),200,OK,riders 1-6,text,true,,1214,906,16,20,http://localhost/api/trips/1e707bee-d03b-4dfc-b3d9-1ce7df507f19?lat=49.87079&lng=-97.11264,79,0,0
+1796614034219,145,trips: search,200,OK,riders 1-10,text,true,,7630,933,16,20,http://localhost/api/trips/search?lat=49.85185&lng=-97.10664&direction=to_campus&time=2026-12-07T08%3A30%3A00-05%3A00,145,0,0
+1796614034525,27,trips: requests with detour quotes,200,OK,drivers 2-3,text,true,,174,888,4,20,http://localhost/api/trips/77ba6b4f-c15d-4e37-867d-eec389285161/requests,27,0,0
+1796614034821,27,notifications: bell,200,OK,riders 1-3,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,27,0,0
+1796614035118,71,trips: trip day,200,OK,drivers 2-1,text,true,,683,883,4,20,http://localhost/api/trips/53d35c97-6dcb-4564-9925-12f8863f1582/day,71,0,0
+1796614035382,28,web: ride page,200,OK,riders 1-5,text,true,,8541,837,16,20,http://localhost/ride,27,0,0
+1796614035709,25,trips: my requests,200,OK,riders 1-14,text,true,,1074,856,16,20,http://localhost/api/trips/requests/mine,25,0,0
+1796614036024,29,payments: earnings,200,OK,drivers 2-2,text,true,,1018,866,4,20,http://localhost/api/payments/earnings?period=term,29,0,10
+1796614036300,31,web: ride page,200,OK,riders 1-7,text,true,,8541,837,16,20,http://localhost/ride,30,0,0
+1796614036608,55,trips: search,200,OK,riders 1-1,text,true,,174,933,16,20,http://localhost/api/trips/search?lat=49.94313&lng=-97.13487&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,55,0,0
+1796614036918,25,accounts: me,200,OK,riders 1-2,text,true,,345,848,16,20,http://localhost/api/accounts/me,25,0,0
+1796614037227,44,trips: search,200,OK,riders 1-16,text,true,,174,933,16,20,http://localhost/api/trips/search?lat=49.88388&lng=-97.18538&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,44,0,0
+1796614037507,26,notifications: bell,200,OK,riders 1-13,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,26,0,0
+1796614037821,26,trips: my trips (driver),200,OK,drivers 2-4,text,true,,1135,859,4,20,http://localhost/api/trips/mine?role=driver,26,0,0
+1796614038107,29,routing: trip route,200,OK,riders 1-12,text,true,,16251,896,16,20,http://localhost/api/routing/trips/b127c450-b29c-487e-b18c-a45ab7697318/geometry,29,0,0
+1796614038418,19,notifications: bell,200,OK,riders 1-4,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,19,0,1
+1796614038727,26,trips: my requests,200,OK,riders 1-8,text,true,,174,856,16,20,http://localhost/api/trips/requests/mine,25,0,0
+1796614039022,27,trips: my requests,200,OK,riders 1-11,text,true,,174,856,16,20,http://localhost/api/trips/requests/mine,27,0,0
+1796614039285,35,web: ride page,200,OK,riders 1-15,text,true,,8541,837,16,20,http://localhost/ride,34,0,0
+1796614039583,28,web: ride page,200,OK,riders 1-9,text,true,,8541,837,16,20,http://localhost/ride,26,0,0
+1796614039856,27,routing: trip route,200,OK,riders 1-6,text,true,,8543,896,16,20,http://localhost/api/routing/trips/1e707bee-d03b-4dfc-b3d9-1ce7df507f19/geometry,27,0,0
+1796614040091,64,trips: trip detail (pickups and prices),200,OK,riders 1-10,text,true,,838,906,16,20,http://localhost/api/trips/4dceab30-6208-439d-b872-b853d3a7cf42?lat=49.85185&lng=-97.10664,64,0,0
+1796614040514,63,trips: trip day,200,OK,drivers 2-3,text,true,,687,883,4,20,http://localhost/api/trips/77ba6b4f-c15d-4e37-867d-eec389285161/day,63,0,0
+1796614040806,20,trips: my requests,200,OK,riders 1-3,text,true,,3788,856,16,20,http://localhost/api/trips/requests/mine,20,0,3
+1796614041071,28,routing: trip route,200,OK,drivers 2-1,text,true,,11723,896,4,20,http://localhost/api/routing/trips/53d35c97-6dcb-4564-9925-12f8863f1582/geometry,28,0,0
+1796614041413,24,accounts: me,200,OK,riders 1-5,text,true,,345,848,16,20,http://localhost/api/accounts/me,24,0,0
+1796614041729,114,trips: search,200,OK,riders 1-14,text,true,,4519,933,16,20,http://localhost/api/trips/search?lat=49.91755&lng=-97.14916&direction=to_campus&time=2026-12-07T08%3A30%3A00-05%3A00,114,0,0
+1796614042003,25,accounts: me,200,OK,drivers 2-2,text,true,,343,848,4,20,http://localhost/api/accounts/me,25,0,0
+1796614042302,24,accounts: me,200,OK,riders 1-7,text,true,,344,848,16,20,http://localhost/api/accounts/me,24,0,0
+1796614042588,30,web: ride page,200,OK,riders 1-1,text,true,,8541,837,16,20,http://localhost/ride,29,0,0
+1796614042915,28,notifications: bell,200,OK,riders 1-2,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,28,0,0
+1796614043195,28,web: ride page,200,OK,riders 1-16,text,true,,8541,837,16,20,http://localhost/ride,27,0,0
+1796614043522,29,trips: my requests,200,OK,riders 1-13,text,true,,6595,856,16,20,http://localhost/api/trips/requests/mine,29,0,0
+1796614043820,28,trips: requests with detour quotes,200,OK,drivers 2-4,text,true,,174,888,4,20,http://localhost/api/trips/c35851a4-f5e6-4936-b26e-42034a3de3d2/requests,28,0,0
+1796614044118,28,web: ride page,200,OK,riders 1-12,text,true,,8541,837,16,20,http://localhost/ride,28,0,0
+1796614044426,16,trips: my requests,200,OK,riders 1-4,text,true,,1046,856,16,20,http://localhost/api/trips/requests/mine,16,0,0
+1796614044710,170,trips: search,200,OK,riders 1-8,text,true,,8811,933,16,20,http://localhost/api/trips/search?lat=49.86197&lng=-97.16069&direction=to_campus&time=2026-12-07T08%3A30%3A00-05%3A00,170,0,0
+1796614045011,45,trips: search,200,OK,riders 1-11,text,true,,174,933,16,20,http://localhost/api/trips/search?lat=49.94642&lng=-97.14366&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,44,0,0
+1796614045307,24,accounts: me,200,OK,riders 1-15,text,true,,345,848,16,20,http://localhost/api/accounts/me,24,0,0
+1796614045614,26,accounts: me,200,OK,riders 1-9,text,true,,344,848,16,20,http://localhost/api/accounts/me,26,0,0
+1796614045911,17,routing: walk to pickup,200,OK,riders 1-6,text,true,,333,988,16,20,http://localhost/api/routing/walk,17,0,2
+1796614046179,25,routing: trip route,200,OK,riders 1-10,text,true,,5943,896,16,20,http://localhost/api/routing/trips/4dceab30-6208-439d-b872-b853d3a7cf42/geometry,25,0,0
+1796614046475,27,routing: trip route,200,OK,drivers 2-3,text,true,,5771,896,4,20,http://localhost/api/routing/trips/77ba6b4f-c15d-4e37-867d-eec389285161/geometry,27,0,0
+1796614046818,83,trips: search,200,OK,riders 1-3,text,true,,2646,933,16,20,http://localhost/api/trips/search?lat=49.84919&lng=-97.07466&direction=to_campus&time=2026-12-07T08%3A30%3A00-05%3A00,83,0,0
+1796614047112,28,payments: earnings,200,OK,drivers 2-1,text,true,,1018,866,4,20,http://localhost/api/payments/earnings?period=term,28,0,0
+1796614047426,15,notifications: bell,200,OK,riders 1-5,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,15,0,2
+1796614047629,74,trips: trip detail (pickups and prices),200,OK,riders 1-14,text,true,,1022,906,16,20,http://localhost/api/trips/b127c450-b29c-487e-b18c-a45ab7697318?lat=49.91755&lng=-97.14916,74,0,0
+1796614048029,25,notifications: bell,200,OK,drivers 2-2,text,true,,469,859,4,20,http://localhost/api/notifications?limit=20,25,0,0
+1796614048327,25,notifications: bell,200,OK,riders 1-7,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,25,0,0
+1796614048625,22,accounts: me,200,OK,riders 1-1,text,true,,344,848,16,20,http://localhost/api/accounts/me,22,0,0
+1796614048915,27,trips: my requests,200,OK,riders 1-2,text,true,,1051,856,16,20,http://localhost/api/trips/requests/mine,27,0,0
+1796614049217,25,accounts: me,200,OK,riders 1-16,text,true,,345,848,16,20,http://localhost/api/accounts/me,25,0,0
+1796614049513,204,trips: search,200,OK,riders 1-13,text,true,,9079,933,16,20,http://localhost/api/trips/search?lat=49.81344&lng=-97.17595&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,204,0,0
+1796614049809,62,trips: trip day,200,OK,drivers 2-4,text,true,,688,883,4,20,http://localhost/api/trips/c35851a4-f5e6-4936-b26e-42034a3de3d2/day,62,0,0
+1796614050106,23,accounts: me,200,OK,riders 1-12,text,true,,344,848,16,20,http://localhost/api/accounts/me,23,0,0
+1796614050416,23,trips: pending request (poll),200,OK,riders 1-4,text,true,,598,888,16,20,http://localhost/api/trips/requests/f90158d4-ef51-446b-a28b-815293d33e6e,23,0,0
+1796614050572,67,trips: trip detail (pickups and prices),200,OK,riders 1-8,text,true,,1199,906,16,20,http://localhost/api/trips/421bb59e-8f12-4a7c-b622-372c1eb43b10?lat=49.86197&lng=-97.16069,67,0,2
+1796614050998,33,web: ride page,200,OK,riders 1-11,text,true,,8541,837,16,20,http://localhost/ride,31,0,0
+1796614051310,26,notifications: bell,200,OK,riders 1-15,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,26,0,0
+1796614051623,26,notifications: bell,200,OK,riders 1-9,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,26,0,0
+1796614051938,25,web: ride page,200,OK,riders 1-6,text,true,,8541,837,16,20,http://localhost/ride,24,0,0
+1796614052218,31,routing: walk to pickup,200,OK,riders 1-10,text,true,,724,989,16,20,http://localhost/api/routing/walk,31,0,0
+1796614052514,21,payments: earnings,200,OK,drivers 2-3,text,true,,1018,866,4,20,http://localhost/api/payments/earnings?period=term,21,0,2
+1796614052769,74,trips: trip detail (pickups and prices),200,OK,riders 1-3,text,true,,1221,906,16,20,http://localhost/api/trips/3b598d7a-f4c6-4eb6-bdfb-31384ac706a3?lat=49.84919&lng=-97.07466,74,0,0
+1796614053113,23,accounts: me,200,OK,drivers 2-1,text,true,,346,848,4,20,http://localhost/api/accounts/me,23,0,0
+1796614053419,25,trips: my requests,200,OK,riders 1-5,text,true,,174,856,16,20,http://localhost/api/trips/requests/mine,25,0,0
+1796614053653,29,routing: trip route,200,OK,riders 1-14,text,true,,16251,896,16,20,http://localhost/api/routing/trips/b127c450-b29c-487e-b18c-a45ab7697318/geometry,29,0,0
+1796614054011,24,trips: my trips (driver),200,OK,drivers 2-2,text,true,,660,859,4,20,http://localhost/api/trips/mine?role=driver,24,0,0
+1796614054308,30,trips: my requests,200,OK,riders 1-7,text,true,,6595,856,16,20,http://localhost/api/trips/requests/mine,30,0,2
+1796614054607,26,notifications: bell,200,OK,riders 1-1,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,26,0,0
+1796614054918,26,trips: pending request (poll),200,OK,riders 1-2,text,true,,601,888,16,20,http://localhost/api/trips/requests/681822fc-57f4-4227-9be8-3d8d7b61a962,26,0,0
+1796614055212,24,notifications: bell,200,OK,riders 1-16,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,24,0,0
+1796614055336,73,trips: trip detail (pickups and prices),200,OK,riders 1-13,text,true,,1262,906,16,20,http://localhost/api/trips/acda82c9-9227-4fef-b9a7-03cc74e6e51c?lat=49.81344&lng=-97.17595,73,0,0
+1796614055776,26,routing: trip route,200,OK,drivers 2-4,text,true,,9806,896,4,20,http://localhost/api/routing/trips/c35851a4-f5e6-4936-b26e-42034a3de3d2/geometry,26,0,0
+1796614056120,27,notifications: bell,200,OK,riders 1-12,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,27,0,0
+1796614056422,81,trips: search,200,OK,riders 1-4,text,true,,2033,932,16,20,http://localhost/api/trips/search?lat=49.85192&lng=-97.1781&direction=to_campus&time=2026-12-07T08%3A30%3A00-05%3A00,81,0,0
+1796614056684,26,routing: trip route,200,OK,riders 1-8,text,true,,8752,896,16,20,http://localhost/api/routing/trips/421bb59e-8f12-4a7c-b622-372c1eb43b10/geometry,26,0,0
+1796614057008,16,accounts: me,200,OK,riders 1-11,text,true,,345,848,16,20,http://localhost/api/accounts/me,16,0,0
+1796614057327,25,trips: my requests,200,OK,riders 1-15,text,true,,174,856,16,20,http://localhost/api/trips/requests/mine,25,0,0
+1796614057608,25,trips: my requests,200,OK,riders 1-9,text,true,,174,856,16,20,http://localhost/api/trips/requests/mine,25,0,0
+1796614057905,24,accounts: me,200,OK,riders 1-6,text,true,,345,848,16,20,http://localhost/api/accounts/me,24,0,0
+1796614058202,32,web: ride page,200,OK,riders 1-10,text,true,,8541,837,16,20,http://localhost/ride,30,0,0
+1796614058529,26,accounts: me,200,OK,drivers 2-3,text,true,,345,848,4,20,http://localhost/api/accounts/me,26,0,0
+1796614058767,20,routing: trip route,200,OK,riders 1-3,text,true,,7517,896,16,20,http://localhost/api/routing/trips/3b598d7a-f4c6-4eb6-bdfb-31384ac706a3/geometry,20,0,0
+1796614059122,23,notifications: bell,200,OK,drivers 2-1,text,true,,469,859,4,20,http://localhost/api/notifications?limit=20,23,0,0
+1796614059421,51,trips: search,200,OK,riders 1-5,text,true,,174,933,16,20,http://localhost/api/trips/search?lat=49.89297&lng=-97.11886&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,51,0,0
+1796614059717,25,routing: walk to pickup,200,OK,riders 1-14,text,true,,608,988,16,20,http://localhost/api/routing/walk,25,0,0
+1796614060015,27,trips: requests with detour quotes,200,OK,drivers 2-2,text,true,,174,888,4,20,http://localhost/api/trips/c1775c92-3d2b-4a70-afa1-2353fa8279c7/requests,27,0,0
+1796614060321,230,trips: search,200,OK,riders 1-7,text,true,,9087,933,16,20,http://localhost/api/trips/search?lat=49.81313&lng=-97.17937&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,230,0,0
+1796614060616,26,trips: my requests,200,OK,riders 1-1,text,true,,174,856,16,20,http://localhost/api/trips/requests/mine,26,0,0
+1796614060913,99,trips: search,200,OK,riders 1-2,text,true,,3914,933,16,20,http://localhost/api/trips/search?lat=49.87893&lng=-97.11772&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,99,0,0
+1796614061226,26,trips: my requests,200,OK,riders 1-16,text,true,,174,856,16,20,http://localhost/api/trips/requests/mine,26,0,0
+1796614061458,30,routing: trip route,200,OK,riders 1-13,text,true,,13605,896,16,20,http://localhost/api/routing/trips/acda82c9-9227-4fef-b9a7-03cc74e6e51c/geometry,30,0,0
+1796614061819,26,payments: earnings,200,OK,drivers 2-4,text,true,,1018,866,4,20,http://localhost/api/payments/earnings?period=term,26,0,0
+1796614062114,27,trips: my requests,200,OK,riders 1-12,text,true,,1066,856,16,20,http://localhost/api/trips/requests/mine,27,0,0
+1796614062365,31,trips: trip detail (pickups and prices),200,OK,riders 1-4,text,true,,1074,905,16,20,http://localhost/api/trips/acf0398e-c165-40ff-a6f3-ca0f2626ada5?lat=49.85192&lng=-97.1781,31,0,0
+1796614062701,28,routing: walk to pickup,200,OK,riders 1-8,text,true,,356,988,16,20,http://localhost/api/routing/walk,28,0,0
+1796614063029,27,notifications: bell,200,OK,riders 1-11,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,27,0,0
+1796614063310,50,trips: search,200,OK,riders 1-15,text,true,,174,932,16,20,http://localhost/api/trips/search?lat=49.8262&lng=-97.06827&direction=to_campus&time=2026-12-07T08%3A30%3A00-05%3A00,50,0,0
+1796614063625,42,trips: search,200,OK,riders 1-9,text,true,,174,932,16,20,http://localhost/api/trips/search?lat=49.86375&lng=-97.0753&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,42,0,2
+1796614063922,27,notifications: bell,200,OK,riders 1-6,text,true,,201,859,16,20,http://localhost/api/notifications?limit=20,26,0,0
+1796614064220,14,accounts: me,200,OK,riders 1-10,text,true,,344,848,16,20,http://localhost/api/accounts/me,14,0,1
+1796614064515,27,notifications: bell,200,OK,drivers 2-3,text,true,,469,859,4,20,http://localhost/api/notifications?limit=20,27,0,0
+1796614064822,29,routing: walk to pickup,200,OK,riders 1-3,text,true,,653,988,16,19,http://localhost/api/routing/walk,29,0,0
+1796614065121,29,trips: my trips (driver),200,OK,drivers 2-1,text,true,,3496,859,3,18,http://localhost/api/trips/mine?role=driver,29,0,0
+1796614065400,31,web: ride page,200,OK,riders 1-5,text,true,,8541,837,15,17,http://localhost/ride,29,0,0
+1796614065712,19,web: ride page,200,OK,riders 1-14,text,true,,8541,837,14,16,http://localhost/ride,17,0,2
+1796614066011,71,trips: trip day,200,OK,drivers 2-2,text,true,,683,883,2,15,http://localhost/api/trips/c1775c92-3d2b-4a70-afa1-2353fa8279c7/day,71,0,0
+1796614066103,83,trips: trip detail (pickups and prices),200,OK,riders 1-7,text,true,,1262,906,13,14,http://localhost/api/trips/acda82c9-9227-4fef-b9a7-03cc74e6e51c?lat=49.81313&lng=-97.17937,83,0,0
+1796614066619,48,trips: search,200,OK,riders 1-1,text,true,,174,933,12,13,http://localhost/api/trips/search?lat=49.94313&lng=-97.13487&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,48,0,0
+1796614066846,16,trips: trip detail (pickups and prices),200,OK,riders 1-2,text,true,,1079,906,11,12,http://localhost/api/trips/662c107f-3a1b-447f-a8b8-32cb0fbd05b9?lat=49.87893&lng=-97.11772,16,0,0
+1796614067216,43,trips: search,200,OK,riders 1-16,text,true,,174,933,10,11,http://localhost/api/trips/search?lat=49.88388&lng=-97.18538&direction=to_campus&time=2026-12-07T09%3A00%3A00-05%3A00,43,0,0
+1796614067520,14,routing: walk to pickup,200,OK,riders 1-13,text,true,,540,989,9,10,http://localhost/api/routing/walk,14,0,3
+1796614067810,24,accounts: me,200,OK,drivers 2-4,text,true,,345,848,1,9,http://localhost/api/accounts/me,24,0,0
+1796614068125,35,trips: pending request (poll),200,OK,riders 1-12,text,true,,616,888,8,8,http://localhost/api/trips/requests/4455915e-05e0-477c-8649-379feb83f109,35,0,0
+1796614068410,29,routing: trip route,200,OK,riders 1-4,text,true,,6773,896,7,7,http://localhost/api/routing/trips/acf0398e-c165-40ff-a6f3-ca0f2626ada5/geometry,29,0,0
+1796614068720,27,web: ride page,200,OK,riders 1-8,text,true,,8541,837,6,6,http://localhost/ride,26,0,0
+1796614069018,34,trips: my requests,200,OK,riders 1-11,text,true,,174,856,5,5,http://localhost/api/trips/requests/mine,34,0,0
+1796614069286,29,web: ride page,200,OK,riders 1-15,text,true,,8541,837,4,4,http://localhost/ride,29,0,0
+1796614069599,32,web: ride page,200,OK,riders 1-9,text,true,,8541,837,3,3,http://localhost/ride,28,0,0
+1796614069915,32,trips: my requests,200,OK,riders 1-6,text,true,,1075,856,2,2,http://localhost/api/trips/requests/mine,32,0,0
+1796614070215,31,notifications: bell,200,OK,riders 1-10,text,true,,201,859,1,1,http://localhost/api/notifications?limit=20,31,0,0
