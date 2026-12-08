@@ -133,21 +133,21 @@ Coverage counts the code that runs during tests. It leaves out the tests themsel
 
 ### Final report (v1.0.0)
 
-Measured on `develop` at `080950a` (7 December 2026, the code released as v1.0.0) by the [Delivery run](https://github.com/Andrew-Ih/COMP-4350-Group5-GetDrove/actions/runs/47973053017), with every test running: **2,666 backend tests** (7 opt-in Stripe sandbox tests skipped in CI; they run weekly, see [regression testing](regression.md#1-which-tests-are-in-the-regression-suite)), **669 frontend tests** and **3 browser flows**. All passed. The run's summary page shows both totals, and its `backend-coverage-report` and `frontend-coverage-report` artifacts have the per-file reports.
+Measured on `develop` at `55fa6dd` (7 December 2026, the code released as v1.0.0) by the [Delivery run](https://github.com/Andrew-Ih/COMP-4350-Group5-GetDrove/actions/runs/47987688353), with every test running: **2,680 backend tests** (7 opt-in Stripe sandbox tests skipped in CI; they run weekly, see [regression testing](regression.md#1-which-tests-are-in-the-regression-suite)), **669 frontend tests** and **3 browser flows**. All passed. The run's summary page shows both totals, and its `backend-coverage-report` and `frontend-coverage-report` artifacts have the per-file reports.
 
 **Backend: 98%** (statements and branches together; **98.6% of statements**). Sprint 2: 97%, on 30% less code.
 
 | Package | Statements | Statements covered | Sprint 2 |
 |---|---|---|---|
-| Accounts | 2,117 | 99.0% | 99.7% of 1,409 |
-| Trips | 2,753 | 98.3% | 99.1% of 2,117 |
+| Accounts | 2,133 | 99.0% | 99.7% of 1,409 |
+| Trips | 2,763 | 98.3% | 99.1% of 2,117 |
 | Notifications | 1,267 | 99.4% | 98.3% of 895 |
 | Payments | 1,443 | 97.8% | 96.1% of 812 |
 | Routing | 1,469 | 99.5% | 96.0% of 908 |
 | `libs/common-security` | 147 | 98.6% | 98.6% |
 | `libs/common-web` | 290 | 97.6% | 97.6% |
 | `libs/events` | 435 | 97.0% | 96.5% of 367 |
-| **Total** | **9,921** | **98.6%** (98 of 1,320 branches partly covered) | 98.1% of 6,945 |
+| **Total** | **9,947** | **98.6%** (98 of 1,324 branches partly covered) | 98.1% of 6,945 |
 
 **Frontend: 87.9% of lines** (87.7% of statements, 87.3% of branches, 86.7% of functions). Sprint 2: 86.5%.
 

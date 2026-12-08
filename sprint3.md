@@ -22,7 +22,7 @@
 
 **Live site:** **https://getdrove.duckdns.org**, on a phone or a laptop. Nothing needs to be installed or run locally.
 
-**Accounts.** Every demo account uses the password **`GetDroveDemo2026`**. They're verified UofM accounts with made-up people and data; their notifications appear in the bell (no emails are sent to them). You can also sign up with your own `@myumanitoba.ca` address.
+**Accounts.** Every demo rider and driver uses the password **`GetDroveDemo2026`** (the admin's is in our UM Learn submission). They're verified UofM accounts with made-up people and data; their notifications appear in the bell (no emails are sent to them). You can also sign up with your own `@myumanitoba.ca` address.
 
 | Role | Email | Good for |
 |---|---|---|
@@ -31,7 +31,7 @@
 | Rider | `getdrove.demo.noah@myumanitoba.ca` | A pending request on the same trip |
 | Rider | `getdrove.demo.owen@myumanitoba.ca` | No card yet, to try adding the test card |
 | Driver | `getdrove.demo.sam@myumanitoba.ca` | Waiting for approval, so he can't post yet |
-| Admin | `getdrove.demo.admin@myumanitoba.ca` | **Driver applications** in the account menu: Sam's is waiting to be approved or rejected with a reason |
+| Admin | `getdrove.demo.admin@myumanitoba.ca`, with its own password, **in our UM Learn submission** | **Driver applications** in the account menu: Sam's is waiting to be approved or rejected with a reason. The admin password isn't the demo one because an admin can open applicants' uploaded documents, and this file is public |
 
 All the demo people, their commutes and cars: [infra/seed/README.md](infra/seed/README.md).
 
@@ -48,7 +48,8 @@ A trip can be started from **30 minutes before departure**, so the trip-day part
    - Before completing, Priya can **share her trip**: the link opens a public page with first names, the car and her pickup, and stops working when the trip ends.
    - After completing, both can **rate** each other (a rating stays hidden until both have rated, or for 72 hours). Priya's card is charged only now, and the trip appears on Maya's **earnings** page with its payout day.
 4. **Safety.** As Priya, report or block someone from a trip; blocked people disappear from each other's search and requests, and are listed in the account menu under **Blocked people**.
-5. **Edge cases worth trying:** a request on a full trip, cancelling an accepted seat, a time in the past, an address outside Winnipeg, a broken share link (`/shared/not-a-real-link`), or logging in wrongly more than 10 times in a minute (you'll be asked to wait).
+5. **Edge cases worth trying:** a request on a full trip, cancelling an accepted seat, a time in the past, an address outside Winnipeg, or a broken share link (`/shared/not-a-real-link`).
+6. **Last, the rate limit:** log in wrongly more than 10 times in a minute and you'll be asked to wait. Try it at the end: the limit is per network address, so on shared Wi-Fi (campus) it applies to everyone on that network for a minute.
 
 ## Final project summary
 
@@ -78,9 +79,9 @@ Sprint 2 ended with the core loop: post, search, request, accept, hold the payme
 - **Unit tests:** domain rules and use cases in every service with in-memory fakes, and every frontend model, hook and screen with React Testing Library.
 - **Integration tests:** each adapter against the real thing in containers (PostgreSQL + PostGIS, Redis Streams, Mailpit, stripe-mock), each HTTP call between services against canned answers and failures, a workspace test that runs Trips, Payments and Notifications together, and concurrency tests that fire 20 accepts at one seat.
 - **Browser tests:** three Playwright flows in mock mode on every pull request, and a smoke test against the live site after every deploy.
-- **Regression:** the whole suite on every pull request and again on every merge into `develop`: **2,666 backend tests, 669 frontend tests and 3 browser flows**, 3.9 minutes median. A red run can't be merged.
+- **Regression:** the whole suite on every pull request and again on every merge into `develop`: **2,680 backend tests, 669 frontend tests and 3 browser flows**, 3.9 minutes median. A red run can't be merged.
 
-**Coverage** (final release, all passing; [report](docs/testing/testing-strategy.md#final-report-v100), [run](https://github.com/Andrew-Ih/COMP-4350-Group5-GetDrove/actions/runs/47973053017)): **backend 98%** (98.6% of statements; every service 97.8% or more), **frontend 87.9% of lines**. The low frontend numbers are the Next.js pages, the map and Stripe's card field, which only run in a browser; the browser flows exercise them, but Playwright isn't counted in coverage.
+**Coverage** (final release, all passing; [report](docs/testing/testing-strategy.md#final-report-v100), [run](https://github.com/Andrew-Ih/COMP-4350-Group5-GetDrove/actions/runs/47987688353)): **backend 98%** (98.6% of statements; every service 97.8% or more), **frontend 87.9% of lines**. The low frontend numbers are the Next.js pages, the map and Stripe's card field, which only run in a browser; the browser flows exercise them, but Playwright isn't counted in coverage.
 
 **Sprint 2's gaps** ([detail](docs/testing/testing-strategy.md#what-happened-to-the-sprint-2-gaps)): browser tests **added**, in mock mode rather than against the full stack (#435); Stripe's untested paths **fixed** and the sandbox run weekly (#436); startup wiring **fixed** (#437), with running background loops at real times **deferred** on purpose.
 

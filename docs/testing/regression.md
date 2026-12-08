@@ -8,8 +8,8 @@ the merge, or (after a deploy) posts to Discord.
 The kinds of tests and how to run them locally are in the
 [testing strategy](testing-strategy.md); this page is about the regression process around
 them. Numbers below are from the Delivery run for `develop` at the final release
-([run](https://github.com/Andrew-Ih/COMP-4350-Group5-GetDrove/actions/runs/47973053017),
-`080950a`, 7 December 2026) unless a different source is given.
+([run](https://github.com/Andrew-Ih/COMP-4350-Group5-GetDrove/actions/runs/47987688353),
+`55fa6dd`, 7 December 2026, the code released as v1.0.0) unless a different source is given.
 
 ## 1. Which tests are in the regression suite
 
@@ -17,7 +17,7 @@ All of them. There's no separate, smaller regression suite:
 
 | Suite | Tests | What's in it |
 |---|---|---|
-| Backend (pytest) | **2,666 passed**, 7 skipped | Domain and use-case unit tests, adapter tests, API and contract tests for all five services and the shared libraries, and integration tests against real PostgreSQL + PostGIS, Redis and Mailpit (testcontainers). Includes the workspace test that runs Trips, Payments and Notifications together for a failed payment (`tests/integration/`) and the seat concurrency tests (`services/trips/tests/concurrency/`). |
+| Backend (pytest) | **2,680 passed**, 7 skipped | Domain and use-case unit tests, adapter tests, API and contract tests for all five services and the shared libraries, and integration tests against real PostgreSQL + PostGIS, Redis and Mailpit (testcontainers). Includes the workspace test that runs Trips, Payments and Notifications together for a failed payment (`tests/integration/`) and the seat concurrency tests (`services/trips/tests/concurrency/`). |
 | Frontend (Vitest) | **669 passed** in 80 files | Model, hook, component, API-layer and mock-API tests |
 | Smoke test helpers (Playwright project `unit`) | 5 passed | The Winnipeg-time helper the browser smoke test uses |
 | Browser flows (Playwright, `e2e/*.flow.ts`) | 3 | In CI on every pull request, against the web app built in **mock mode** (#435): a rider asks for a seat until the driver accepts, sees it on the trip page and in the bell, and the map draws the trip's route; a rider without a card is sent to add one; a driver accepts a request for the last seat |
@@ -107,7 +107,7 @@ From GitHub Actions in Sprint 3 (19 November to 7 December):
 | What | Time |
 |---|---|
 | CI on a pull request (three jobs in parallel) | **3.9 minutes** median over 232 successful runs; 90% finished within 4.8 minutes (shortest 2.6, longest 6.7) |
-| Backend job | about 4 minutes, of which the tests take **3 min 39 s** (2,666 tests, including starting the containers) |
+| Backend job | about 4 minutes, of which the tests take **4 min** (2,680 tests, including starting the containers) |
 | Frontend job | about 2 minutes, of which the tests take under a minute (669 tests); installing dependencies takes about a minute |
 | Browser flows job | about 2 minutes, most of it building the mock-mode app and installing Chromium; the 3 flows take 37 s |
 | Delivery on `develop` (checks, then building and publishing the images) | **5.2 minutes** median over 74 successful runs (3.4 to 6.3 for 90% of them) |
@@ -173,6 +173,6 @@ If anyone removes the lock or changes how seats are counted, these fail on that 
 
 - CI on a pull request: [run for #432 (payment card)](https://github.com/Andrew-Ih/COMP-4350-Group5-GetDrove/actions/runs/44353361571), both jobs green in 3.1 minutes
 - Delivery on `develop`: [run #33](https://github.com/Andrew-Ih/COMP-4350-Group5-GetDrove/actions/runs/44354061351), checks then the eight images, 6.1 minutes
-- Delivery for the final release: [run](https://github.com/Andrew-Ih/COMP-4350-Group5-GetDrove/actions/runs/47973053017), all three check jobs then the eight images, 6.1 minutes
+- Delivery for the final release: [run](https://github.com/Andrew-Ih/COMP-4350-Group5-GetDrove/actions/runs/47987688353), all three check jobs then the eight images, 5.5 minutes
 - A regression caught before merging: [failed run on the sync for #41](https://github.com/Andrew-Ih/COMP-4350-Group5-GetDrove/actions/runs/44203058951), fixed in [#418](https://github.com/Andrew-Ih/COMP-4350-Group5-GetDrove/pull/418)
 - All runs: [Actions](https://github.com/Andrew-Ih/COMP-4350-Group5-GetDrove/actions)
