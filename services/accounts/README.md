@@ -200,6 +200,10 @@ count shows on the rider's profile (`noShowCount`) and in the internal user look
 departure) adds one to the driver's `late_cancellation_count` in `accounts.reputation`, the
 same way. It shows on the public profile as `lateCancellationCount`.
 
+Neither count is backfilled. `RiderNoShow` and `DriverLateCancellation` events from before
+these handlers were deployed were already acknowledged by the `accounts` consumer group, so
+counts start from the deploy.
+
 ## Blocking and reporting (#173)
 
 Authenticated users can block with `PUT /api/accounts/blocks/{userId}` and unblock
