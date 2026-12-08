@@ -149,8 +149,13 @@ services:
       # reaches Accounts, and the app says to wait a minute. Its own router, so the rest of
       # Accounts (refresh, /me, ...) isn't limited. Traefik is the first thing a request
       # reaches on the server, so the IP it sees is the student's.
+      # Its priority must beat the accounts router's. Traefik's default priority is the
+      # length of the rule, and with getdrove.duckdns.org the accounts rule is exactly 100
+      # characters: at priority 100 the two tied and the accounts router won, so nothing was
+      # limited. 1000 stays ahead of any domain. The smoke test checks the limit after
+      # every deploy.
       - traefik.http.routers.accounts-auth.rule=Host(`${SITE_DOMAIN}`) && (Path(`/api/accounts/auth/login`) || Path(`/api/accounts/auth/signup`) || Path(`/api/accounts/auth/resend-verification`))
-      - traefik.http.routers.accounts-auth.priority=100
+      - traefik.http.routers.accounts-auth.priority=1000
       - traefik.http.routers.accounts-auth.entrypoints=websecure
       - traefik.http.routers.accounts-auth.tls.certresolver=letsencrypt
       - traefik.http.routers.accounts-auth.middlewares=hsts,auth-rate-limit,accounts-strip
