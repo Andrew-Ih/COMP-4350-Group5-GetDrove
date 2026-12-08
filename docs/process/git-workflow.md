@@ -167,7 +167,7 @@ task branches ──PR──▶ develop ──▶ CI + build images (tagged by c
                          ▼
                        main ──▶ deploy to the live site + smoke test
                          │
-                    tag vX.Y.Z ──▶ versioned images on DockerHub (planned for Sprint 3, #189)
+                    tag vX.Y.Z ──▶ versioned images on DockerHub (#189)
 ```
 
 - **`develop` (continuous delivery):** every merge runs the full test suite and builds and publishes deployable images. Nothing reaches the live site yet.

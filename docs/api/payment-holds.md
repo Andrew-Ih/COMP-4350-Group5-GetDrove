@@ -50,7 +50,8 @@ An explicitly injected SavedCardLookup remains available for isolated tests.
    reuses Stripe's idempotent response instead of creating a second hold.
 7. HoldWorker.capture(request_id) captures the same authorized PaymentIntent using
    capture:<request-id>. It persists CAPTURED only after succeeded. Repeating a completed
-   capture does nothing. It is not wired to trip completion until #71 and has no public API.
+   capture does nothing. Since #71 it runs when `TripCompleted` arrives, for each picked-up
+   rider ([ADR 0030](../architecture/adr/0030-charge-on-completion-and-simulated-payouts.md)); it has no public API.
 
 Existing events and OpenAPI shapes are unchanged. No card numbers, client secrets or
 payment-method references are added to event payloads.

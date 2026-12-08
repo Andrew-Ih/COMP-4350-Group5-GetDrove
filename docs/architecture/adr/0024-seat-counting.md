@@ -1,6 +1,6 @@
 # ADR 0024: Seats are taken with one guarded database update
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-11-18
 
 ## Context

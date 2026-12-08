@@ -1,6 +1,6 @@
 # ADR 0025: Holds are placed on a saved card by a background worker, from Trips' events
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-11-18
 
 ## Context
@@ -36,5 +36,5 @@ Riders are charged only after the trip happens, but the money must be secured wh
 **Negative / trade-offs**
 
 - A rider is "accepted" for a moment before their card is held. If the hold then fails, they lose the seat after being told they're in; Notifications explains why. Requiring a saved card first makes this rare.
-- More moving parts in Payments: a worker loop, scheduled holds and a state machine (scheduled, authorized, captured, released, failed). Each transition has tests; the real-Stripe tests are opt-in (see the [testing strategy](../../testing/testing-strategy.md#gaps)).
+- More moving parts in Payments: a worker loop, scheduled holds and a state machine (scheduled, authorized, captured, released, failed). Each transition has tests; the real-Stripe tests are opt-in (see the [testing strategy](../../testing/testing-strategy.md#sprint-2-gaps-as-written-then)).
 - The first production start replays Trips' event history, so accepted seats on upcoming trips get holds scheduled, and riders without a saved card lose those seats (checked before the v0.2.0 release; see [deployment](../../deployment/deployment.md#saved-card-payment-holds-428)).

@@ -17,7 +17,6 @@ test-results.xml
 docs
 web
 github_scripts
-implementation-plan.md
 **/tests
 **/node_modules
 .DS_Store

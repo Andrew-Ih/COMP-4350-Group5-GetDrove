@@ -216,5 +216,6 @@ Our Sprint 3 retro: [docs/retros/sprint3.md](docs/retros/sprint3.md).
 - **Major dependency updates were held back for the release** (#479): openapi-fetch, the Stripe SDK, ESLint, TypeScript and the GitHub Actions, among others. They're the first thing to take after the release.
 - **Testing gaps** ([above](#testing-status)): no end-to-end run through the real services in CI, and Stripe's card field is only checked by hand in a browser.
 - **A rider is told they're in before their card is held.** If the hold then fails, they lose the seat and are told why ([ADR 0025](docs/architecture/adr/0025-payment-holds.md)).
+- **Service-to-service calls carry no token.** `/internal/...` endpoints rely on the gateway never exposing them, which the edge case sweep checks; someone already inside the server's Docker network could call them ([common-security](libs/common-security/README.md#service-to-service-calls)).
 - **Share links can appear in the server's request logs.** Anyone with server access could open an active one until it expires.
 - **Hosting:** a free DuckDNS domain and the Google Cloud trial credit, which runs out in January 2027; emails from our sender sometimes land in spam.

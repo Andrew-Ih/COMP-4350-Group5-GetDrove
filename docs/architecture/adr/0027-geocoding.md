@@ -1,6 +1,6 @@
 # ADR 0027: Typed addresses are looked up with OpenStreetMap's Nominatim, through Routing
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-11-18
 
 ## Context

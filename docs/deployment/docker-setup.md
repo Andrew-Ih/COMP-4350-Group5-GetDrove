@@ -157,7 +157,7 @@ All five services are built from **one** Dockerfile, `infra/docker/python-servic
 
 ### Runtime stage
 
-1. Starts again from a clean `python:3.13-slim` (no uv, no build files).
+1. Starts again from a clean `python:3.13-slim` (no uv, no build files), installs Debian's security updates, and removes the image's own pip, which the service never uses and which carried known vulnerabilities in its bundled packages ([security](../security/README.md)).
 2. Creates a **non-root user** `app`; the container runs as that user.
 3. Copies in only what's needed: the virtual environment, the service's `alembic.ini` and `migrations/`, and `entrypoint.sh`.
 4. Makes all files readable by `app` (files can arrive owner-only depending on the host).
@@ -174,11 +174,11 @@ It uses `exec`, so Uvicorn becomes the container's main process and shuts down c
 
 ### The web app image
 
-`web/Dockerfile` has three stages: `npm ci` from `package-lock.json` (cached until dependencies change), `npm run build`, then a runtime stage on `node:24-alpine` that holds only Next.js' **standalone** server (`.next/standalone`, no `node_modules`) and static files, running as the non-root `node` user with `node server.js` on port 3000. `web/.dockerignore` keeps `node_modules`, `.next`, `.env` files and tests out of the build context.
+`web/Dockerfile` has three stages: `npm ci` from `package-lock.json` (cached until dependencies change), `npm run build`, then a runtime stage on `node:24-alpine` that holds only Next.js' **standalone** server (`.next/standalone`, no `node_modules`) and static files, running as the non-root `node` user with `node server.js` on port 3000. The runtime stage installs Alpine's updates and removes npm, npx and corepack, which the server doesn't need. `web/.dockerignore` keeps `node_modules`, `.next`, `.env` files and tests out of the build context.
 
 ### What's kept out of images
 
-`.dockerignore` excludes `.git`, `.github`, `.venv`, caches, coverage files, `.env` files, `docs/`, `web/`, tests and the implementation plan. This keeps builds fast and ensures local secrets never end up inside an image.
+`.dockerignore` excludes `.git`, `.github`, `.venv`, caches, coverage files, `.env` files, `docs/`, `web/` and tests. This keeps builds fast and ensures local secrets never end up inside an image.
 
 ## 8. Configuration and environment variables
 
