@@ -143,6 +143,22 @@ services:
       - traefik.http.routers.accounts.middlewares=hsts,accounts-strip
       - traefik.http.middlewares.accounts-strip.stripprefix.prefixes=/api/accounts
       - traefik.http.services.accounts.loadbalancer.server.port=8000
+      # Brute-force protection (#190): logging in, signing up and resending the
+      # verification email are limited per IP address, together: 10 requests a minute on
+      # average, at most 10 in a burst. Past that Traefik answers 429 before the request
+      # reaches Accounts, and the app says to wait a minute. Its own router, so the rest of
+      # Accounts (refresh, /me, ...) isn't limited. Traefik is the first thing a request
+      # reaches on the server, so the IP it sees is the student's.
+      - traefik.http.routers.accounts-auth.rule=Host(`${SITE_DOMAIN}`) && (Path(`/api/accounts/auth/login`) || Path(`/api/accounts/auth/signup`) || Path(`/api/accounts/auth/resend-verification`))
+      - traefik.http.routers.accounts-auth.priority=100
+      - traefik.http.routers.accounts-auth.entrypoints=websecure
+      - traefik.http.routers.accounts-auth.tls.certresolver=letsencrypt
+      - traefik.http.routers.accounts-auth.middlewares=hsts,auth-rate-limit,accounts-strip
+      - traefik.http.routers.accounts-auth.service=accounts
+      - traefik.http.routers.accounts.service=accounts
+      - traefik.http.middlewares.auth-rate-limit.ratelimit.average=10
+      - traefik.http.middlewares.auth-rate-limit.ratelimit.period=1m
+      - traefik.http.middlewares.auth-rate-limit.ratelimit.burst=10
 
   trips:
     <<: *service
@@ -154,6 +170,8 @@ services:
       TRIPS_PAYMENTS_URL: http://payments:8000
       TRIPS_ACCOUNTS_URL: http://accounts:8000
       AUTH_JWKS_URL: http://accounts:8000/.well-known/jwks.json
+      TRIPS_SHARE_SECRET: ${TRIPS_SHARE_SECRET:?set in .env}
+      TRIPS_PUBLIC_URL: ${SITE_URL:?set in .env}
     labels:
       - traefik.enable=true
       - traefik.http.routers.trips.rule=Host(`${SITE_DOMAIN}`) && PathPrefix(`/api/trips`) && !PathPrefix(`/api/trips/internal`)
@@ -197,6 +215,9 @@ services:
     environment:
       PAYMENTS_DATABASE_URL: postgresql+asyncpg://payments:${PAYMENTS_DB_PASSWORD}@postgres:5432/getdrove
       PAYMENTS_REDIS_URL: redis://redis:6379/0
+      PAYMENTS_NO_SHOW_PERCENTAGE: ${PAYMENTS_NO_SHOW_PERCENTAGE:-100}
+      PAYMENTS_HOLD_PROCESSING_ENABLED: "true"
+      PAYMENTS_STRIPE_SECRET_KEY: ${PAYMENTS_STRIPE_SECRET_KEY:?Stripe test key required}
       AUTH_JWKS_URL: http://accounts:8000/.well-known/jwks.json
     labels:
       - traefik.enable=true
@@ -224,6 +245,9 @@ services:
       NOTIFICATIONS_SMTP_PASSWORD: ${NOTIFICATIONS_SMTP_PASSWORD:?set in .env}
       # A sender verified in Brevo, e.g. "GetDrove <team@example.com>".
       NOTIFICATIONS_EMAIL_FROM: ${NOTIFICATIONS_EMAIL_FROM:?set in .env}
+      # The demo accounts' addresses are made up: never email them, or Brevo bounces (#415).
+      # They still get in-app notifications.
+      NOTIFICATIONS_EMAIL_SKIP_PATTERNS: '["getdrove.demo.*@myumanitoba.ca"]'
       # Links in emails (e.g. /verify?token=...) open the live site. SITE_URL is the site's
       # one address, set at the top of deploy.yml; each service reads it through its own
       # NOTIFICATIONS_* style setting, like the database passwords above.

@@ -45,7 +45,7 @@ The first build takes a few minutes. After that, code changes rebuild in seconds
 - **Internal endpoints are not exposed:** anything under `/api/<service>/internal` never reaches the service (the web app answers it with a 404). Services call each other directly inside Docker, e.g. `http://routing:8000/internal/...`.
 - **Database:** `postgres/init/20-create-service-schemas.sh` runs once, on first start. It enables PostGIS and creates one database user and one schema per service (`accounts`, `trips`, `routing`, `payments`, `notifications`). Each user can only create and read tables in its own schema. To run it again, delete the data with `docker compose down -v`.
 - **Migrations:** each service container runs `alembic upgrade head` before starting, so `docker compose up` always gives you an up-to-date database. Set `RUN_MIGRATIONS=false` on a service to skip this.
-- **Images:** all five services use one Dockerfile, `docker/python-service.Dockerfile`, with a `SERVICE` build argument. It installs dependencies from `uv.lock` in a cached layer, then copies the code, and runs as a non-root user.
+- **Images:** all five services use one Dockerfile, `docker/python-service.Dockerfile`, with a `SERVICE` build argument. It installs dependencies from `uv.lock` in a cached layer, then copies the code, and runs as a non-root user, without pip ([Local Docker setup](../docs/deployment/docker-setup.md#7-the-service-image)).
 
 ## Running one service outside Docker
 
@@ -68,6 +68,21 @@ GATEWAY_PORT=8000
 ```
 
 The passwords here are for local development only. The live server sets its own in a `.env` file that is never committed.
+
+## Admins
+
+Admins approve drivers. Give or take away the role with the Accounts commands, run where
+Accounts runs (on the live server, from `/opt/getdrove` with
+`docker compose -f docker-compose.prod.yml exec ...`):
+
+```bash
+docker compose exec accounts python -m accounts.infrastructure.make_admin ada@myumanitoba.ca
+docker compose exec accounts python -m accounts.infrastructure.remove_admin ada@myumanitoba.ca
+```
+
+Both take effect at the account's next token refresh: a session that's already open keeps
+its old role for up to 15 minutes. `remove_admin` won't remove the last admin. More in the
+[Accounts README](../services/accounts/README.md#making-an-admin).
 
 ## Common problems
 

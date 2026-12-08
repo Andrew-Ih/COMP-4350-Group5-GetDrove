@@ -21,6 +21,15 @@ class OwnTripError(DomainError):
         super().__init__(detail)
 
 
+class BlockedError(DomainError):
+    status = 403
+    code = "blocked"
+    title = "Seat request blocked"
+
+    def __init__(self, detail: str = "You cannot request a seat on this trip.") -> None:
+        super().__init__(detail)
+
+
 class TripNotOpenError(DomainError):
     status = 409
     code = "trip_not_open"

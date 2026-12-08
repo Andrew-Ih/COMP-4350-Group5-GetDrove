@@ -16,7 +16,7 @@
 - We aim for everyone to contribute equally, so the team checks at planning that the work is balanced across members.
 - Each backend service has an owner who is responsible for it end to end and chooses the tools used inside it. Other members still contribute to any service; the owner reviews changes to it.
 
-Provisional owners, based on each member's individual goals. The team will confirm or change these before Sprint 1 development begins.
+Owners, chosen in Sprint 0 from each member's individual goals and kept for the whole project:
 
 | Service | Owner |
 |---|---|
@@ -38,7 +38,7 @@ Provisional owners, based on each member's individual goals. The team will confi
 
 ## Integrating contributions
 
-All work is integrated through pull requests, reviewed by at least one teammate, with CI checks passing: each task into its user story's feature branch, and each finished story into `develop`. Work that isn't part of a story goes straight into `develop`. At the end of each iteration, `develop` is released to `main` through a release branch. See the [Git workflow](git-workflow.md) and [code review practices](code-review.md).
+All work is integrated through pull requests, reviewed by at least one teammate, with CI checks passing: every task goes straight into `develop` on a short-lived branch, and a story is done when all its tasks are merged. At the end of each iteration, `develop` is released to `main` through a release branch. See the [Git workflow](git-workflow.md) and [code review practices](code-review.md).
 
 ## Adapting assignments
 
@@ -71,7 +71,7 @@ Board columns and what they mean:
 | Todo | Scheduled for the current iteration and ready to be picked up |
 | In Progress | Someone is assigned and actively working on it |
 | In Review | A pull request is open and waiting for review |
-| Done | Merged (a task into its story's feature branch, anything else into `develop`) and meets the Definition of Done |
+| Done | Merged into `develop` and meets the Definition of Done |
 
 Rules:
 
@@ -80,7 +80,7 @@ Rules:
 - When you open a pull request for it, move the issue to In Review. If changes are requested, it stays in In Review until the pull request is merged.
 - Don't work on something that has no issue. If it's needed, create the issue first.
 - Small stories with no tasks are worked on directly; larger ones are worked on task by task.
-- When all of a story's acceptance criteria are checked off and its feature branch is merged into `develop`, close the story.
+- When all of a story's tasks are merged into `develop` and its acceptance criteria are checked off, close the story.
 
 ## Estimation
 
@@ -90,7 +90,7 @@ Each issue is sized S, M, or L in the project's Size field: S is under half a da
 
 In our working agreement, a task is done when the team approves it by consensus. In practice, that approval is given through the review process, and an issue is done when:
 
-- [ ] The code is merged through an approved pull request: a task into its story's feature branch, a story (or work outside a story) into `develop`
+- [ ] The code is merged into `develop` through an approved pull request
 - [ ] All acceptance criteria (for stories) are met and checked off
 - [ ] Tests are written and passing
 - [ ] Linting and formatting pass

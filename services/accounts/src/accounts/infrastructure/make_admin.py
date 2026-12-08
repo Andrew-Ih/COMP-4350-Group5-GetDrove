@@ -12,17 +12,18 @@ on the server can make an admin.
 import asyncio
 import sys
 
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from accounts.adapters.persistence.unit_of_work import SqlUnitOfWork
 from accounts.application.admin import MakeAdmin
 from accounts.domain.user import User
+from accounts.infrastructure.database import create_database_engine
 from accounts.infrastructure.settings import get_settings
 from common_web import DomainError
 
 
 async def make_admin(email: str) -> User:
-    engine = create_async_engine(get_settings().database_url)
+    engine = create_database_engine(get_settings().database_url)
     try:
         uow = SqlUnitOfWork(async_sessionmaker(engine, expire_on_commit=False))
         return await MakeAdmin(uow)(email)

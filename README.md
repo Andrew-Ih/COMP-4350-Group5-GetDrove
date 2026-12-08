@@ -6,7 +6,7 @@
 
 GetDrove is a carpooling platform for University of Manitoba students commuting to the Fort Garry campus. Drivers post their commute, the system works out their real driving route and shows the trip to students along it, and drivers see how many extra minutes each rider would add before accepting. Riders get a confirmed seat, a private pickup point, a pickup time and ETA, and a fair share of the cost based on how far they rode. Every user is a verified UofM student.
 
-> **Sprint 0:** see [sprint0.md](sprint0.md) for this milestone's planning and setup work.
+> **Final release (Sprint 3):** see [sprint3.md](sprint3.md) for the finished product, evaluator accounts and a tour. Live site: https://getdrove.duckdns.org
 
 ## Core features
 
@@ -29,7 +29,7 @@ Each feature links to its GitHub issue, which contains its user stories and acce
 | Name | GitHub | Team role |
 |---|---|---|
 | Chimdindu Iwuchukwu (Chimdi) | [@chimd111](https://github.com/chimd111) | Project Coordinator |
-| Andrew Ihenacho | [@Andrew-Ih](https://github.com/Andrew-Ih) | GitHub Manager |
+| Andrew Iheanacho | [@Andrew-Ih](https://github.com/Andrew-Ih) | GitHub Manager |
 | Daniel Nwogo | [@nigerianpickle](https://github.com/nigerianpickle) | Documentation Lead |
 | Farouk Amusat (Fola) | [@Folariin](https://github.com/Folariin) | Task Leader |
 | Kelvin Enobie | [@KelzIv](https://github.com/KelzIv) | Quality Checker |
@@ -55,9 +55,13 @@ Everyone is a developer; these roles are additional responsibilities. See the [w
 - [API contracts](contracts/README.md)
 - [Monorepo structure](docs/architecture/monorepo.md)
 
-**Testing**
+**Testing, performance and security**
 
-- [Testing strategy](docs/testing/testing-strategy.md)
+- [Testing strategy](docs/testing/testing-strategy.md) (coverage and gaps)
+- [Regression testing](docs/testing/regression.md)
+- [Edge case sweep](docs/testing/edge-case-sweep.md)
+- [Load test](docs/performance/load-test-sprint3.md) and [profiling trip search](docs/performance/profiling-search.md)
+- [Security scanning](docs/security/README.md)
 
 **Deployment**
 
@@ -79,6 +83,12 @@ Everyone is a developer; these roles are additional responsibilities. See the [w
 
 - [Sprint 0: Planning and setup](sprint0.md)
 - [Sprint 1: The first working slice](sprint1.md)
+- [Sprint 2: The core loop](sprint2.md)
+- [Sprint 3: The finished product](sprint3.md)
+
+The original [implementation plan](docs/archive/implementation-plan.md) from Sprint 0 is archived.
+
+Retros: [Sprint 1](docs/retros/sprint1.md) · [Sprint 2](docs/retros/sprint2.md) · [Sprint 3](docs/retros/sprint3.md) · [Feedback close-out](docs/retros/feedback.md)
 
 ## Getting started
 

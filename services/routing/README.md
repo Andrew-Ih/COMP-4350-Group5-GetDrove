@@ -130,6 +130,64 @@ It fails fast, because Trips calls it while the rider waits. The call to OSRM wa
 
 It needs a logged-in user (401 otherwise), returns 404 `route_not_found` for a trip with no route, and 422 for an ID that isn't a UUID.
 
+### Finding a place by its address (#257, ADR 0027)
+
+`POST /places` (gateway: `POST /api/routing/places`) with `{ "query": "750 Osborne St" }` lets riders and drivers choose their area by typing instead of tapping the map. It returns up to 5 `{ label, lat, lng }` matches inside the map's area (the OSRM `BBOX`), best first, or an empty list.
+
+It asks OpenStreetMap's public geocoder, [Nominatim](https://nominatim.org/release-docs/latest/api/Search/), keeping to its [usage policy](https://operations.osmfoundation.org/policies/nominatim/) (`adapters/nominatim.py`):
+
+- **Bounded to Winnipeg:** `viewbox` with `bounded=1`, Canada only, and the use case drops anything outside the map anyway.
+- **At most 1 request a second** for the whole service (`ROUTING_GEOCODER_MIN_INTERVAL_SECONDS`), measured between the moments requests are sent: callers go through one at a time and the clock is read again after every wait, so a late wakeup never lets two through together. A search that would wait longer than `ROUTING_GEOCODER_MAX_WAIT_SECONDS` (3) is answered 503 instead.
+- **Cached:** the same search again (spaces and case ignored) is answered from memory for an hour, up to 500 searches (`ROUTING_PLACES_CACHE_TTL_SECONDS`, `ROUTING_PLACES_CACHE_MAX_ENTRIES`). Expired searches are removed on every search and once a minute, so a typed address doesn't stay in memory past its hour while no one searches. Failures aren't cached.
+- **Identified:** every request sends `ROUTING_GEOCODER_USER_AGENT`.
+- **Private:** a POST, so the address is never in one of our URLs, and nothing logs it. The cache lives only in the process's memory.
+
+Locally it calls the real Nominatim too (`ROUTING_GEOCODER_URL`), so it needs internet access; the tests use fakes.
+
+| Status | Code | When |
+|---|---|---|
+| 401 | `unauthorized` | No valid access token |
+| 422 | `invalid_input` | `query` shorter than 3 or longer than 200 characters (after trimming) |
+| 503 | `geocoding_unavailable` | Nominatim is down, errors, is too slow (`ROUTING_GEOCODER_TIMEOUT_SECONDS`, 3), answers something unexpected, or too many searches are waiting |
+
+### A trip's pickup plan (#160, #161, ADR 0029)
+
+`GET /internal/trips/{tripId}/pickup-plan`, called by Trips for the trip day: the accepted
+riders in pickup order, each with a planned time from OSRM's driving durations, and the
+planned arrival. The plan is stored in Routing's database and worked out again from every
+accepted stop whenever Trips' events change who's riding, so events in any order give the
+same plan. On `TripStarted` it's fixed (`fixed: true`) and never recomputed. A trip with no
+route or plan is `404 trip_not_found`; if OSRM can't answer, `503 routing_engine_unavailable`,
+and Trips then shows the trip day without times
+([ADR 0029](../../docs/architecture/adr/0029-pickup-plan-in-routing.md)).
+
+### The walking route to a pickup (#471)
+
+`POST /walk` (gateway `POST /api/routing/walk`, login required) returns the walking route
+from the rider to their pickup along streets and paths (OSRM's foot profile), so the map
+draws the real walk instead of a straight line. It's a POST so the rider's location is never
+in a URL, and it isn't stored or logged. The frontend falls back to a straight line on an
+error.
+
+### Performance (#192)
+
+Profiling search under load ([report](../../docs/performance/profiling-search.md)) led to:
+
+- **A road-name cache** (`RoadNameCache` in `adapters/osrm.py`): OSRM's nearest named road
+  for each pickup point, shared by every request. It keeps "no named road" answers too, never
+  failures, and holds at most `ROUTING_ROAD_NAME_CACHE_POINTS` points (default 50,000), least
+  recently used dropped first.
+- **More open connections to OSRM:** `ROUTING_OSRM_MAX_CONNECTIONS` (default 100) per OSRM
+  client, instead of httpx's 20.
+
 ## Events
 
-_Published and consumed events, linking to `contracts/events/`._
+Routing consumes Trips' and Payments' events (consumer group `routing`), each handled once:
+
+| Event | What Routing does |
+|---|---|
+| `RequestAccepted`, `RequestDeclined`, `RequestCancelled`, `PaymentFailed`, `TripCancelled` | Forgets the trip's cached detour plans, and works the pickup plan out again |
+| `TripStarted` | Fixes the pickup plan |
+| `TripCompleted` | Marks the trip as over, so a late event can't change its plan |
+
+Routing publishes no events.

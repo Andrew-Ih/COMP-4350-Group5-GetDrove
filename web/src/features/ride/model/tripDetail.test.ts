@@ -40,6 +40,8 @@ const priya: DriverProfile = {
   tripCount: 61,
   isDriver: true,
   vehicle: { make: "Honda", model: "Civic", colour: "Grey" },
+  noShowCount: 0,
+  lateCancellationCount: 0,
 };
 
 describe("availability", () => {
@@ -83,6 +85,11 @@ describe("driverLine", () => {
     expect(driverLine(priya, { make: "Honda", model: "Civic", colour: "Grey", plate: "ABC123" })).toBe(
       "★ 4.9 · Grey Honda Civic · ABC123",
     );
+  });
+
+  it("adds the driver's late cancellations when there are any", () => {
+    expect(driverLine({ ...priya, lateCancellationCount: 1 }, null)).toBe("★ 4.9 · Grey Honda Civic · 1 late cancellation");
+    expect(driverLine({ ...priya, lateCancellationCount: 3 }, null)).toBe("★ 4.9 · Grey Honda Civic · 3 late cancellations");
   });
 
   it("calls a driver without ratings a new driver", () => {

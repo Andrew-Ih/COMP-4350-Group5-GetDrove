@@ -63,6 +63,35 @@
     "autoAccepted": {
       "title": "Autoaccepted",
       "type": "boolean"
+    },
+    "pickupLat": {
+      "anyOf": [
+        {
+          "maximum": 90,
+          "minimum": -90,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Where the rider's point on the route is, so Routing can plan the pickup order and times (#160). Null in events published before it was added.",
+      "title": "Pickuplat"
+    },
+    "pickupLng": {
+      "anyOf": [
+        {
+          "maximum": 180,
+          "minimum": -180,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Pickuplng"
     }
   },
   "required": [

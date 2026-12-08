@@ -106,7 +106,7 @@ Coordinates are `[longitude, latitude]` (GeoJSON order, the reverse of how they'
 
 ## Building against the mock API
 
-`npm run dev:mock` (or `NEXT_PUBLIC_API_MOCKING=enabled` in `.env.local`) serves fake responses for the Sprint 1 endpoints from `src/shared/mocks/` using [MSW](https://mswjs.io/), so a page can be built before its endpoint exists. The fake data is typed against the contracts, so it can't drift from the real API. Special inputs trigger the error states (e.g. signing up with a non-UofM email); they're listed at the top of `src/shared/mocks/handlers.ts`. Add a handler there when you start a page whose endpoint isn't ready. Tests use the same handlers through `src/shared/mocks/server.ts`.
+`npm run dev:mock` (or `NEXT_PUBLIC_API_MOCKING=enabled` in `.env.local`) serves fake responses for every endpoint the app calls, from `src/shared/mocks/` using [MSW](https://mswjs.io/), so a page can be built before its endpoint exists. The fake data is typed against the contracts, so it can't drift from the real API. Special inputs trigger the error states (e.g. signing up with a non-UofM email); they're listed at the top of `src/shared/mocks/handlers.ts`. Add a handler there when you start a page whose endpoint isn't ready. Tests use the same handlers through `src/shared/mocks/server.ts`.
 
 ## Calling the backend
 
@@ -133,6 +133,7 @@ await unwrap(tripsApi.POST("/", { body: { /* typed */ } })); // typed request bo
 | `NEXT_PUBLIC_API_MOCKING` | `disabled` | `enabled` serves the mock API in the browser |
 | `NEXT_PUBLIC_API_BASE_URL` | `/api` | Base URL of the APIs, as the browser sees it |
 | `API_PROXY_URL` | `http://localhost` | Where `npm run dev` forwards `/api/*` |
+| `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | empty | Stripe's publishable **test** key (`pk_test_...`) for the Add card form; without it the form says card payments aren't set up. Not needed with mocking on |
 
 Put local overrides in `web/.env.local` (gitignored); `.env.example` lists them. Anything starting with `NEXT_PUBLIC_` is built into the JavaScript that browsers download, so never put secrets in it.
 
@@ -147,19 +148,32 @@ Put local overrides in `web/.env.local` (gitignored); `.env.example` lists them.
 | Icons | lucide-react |
 | Mock API | MSW |
 | Forms and validation | React Hook Form + Zod (`zodResolver`); rules mirror the contract's limits |
-| Tests | Vitest + Testing Library |
+| Card entry | Stripe Elements (`@stripe/react-stripe-js`) |
+| Tests | Vitest + Testing Library; Playwright for the browser flows (`e2e/`) |
 
-## Pages so far
+## Pages
+
+Every page except sign-up, login, verify, the shared-trip page and `/status` needs a login (it sends you to `/login?next=...`).
 
 | Page | What it does |
 |---|---|
-| `/signup` | Sign up with first name, last name, UofM email and a password of 10+ characters; then "Check your email" with a resend button |
-| `/login` | Log in, then go to `/ride`, or to `?next=/path` (only paths on this site). Wrong email or password gets one message; an unverified email gets a "send a new link" button. See [Staying logged in](#staying-logged-in) |
-| `/ride` | Rider home (logged in only): choose your area by tapping the map or "use my location", to or from campus, and arrive-by / leave-after time; **Find rides** opens `/ride/results` with exactly the search contract's `lat`, `lng`, `direction` and `time`. `/ride?lat&lng&direction&time` starts from that search ("Change search" on the results) |
-| `/ride/results?lat&lng&direction&time` | Search results (logged in only): each trip's departure, arrival, seats left, walk to the pickup point and the rider's share (or "Price unavailable"), sortable by soonest, cheapest or shortest walk. The map shows every trip's route (the selected one green, the rest grey) and pickup point; it fits them once per search and holds still while you choose trips or sort. Empty, "matching unavailable" (with Try again), session-ended and incomplete-link states |
-| `/drive/new` | Post a one-off trip (logged in only): to or from campus, your end chosen on the map or with "use my location" (saved as a neighbourhood label like "Wolseley area", never an address), date, departure time and 1–6 seats. The route is worked out when the trip is posted, so the confirmation then shows the arrival time, driving time, distance and the route on the map. Before posting, it checks your upcoming trips (`GET /api/trips/mine?role=driver`) and warns if the new one clashes with one of them |
-| `/trips`, `/notifications` | Placeholders (logged in only) for screens the header already links to: "Coming in Sprint 2" and a button back to `/ride`. My trips (#131) and notifications replace them |
-| `/verify?token=…` | The page the verification email links to: verified, expired (with a form for a new link), or not valid |
+| `/signup`, `/login`, `/verify?token=…` | Sign up with a UofM email; log in (to `/ride`, or `?next=`); the verification page, which verifies and logs you in when you press **Verify my email** (never on load, #511) |
+| `/ride` | Rider home: your area (map, "use my location" or a typed address in the pickup row), to or from campus, and the time |
+| `/ride/results` | Search results with each trip's times, seats, walk and your share, sortable; the map shows every route and pickup |
+| `/ride/trip/[tripId]` | Trip detail: the part of the route you'd ride, your pickup and the walk to it, the price, the car once you're accepted, and asking for, or cancelling, a seat |
+| `/ride/trip/[tripId]/day` | The rider's trip day: status, pickup time and ETA, the car, trip chat, sharing the trip, report or block |
+| `/drive/new` | Post a one-off or recurring trip, with a clash warning against your other trips |
+| `/drive/trips/[tripId]` | The driver's trip: requests with the minutes each adds, accept and decline, accepted riders, cancelling |
+| `/drive/trips/[tripId]/day` | The driver's trip day: start, mark each rider picked up or a no-show, complete, then rate |
+| `/drive/earnings` | Earnings: pending and paid out, a weekly chart and each trip's charges |
+| `/trips` | My trips: upcoming and past rides and drives, and the rating prompt |
+| `/trips/[tripId]/chat` | The trip chat (driver and accepted riders) |
+| `/notifications` | Every notification (the bell shows the latest) |
+| `/account/profile`, `/account/card`, `/account/driver`, `/account/auto-accept`, `/account/blocked` | Your profile and ratings; your payment card (add, replace, remove); your driver application; auto-accept rules; people you've blocked |
+| `/admin/drivers` | Driver applications, for admins: open documents, approve or reject with a reason |
+| `/shared/[token]` | The public page for a shared trip (no login) |
+| `/status` | Whether each service is up |
+| `/design`, `/design/layout` | The design system's colours, text styles and components, for developers |
 
 With `npm run dev:mock`, `/verify?token=expired` and `/verify?token=used` show the error states, logging in with password `wrong` or as `unverified@myumanitoba.ca` shows the login errors, searching for a time ending in `:05` or `:55` shows "no trips" or "matching unavailable", and posting a trip that departs at a time ending in `:55` shows "route couldn't be worked out".
 

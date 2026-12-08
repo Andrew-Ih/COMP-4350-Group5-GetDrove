@@ -8,7 +8,7 @@ from uuid import UUID, uuid4
 import httpx
 import pytest
 
-from trips.adapters.payments import HTTPPricingService
+from trips.adapters.payments import MAX_BATCH_QUOTES, HTTPPricingService
 from trips.adapters.routing import MAX_MATCH_TRIPS, HTTPRoutingService
 from trips.domain.errors import PricingUnavailableError, RoutingUnavailableError
 from trips.domain.values import Location, Point, Quote, TripMatch
@@ -208,3 +208,80 @@ async def test_quote_timeout_is_pricing_unavailable() -> None:
 
     with pytest.raises(PricingUnavailableError):
         await quote(handler)
+
+
+# ---------------------------------------------------------------- Payments: batch quotes (#192)
+
+
+def batch_quotes(request: httpx.Request) -> httpx.Response:
+    """Payments' batch answer: d meters costs d // 10 cents."""
+    distances = json.loads(request.content)["distancesMeters"]
+    quotes = [
+        {"amountCents": d // 10, "currency": "CAD", "explanation": f"{d} m"} for d in distances
+    ]
+    return httpx.Response(200, json={"quotes": quotes})
+
+
+async def quote_many(handler: Handler, distances: list[int]) -> list[Quote]:
+    async with httpx.AsyncClient(
+        transport=httpx.MockTransport(handler), base_url="http://payments:8000"
+    ) as client:
+        return await HTTPPricingService(client).quote_many(distances)
+
+
+async def test_quote_many_prices_every_distance_in_one_call() -> None:
+    requests: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        return batch_quotes(request)
+
+    result = await quote_many(handler, [4000, 900, 12000])
+
+    [request] = requests
+    assert request.url.path == "/internal/quotes/batch"
+    assert json.loads(request.content) == {"distancesMeters": [4000, 900, 12000]}
+    assert result == [
+        Quote(400, "CAD", "4000 m"),
+        Quote(90, "CAD", "900 m"),
+        Quote(1200, "CAD", "12000 m"),
+    ]
+
+
+async def test_quote_many_splits_what_payments_takes_in_one_call() -> None:
+    sizes: list[int] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        sizes.append(len(json.loads(request.content)["distancesMeters"]))
+        return batch_quotes(request)
+
+    distances = list(range(1000, 1000 + MAX_BATCH_QUOTES + 5))
+    result = await quote_many(handler, distances)
+
+    assert sizes == [MAX_BATCH_QUOTES, 5]
+    assert [q.amount_cents for q in result] == [d // 10 for d in distances]
+
+
+async def test_quote_many_with_the_wrong_number_of_quotes_is_pricing_unavailable() -> None:
+    """Prices matched to trips by position: a short answer would put prices on the wrong
+    trips, so it counts as no answer."""
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        quote = {"amountCents": 100, "currency": "CAD", "explanation": "1 km"}
+        return httpx.Response(200, json={"quotes": [quote]})
+
+    with pytest.raises(PricingUnavailableError):
+        await quote_many(handler, [1000, 2000])
+
+
+@pytest.mark.parametrize(
+    "response",
+    [
+        httpx.Response(503, json={"code": "unavailable"}),
+        httpx.Response(422, json={"code": "invalid_input"}),
+        httpx.Response(200, json={"quotes": [{"amountCents": "free"}]}),
+    ],
+)
+async def test_quote_many_failure_is_pricing_unavailable(response: httpx.Response) -> None:
+    with pytest.raises(PricingUnavailableError):
+        await quote_many(lambda request: response, [1000])

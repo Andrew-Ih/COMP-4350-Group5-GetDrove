@@ -47,12 +47,42 @@ describe("AppHeader", () => {
     expect(bell).not.toHaveAttribute("aria-current");
   });
 
-  it("links to the driver status from the account menu", async () => {
+  it("links to the payment card, driver status, auto-accept and earnings from the account menu", async () => {
     renderWithProviders(<AppHeader userName="Priya" />);
 
     await userEvent.click(screen.getByRole("button", { name: "Account" }));
 
+    expect(screen.getByRole("menuitem", { name: "Your profile" })).toHaveAttribute("href", "/account/profile");
+    expect(screen.getByRole("menuitem", { name: "Payment card" })).toHaveAttribute("href", "/account/card");
     expect(screen.getByRole("menuitem", { name: "Driver status" })).toHaveAttribute("href", "/account/driver");
+    expect(screen.getByRole("menuitem", { name: "Auto-accept" })).toHaveAttribute("href", "/account/auto-accept");
+    expect(screen.getByRole("menuitem", { name: "Blocked people" })).toHaveAttribute("href", "/account/blocked");
+    expect(screen.getByRole("menuitem", { name: "Earnings" })).toHaveAttribute("href", "/drive/earnings");
+
+    await userEvent.click(screen.getByRole("button", { name: "Open menu" }));
+    expect(screen.getByRole("link", { name: "Earnings" })).toHaveAttribute("href", "/drive/earnings");
+  });
+
+  it("links admins to the driver applications", async () => {
+    renderWithProviders(<AppHeader userName="Priya" isAdmin />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Account" }));
+    expect(screen.getByRole("menuitem", { name: "Driver applications" })).toHaveAttribute("href", "/admin/drivers");
+
+    // Opening the mobile menu closes the account menu, so only the mobile link is left.
+    await userEvent.click(screen.getByRole("button", { name: "Open menu" }));
+    expect(screen.getByRole("link", { name: "Driver applications" })).toHaveAttribute("href", "/admin/drivers");
+  });
+
+  it("doesn't show the driver applications to other students", async () => {
+    renderWithProviders(<AppHeader userName="Priya" />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Account" }));
+    expect(screen.getByRole("menuitem", { name: "Payment card" })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "Driver applications" })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Open menu" }));
+    expect(screen.queryByRole("link", { name: "Driver applications" })).not.toBeInTheDocument();
   });
 
   it("shows the app's notification bell when it's given one", () => {

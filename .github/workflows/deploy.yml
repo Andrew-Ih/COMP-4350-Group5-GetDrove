@@ -171,17 +171,23 @@ jobs:
           TRIPS_DB_PASSWORD: ${{ secrets.TRIPS_DB_PASSWORD }}
           ROUTING_DB_PASSWORD: ${{ secrets.ROUTING_DB_PASSWORD }}
           PAYMENTS_DB_PASSWORD: ${{ secrets.PAYMENTS_DB_PASSWORD }}
+          PAYMENTS_STRIPE_SECRET_KEY: ${{ secrets.PAYMENTS_STRIPE_SECRET_KEY }}
           NOTIFICATIONS_DB_PASSWORD: ${{ secrets.NOTIFICATIONS_DB_PASSWORD }}
           ACCOUNTS_JWT_PRIVATE_KEY: ${{ secrets.ACCOUNTS_JWT_PRIVATE_KEY }}
           NOTIFICATIONS_SMTP_USERNAME: ${{ secrets.NOTIFICATIONS_SMTP_USERNAME }}
           NOTIFICATIONS_SMTP_PASSWORD: ${{ secrets.NOTIFICATIONS_SMTP_PASSWORD }}
           NOTIFICATIONS_EMAIL_FROM: ${{ secrets.NOTIFICATIONS_EMAIL_FROM }}
+          TRIPS_SHARE_SECRET: ${{ secrets.TRIPS_SHARE_SECRET }}
         run: |
           for name in POSTGRES_PASSWORD ACCOUNTS_DB_PASSWORD TRIPS_DB_PASSWORD ROUTING_DB_PASSWORD \
-                      PAYMENTS_DB_PASSWORD NOTIFICATIONS_DB_PASSWORD ACCOUNTS_JWT_PRIVATE_KEY \
-                      NOTIFICATIONS_SMTP_USERNAME NOTIFICATIONS_SMTP_PASSWORD NOTIFICATIONS_EMAIL_FROM; do
+                      PAYMENTS_DB_PASSWORD PAYMENTS_STRIPE_SECRET_KEY NOTIFICATIONS_DB_PASSWORD ACCOUNTS_JWT_PRIVATE_KEY \
+                      NOTIFICATIONS_SMTP_USERNAME NOTIFICATIONS_SMTP_PASSWORD NOTIFICATIONS_EMAIL_FROM TRIPS_SHARE_SECRET; do
             if [ -z "${!name}" ]; then echo "::error::GitHub secret $name is not set"; exit 1; fi
           done
+          case "$PAYMENTS_STRIPE_SECRET_KEY" in
+            sk_test_*) ;;
+            *) echo "::error::PAYMENTS_STRIPE_SECRET_KEY must be a test key"; exit 1 ;;
+          esac
           # Not secrets: the live site's address and certificate contact, set at the top of this file.
           for name in SITE_DOMAIN SITE_URL ACME_EMAIL; do
             if [ -z "${!name}" ]; then echo "::error::$name is not set at the top of deploy.yml"; exit 1; fi
@@ -195,7 +201,9 @@ jobs:
             echo "TRIPS_DB_PASSWORD=$TRIPS_DB_PASSWORD"
             echo "ROUTING_DB_PASSWORD=$ROUTING_DB_PASSWORD"
             echo "PAYMENTS_DB_PASSWORD=$PAYMENTS_DB_PASSWORD"
+            printf "PAYMENTS_STRIPE_SECRET_KEY='%s'\n" "$PAYMENTS_STRIPE_SECRET_KEY"
             echo "NOTIFICATIONS_DB_PASSWORD=$NOTIFICATIONS_DB_PASSWORD"
+            echo "TRIPS_SHARE_SECRET=$TRIPS_SHARE_SECRET"
             # The PEM key on one line, with \n for each line break; Compose turns them back
             # into line breaks inside double quotes.
             printf 'ACCOUNTS_JWT_PRIVATE_KEY="%s"\n' "$(printf '%s' "$ACCOUNTS_JWT_PRIVATE_KEY" | awk 'NR > 1 { printf "\\n" } { printf "%s", $0 }')"
@@ -258,7 +266,7 @@ jobs:
     name: Smoke test
     needs: deploy
     if: always() && (needs.deploy.result == 'success' || inputs.test_alert)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04 # Playwright 1.55 can't install Chromium on 26.04 (ubuntu-latest since Nov 2026)
     timeout-minutes: 10
     # For the demo accounts' password (DEMO_ACCOUNT_PASSWORD), the same one the seed uses.
     environment:

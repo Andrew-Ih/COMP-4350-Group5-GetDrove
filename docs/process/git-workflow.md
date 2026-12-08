@@ -2,37 +2,26 @@
 
 > Part of the [team process docs](../../CONTRIBUTING.md). Back to [README](../../README.md).
 
-We use **Git Flow**, with a feature branch for each user story. Nobody pushes directly to `main`, `develop` or a feature branch; every change reaches them through a pull request.
+We use **short-lived task branches straight from `develop`**, plus release and hotfix branches for `main`. Nobody pushes directly to `main` or `develop`; every change reaches them through a pull request.
+
+We used a feature branch per user story until Sprint 2. Stories that ran for a week fell behind `develop`, needed repeated sync pull requests, and held back work that other stories depended on, so from Sprint 3 every task goes straight into `develop` ([Sprint 2 retro](../retros/sprint2.md#what-well-change-for-sprint-3), #477).
 
 ## Branches
 
 | Branch | Created from | Merged into | Purpose |
 |---|---|---|---|
 | `main` | — | — | Released, stable code only. **Every merge deploys the live site.** Every commit on `main` is a tagged release. |
-| `develop` | `main` (once) | — | Integration branch. Finished stories come together here. Every merge runs the full test suite and publishes deployable images (it does not change the live site). |
-| `feature/*` | `develop` | `develop` | One branch per user story. The story's tasks are merged into it, and it's merged into `develop` once the story is done. Created by the GitHub Manager at the start of the sprint. |
-| `task/*`, `fix/*`, etc. | the story's `feature/*` branch | the same `feature/*` branch | One branch per task or bug in a user story. |
-| `task/*`, `docs/*`, etc. (not in a story) | `develop` | `develop` | Work that isn't part of a user story: CI, docs, process, sprint wrap-up. |
+| `develop` | `main` (once) | — | Integration branch. Every task comes together here as soon as it's reviewed. Every merge runs the full test suite and publishes deployable images (it does not change the live site). |
+| `task/*`, `fix/*`, `docs/*`, etc. | `develop` | `develop` | One branch per task or bug, merged within a few days. A user story is done when all of its tasks are merged; the project board, not a branch, tracks the story. |
 | `release/*` | `develop` | `main` **and** `develop` | Preparing a release: final bug fixes, version number, release notes. |
 | `hotfix/*` | `main` | `main` **and** `develop` | Urgent fixes to released code that can't wait for the next release. |
 
-`main` is the repository's default branch, so the repository page shows the latest release and the milestone submissions. Day-to-day work still happens on feature branches and `develop`, which means:
+`main` is the repository's default branch, so the repository page shows the latest release and the milestone submissions. Day-to-day work still happens on task branches and `develop`, which means:
 
-- **New pull requests target `main` by default.** When you open a pull request from a work branch, change the **base** branch to the branch you started from: the story's `feature/*` branch, or `develop` for work outside a story. Reviewers should check the base branch too.
+- **New pull requests target `main` by default.** When you open a pull request from a work branch, change the **base** branch to `develop`. Reviewers should check the base branch too.
 - **`Closes #…` only closes the issue automatically when the change reaches `main`** (in the next release). After merging a work branch, close its issue yourself, or leave it to close with the release; the project board moves the card to Done when the pull request is merged either way.
 
 ## Branch names
-
-Feature branches use the user story's issue number:
-
-```
-feature/<story-number>-<short-description>
-```
-
-```
-feature/34-request-a-seat
-feature/150-payment-card
-```
 
 Work branches use the task's issue number:
 
@@ -41,18 +30,18 @@ Work branches use the task's issue number:
 ```
 
 ```
-task/140-trip-detail
+task/156-trip-status-endpoints
 fix/57-chat-access-after-removal
-docs/12-api-readme
+docs/477-git-workflow
 ```
 
-Types: `task`, `fix`, `refactor`, `test`, `docs`, `chore`. `feature/` is only for user story branches. A work branch is created from its story's feature branch, or from `develop` if the issue isn't part of a story.
+Types: `task`, `fix`, `refactor`, `test`, `docs`, `chore`. Every work branch is created from `develop`. We no longer create `feature/` branches.
 
 Release and hotfix branches use the version number:
 
 ```
-release/0.2.0
-hotfix/0.2.1-seat-count-negative
+release/0.3.0
+hotfix/0.3.1-seat-count-negative
 ```
 
 ## Versioning
@@ -67,46 +56,39 @@ We use [semantic versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`):
 
 ## Working on a task (day to day)
 
-Start from the story's feature branch (the issue says which story it's part of, e.g. "Part of #34"):
+Keep each task small enough to review in one sitting and merge within **two or three days**. If a task is growing past that, split it into another task on the board.
 
-```bash
-git fetch
-git checkout -b task/140-trip-detail origin/feature/34-request-a-seat
-# ...make changes...
-git add .
-git commit -m "feat(web): trip detail screen with pickup point and cost"
-git push -u origin task/140-trip-detail
-```
+1. Start from the latest `develop`:
+   ```bash
+   git checkout develop && git pull
+   git checkout -b task/156-trip-status-endpoints
+   ```
+2. Make the change, with its tests, and commit:
+   ```bash
+   git add .
+   git commit -m "feat(trips): start, picked-up, no-show and complete endpoints"
+   git push -u origin task/156-trip-status-endpoints
+   ```
+3. Before opening the pull request, bring in what others merged and run the checks:
+   ```bash
+   git fetch
+   git merge origin/develop
+   ./scripts/check.sh
+   ```
+4. Open a pull request **into `develop`** (change the base from the default `main`). It needs one approval and passing checks. If `develop` moves while it's open, the **Update branch** button is fine on pull requests into `develop`.
+5. Merge it with **Squash and merge**, so each task is one commit on `develop`. Delete the branch and close the issue (see above).
 
-Open a pull request into `feature/34-request-a-seat` (change the base branch from the default `main`). Before doing so, bring your branch up to date with the feature branch and fix any conflicts:
+**Keep `develop` working.** Every task you merge must leave `develop` releasable, because any release takes whatever is there:
 
-```bash
-git fetch
-git checkout task/140-trip-detail
-git merge origin/feature/34-request-a-seat
-```
+- A new screen that isn't finished yet isn't linked from the app's navigation or other pages until its story is done; it can only be reached by typing its URL.
+- Backend work that changes behaviour other services rely on starts with its contract (a contract-first pull request), as before.
+- If a task can't be finished safely in one piece, split it so that each piece leaves `develop` working.
 
-The pull request needs one approval and passing checks, like any other. Merge it with **Squash and merge**, so each task is one commit on the feature branch.
-
-For work that isn't part of a story (CI, docs, process), do the same from `develop` instead: branch from `origin/develop` and open the pull request into `develop`.
-
-## Keeping a feature branch up to date
-
-Other stories reach `develop` while yours is in progress. Bring them into your feature branch regularly (at least twice a week) and always before the story is merged into `develop`, so conflicts are found early and in small pieces:
-
-1. Open a pull request from `develop` into the feature branch.
-2. Merge it with **Create a merge commit**. Never squash it: squashing copies `develop`'s changes in as one new commit, which conflicts with them again when the story goes back to `develop`.
-
-The **Update branch** button on a pull request doesn't work for feature branches, because nobody can push to them directly.
+**When your task depends on someone else's:** wait until theirs is merged into `develop`, then `git merge origin/develop` into your branch. Don't base your branch on another person's task branch.
 
 ## Finishing a story
 
-When all of a story's tasks are merged into its feature branch, anyone who worked on the story (usually whoever merged its last task) finishes it:
-
-1. Bring the feature branch up to date with `develop` (above).
-2. Open a pull request from the feature branch into `develop`. It's reviewed like any other and the checks must pass.
-3. Merge it with **Create a merge commit**, so each task's commit stays visible in `develop`'s history.
-4. Let the GitHub Manager know in Discord, who deletes the feature branch (feature branches are protected from deletion).
+A story is done when every one of its tasks is merged into `develop` and its acceptance criteria are checked off. Whoever merges the last task checks the criteria against `develop` (or the live site after the next release) and closes the story. There's no story branch or story pull request to merge.
 
 ## Making a release
 
@@ -120,7 +102,7 @@ Releases are prepared and merged by the **GitHub Manager (Andrew)**, as set out 
    git checkout -b release/0.2.0
    git push -u origin release/0.2.0
    ```
-2. On the release branch, only bug fixes, version-number updates, and release notes are allowed. No new features; those wait for the next release. Work on feature branches continues as normal.
+2. On the release branch, only bug fixes, version-number updates, and release notes are allowed. No new features; those wait for the next release. Task work into `develop` continues as normal.
 3. Open a pull request from `release/0.2.0` into `main`. After approval, merge it with **Create a merge commit**. This starts the deployment to the live site; check that the workflow and its smoke test pass.
 4. Tag the release on `main` and push the tag:
    ```bash
@@ -128,10 +110,18 @@ Releases are prepared and merged by the **GitHub Manager (Andrew)**, as set out 
    git tag -a v0.2.0 -m "Release 0.2.0"
    git push origin v0.2.0
    ```
+   Pushing the tag also publishes the release's images to DockerHub ([Release images](../deployment/deployment.md#release-images-on-dockerhub)); check that its run is green.
    Then create a GitHub Release from the tag with a short summary of what's included.
    If this release is a sprint submission, also tag it as described in [Milestone submission tags](#milestone-submission-tags).
-5. Open a pull request from `release/0.2.0` into `develop`, so any fixes made during the release return to `develop`. Merge it with **Create a merge commit**.
-6. Delete the release branch.
+5. Bring `main` back into `develop`, so `develop` has the release's merge commit and any fixes made during the release. Do this **after every release, even when nothing was fixed on the release branch**; otherwise the next release pull request is "behind" `main`, and clicking **Update branch** on it makes the deploy rebuild every image instead of reusing `develop`'s:
+   ```bash
+   git checkout develop && git pull
+   git checkout -b sync/main-into-develop-0.2.0
+   git merge origin/main --no-edit
+   git push -u origin sync/main-into-develop-0.2.0
+   ```
+   Open a pull request into `develop` and merge it with **Create a merge commit**.
+6. Delete the release branch. **Never click Update branch on a release pull request into `main`.**
 
 ## Milestone submission tags
 
@@ -170,28 +160,22 @@ If a release branch is open at the time, merge the hotfix into the release branc
 We run **one live environment**, and it tracks **`main`** ([ADR 0016](../architecture/adr/0016-google-cloud-hosting-and-deploy-from-main.md)):
 
 ```
-task branches ──PR──▶ feature branch (one per story)
-                            │
-                           PR
-                            ▼
-                         develop ──▶ CI + build images (tagged by commit) ──▶ GitHub Container Registry
-                            │
-                     release branch
-                            │
-                            ▼
-                          main ──▶ deploy to the live site + smoke test
-                            │
-                       tag vX.Y.Z ──▶ versioned images on DockerHub (planned for Sprint 3, #189)
+task branches ──PR──▶ develop ──▶ CI + build images (tagged by commit) ──▶ GitHub Container Registry
+                         │
+                   release branch
+                         │
+                         ▼
+                       main ──▶ deploy to the live site + smoke test
+                         │
+                    tag vX.Y.Z ──▶ versioned images on DockerHub (#189)
 ```
-
-- **Pull requests into a feature branch** run the same checks as pull requests into `develop`.
 
 - **`develop` (continuous delivery):** every merge runs the full test suite and builds and publishes deployable images. Nothing reaches the live site yet.
 - **`main` (continuous deployment):** every merge (a release or hotfix) deploys to the live site automatically and runs a smoke test. A failed smoke test marks the workflow red and alerts the team in Discord.
 - **The live site always matches a release on `main`**, so the instructor only ever sees reviewed, released code.
 - **Rolling back:** if a release breaks the live site, redeploy the previous release tag's images, then fix with a hotfix.
 - **Hotfixes** are merged into `main` (which deploys them) and then into `develop`.
-- **`main` is the default branch**, but day-to-day work happens on feature branches and `develop`. Each sprint's submission is released to `main` and tagged `sprint-N`, so both branches match at every milestone.
+- **`main` is the default branch**, but day-to-day work happens on task branches and `develop`. Each sprint's submission is released to `main` and tagged `sprint-N`, so both branches match at every milestone.
 
 ## Commit messages
 

@@ -9,13 +9,14 @@ from uuid import UUID, uuid4
 import httpx
 import pytest
 from fastapi import FastAPI
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.engine import RowMapping
 from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker, create_async_engine
 
 from common_security.testing import TestAuth
 from trips.adapters.persistence.repository import SQLAlchemyTripRepository
-from trips.adapters.persistence.tables import outbox, seat_requests, trips
+from trips.adapters.persistence.tables import auto_accept_rules, outbox, seat_requests, trips
+from trips.domain.auto_accept import DEFAULT_MAX_NO_SHOWS
 from trips.domain.entities import Trip
 from trips.domain.values import Direction, Location, TripStatus
 from trips.infrastructure.main import create_app
@@ -39,6 +40,32 @@ PICKUP = {
 }
 
 
+def accounts(no_shows: int = 0) -> Handler:
+    """Accounts: nobody is blocked (#174, asked for every new request), and every asked-for
+    rider is known, with no ratings yet and ``no_shows`` no-shows (asked only when the driver
+    has auto-accept rules, #43, #171)."""
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/internal/blocks":
+            return httpx.Response(
+                200, json={"userId": request.url.params["userId"], "blockedUserIds": []}
+            )
+        assert request.url.path == "/internal/users", request.url
+        users = [
+            {
+                "id": rider_id,
+                "firstName": "Priya",
+                "rating": None,
+                "ratingCount": 0,
+                "noShowCount": no_shows,
+            }
+            for rider_id in request.url.params.get_list("ids")
+        ]
+        return httpx.Response(200, json={"users": users})
+
+    return handler
+
+
 @pytest.fixture
 async def api() -> AsyncIterator[API]:
     auth = TestAuth()
@@ -46,6 +73,7 @@ async def api() -> AsyncIterator[API]:
     auth.install(app)
     engine = create_async_engine(get_settings().database_url)
     app.state.session_factory = async_sessionmaker(engine, expire_on_commit=False)
+    app.state.auto_accept_max_no_shows = DEFAULT_MAX_NO_SHOWS  # the lifespan sets it (#171)
     try:
         yield app, auth, engine
     finally:
@@ -61,6 +89,9 @@ async def api() -> AsyncIterator[API]:
                 )
                 await connection.execute(
                     delete(trips).where(trips.c.driver_id.in_([auth.user_id, DRIVER_ID]))
+                )
+                await connection.execute(
+                    delete(auto_accept_rules).where(auto_accept_rules.c.driver_id == DRIVER_ID)
                 )
         finally:
             await engine.dispose()
@@ -139,6 +170,7 @@ async def request_seat(
     routing_handler: Handler | None = None,
     payments_handler: Handler | Callable[[httpx.Request], Awaitable[httpx.Response]] | None = None,
     body: dict[str, Any] | None = None,
+    accounts_handler: Handler | None = None,
 ) -> httpx.Response:
     app, auth, _ = api
     async with (
@@ -150,9 +182,14 @@ async def request_seat(
             transport=httpx.MockTransport(payments_handler or payments()),
             base_url="http://payments:8000",
         ) as payments_client,
+        httpx.AsyncClient(
+            transport=httpx.MockTransport(accounts_handler or accounts()),
+            base_url="http://accounts:8000",
+        ) as accounts_client,
     ):
         app.state.routing_client = routing_client
         app.state.payments_client = payments_client
+        app.state.accounts_client = accounts_client
         async with httpx.AsyncClient(
             transport=httpx.ASGITransport(app=app, raise_app_exceptions=False),
             base_url="http://test",
@@ -404,9 +441,13 @@ async def request_together(
         httpx.AsyncClient(
             transport=httpx.MockTransport(payments()), base_url="http://payments:8000"
         ) as payments_client,
+        httpx.AsyncClient(
+            transport=httpx.MockTransport(accounts()), base_url="http://accounts:8000"
+        ) as accounts_client,
     ):
         app.state.routing_client = routing_client
         app.state.payments_client = payments_client
+        app.state.accounts_client = accounts_client
         async with httpx.AsyncClient(
             transport=httpx.ASGITransport(app=app, raise_app_exceptions=False),
             base_url="http://test",
@@ -465,3 +506,200 @@ async def test_two_riders_requesting_at_once_both_get_a_seat(api: API) -> None:
             await connection.execute(
                 delete(seat_requests).where(seat_requests.c.rider_id == other_rider)
             )
+
+
+async def set_rules(api: API, *, max_detour_minutes: int) -> None:
+    """The trip's driver turns auto-accept on, with no minimum rating (#42)."""
+    async with api[2].begin() as connection:
+        await connection.execute(
+            auto_accept_rules.insert().values(
+                driver_id=DRIVER_ID, enabled=True, max_detour_minutes=max_detour_minutes
+            )
+        )
+
+
+async def test_a_request_meeting_the_drivers_rules_is_auto_accepted(api: API) -> None:
+    """#43: Routing says the pickup adds 180 seconds, within the driver's 5 minutes."""
+    trip = await add_trip(api)
+    await set_rules(api, max_detour_minutes=5)
+
+    response = await request_seat(api, trip.id)
+
+    assert response.status_code == 201, response.text
+    body = response.json()
+    assert (body["status"], body["autoAccepted"]) == ("accepted", True)
+    assert body["decidedAt"] is not None
+
+    [row] = await saved_requests(api)
+    assert (row["status"], row["auto_accepted"], row["pickup_order"]) == ("accepted", True, 1)
+    # Only RequestAccepted: seat-requested.v1 isn't published for an auto-accepted request.
+    assert [event["type"] for event in await saved_events(api)] == ["RequestAccepted"]
+    async with api[2].connect() as connection:
+        seats = await connection.execute(
+            select(trips.c.seats_available).where(trips.c.id == trip.id)
+        )
+        assert seats.scalar_one() == 2
+
+
+async def test_a_rider_over_the_no_show_limit_stays_pending_for_the_driver(api: API) -> None:
+    """#171: 3 no-shows is over the default limit of 2, so the driver decides."""
+    trip = await add_trip(api)
+    await set_rules(api, max_detour_minutes=5)
+
+    response = await request_seat(api, trip.id, accounts_handler=accounts(no_shows=3))
+
+    assert response.status_code == 201, response.text
+    assert (response.json()["status"], response.json()["autoAccepted"]) == ("pending", False)
+    assert [event["type"] for event in await saved_events(api)] == ["SeatRequested"]
+
+
+async def test_a_request_over_the_drivers_detour_limit_stays_pending(api: API) -> None:
+    trip = await add_trip(api)
+    await set_rules(api, max_detour_minutes=2)  # 120 seconds, less than the 180 it adds
+
+    response = await request_seat(api, trip.id)
+
+    assert (response.json()["status"], response.json()["autoAccepted"]) == ("pending", False)
+    assert [event["type"] for event in await saved_events(api)] == ["SeatRequested"]
+
+
+@pytest.mark.parametrize("seats", [1, 2])
+async def test_auto_accept_never_goes_over_the_seat_count(api: API, seats: int) -> None:
+    """#44: five riders ask at the same moment for a trip that auto-accepts. Exactly as many
+    are accepted as there are seats, and the seat count never goes below zero. The others
+    are either left pending (saved before the seats went) or refused as full (they got
+    there after), never accepted."""
+    trip = await add_trip(api, seats_available=seats)
+    await set_rules(api, max_detour_minutes=5)
+    riders = [api[1].user_id, *(uuid4() for _ in range(4))]
+
+    try:
+        responses = await request_together(
+            api, [(trip.id, rider) for rider in riders], slow_routing()
+        )
+
+        outcomes = sorted(
+            r.json()["status"] if r.status_code == 201 else r.json()["code"] for r in responses
+        )
+        assert outcomes.count("accepted") == seats, outcomes
+        assert set(outcomes) <= {"accepted", "pending", "trip_full"}, outcomes
+
+        async with api[2].connect() as connection:
+            left = await connection.execute(
+                select(trips.c.seats_available).where(trips.c.id == trip.id)
+            )
+            assert left.scalar_one() == 0
+            accepted = await connection.execute(
+                select(func.count())
+                .select_from(seat_requests)
+                .where(seat_requests.c.trip_id == trip.id, seat_requests.c.status == "accepted")
+            )
+            assert accepted.scalar_one() == seats
+    finally:
+        async with api[2].begin() as connection:
+            await connection.execute(
+                delete(seat_requests).where(seat_requests.c.rider_id.in_(riders[1:]))
+            )
+
+
+@pytest.mark.parametrize("blocker", ["rider", "driver"])
+@pytest.mark.parametrize("auto_accept", [False, True])
+async def test_blocks_in_either_direction_refuse_requests_without_side_effects(
+    api: API, blocker: str, auto_accept: bool
+) -> None:
+    trip = await add_trip(api)
+    if auto_accept:
+        await set_rules(api, max_detour_minutes=5)
+    rider_id = api[1].user_id
+    pair = (rider_id, trip.driver_id) if blocker == "rider" else (trip.driver_id, rider_id)
+    calls: list[str] = []
+
+    def blocked_accounts(request: httpx.Request) -> httpx.Response:
+        calls.append(request.url.path)
+        assert request.url.path == "/internal/blocks"
+        assert request.url.params["userId"] == str(rider_id)
+        a, b = pair
+        partner = b if a == rider_id else a
+        return httpx.Response(200, json={"userId": str(rider_id), "blockedUserIds": [str(partner)]})
+
+    def unexpected(request: httpx.Request) -> httpx.Response:
+        calls.append(request.url.path)
+        return httpx.Response(503)
+
+    response = await request_seat(
+        api,
+        trip.id,
+        routing_handler=unexpected,
+        payments_handler=unexpected,
+        accounts_handler=blocked_accounts,
+    )
+
+    assert response.status_code == 403, response.text
+    assert response.json()["code"] == "blocked"
+    assert response.headers["content-type"].startswith("application/problem+json")
+    assert calls == ["/internal/blocks"]
+    await assert_nothing_saved(api)
+    async with api[2].connect() as connection:
+        assert (
+            await connection.scalar(select(trips.c.seats_available).where(trips.c.id == trip.id))
+            == 3
+        )
+
+
+@pytest.mark.parametrize("failure", ["timeout", "503", "invalid-response", "wrong-user"])
+@pytest.mark.parametrize("auto_accept", [False, True])
+async def test_unknown_block_status_refuses_requests_without_side_effects(
+    api: API, failure: str, auto_accept: bool
+) -> None:
+    trip = await add_trip(api)
+    if auto_accept:
+        await set_rules(api, max_detour_minutes=5)
+    calls: list[str] = []
+
+    def unavailable(request: httpx.Request) -> httpx.Response:
+        calls.append(request.url.path)
+        if failure == "timeout":
+            raise httpx.ReadTimeout("Accounts timed out", request=request)
+        if failure == "503":
+            return httpx.Response(503)
+        if failure == "wrong-user":
+            return httpx.Response(200, json={"userId": str(uuid4()), "blockedUserIds": []})
+        return httpx.Response(200, json={"userId": request.url.params["userId"]})
+
+    def unexpected(request: httpx.Request) -> httpx.Response:
+        calls.append(request.url.path)
+        return httpx.Response(503)
+
+    response = await request_seat(
+        api,
+        trip.id,
+        routing_handler=unexpected,
+        payments_handler=unexpected,
+        accounts_handler=unavailable,
+    )
+
+    assert response.status_code == 503, response.text
+    assert response.json()["code"] == "accounts_unavailable"
+    assert calls == ["/internal/blocks"]
+    await assert_nothing_saved(api)
+    async with api[2].connect() as connection:
+        assert (
+            await connection.scalar(select(trips.c.seats_available).where(trips.c.id == trip.id))
+            == 3
+        )
+
+
+async def test_unrelated_blocks_allow_a_pending_request(api: API) -> None:
+    trip = await add_trip(api)
+
+    def unrelated(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200, json={"userId": request.url.params["userId"], "blockedUserIds": [str(uuid4())]}
+        )
+
+    response = await request_seat(api, trip.id, accounts_handler=unrelated)
+
+    assert response.status_code == 201, response.text
+    assert response.json()["status"] == "pending"
+    assert len(await saved_requests(api)) == 1
+    assert [event["type"] for event in await saved_events(api)] == ["SeatRequested"]

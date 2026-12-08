@@ -1,6 +1,6 @@
 # ADR 0023: Trips keeps its own list of approved drivers, from Accounts' events
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-11-15
 
 ## Context

@@ -109,6 +109,13 @@ class DocumentNotFoundError(NotFoundError):
     title = "No document"
 
 
+class LastAdminError(ConflictError):
+    """Removing this admin would leave the site with none (409)."""
+
+    code = "last_admin"
+    title = "Last admin"
+
+
 class UserNotFoundError(NotFoundError):
     """No account with this ID or email (404)."""
 

@@ -11,18 +11,25 @@ the version; renaming or removing a field means a new version.
 from events.catalog.accounts import (
     DriverApproved,
     DriverRejected,
+    UserBlocked,
     UserRegistered,
     VerificationEmailRequested,
 )
-from events.catalog.payments import PaymentFailed, PaymentHeld, PaymentReleased
+from events.catalog.payments import PaymentCaptured, PaymentFailed, PaymentHeld, PaymentReleased
 from events.catalog.trips import (
     DriverLateCancellation,
+    PassengerOutcome,
     RequestAccepted,
     RequestCancelled,
     RequestDeclined,
+    RequestExpired,
+    RiderNoShow,
+    RiderPickedUp,
     SeatRequested,
     TripCancelled,
+    TripCompleted,
     TripPosted,
+    TripStarted,
 )
 from events.envelope import EventPayload
 
@@ -31,16 +38,23 @@ ALL_EVENTS: list[type[EventPayload]] = [
     VerificationEmailRequested,
     DriverApproved,
     DriverRejected,
+    UserBlocked,
     TripPosted,
     SeatRequested,
     RequestAccepted,
     RequestDeclined,
     RequestCancelled,
+    RequestExpired,
     TripCancelled,
     DriverLateCancellation,
+    TripStarted,
+    RiderPickedUp,
+    RiderNoShow,
+    TripCompleted,
     PaymentHeld,
     PaymentFailed,
     PaymentReleased,
+    PaymentCaptured,
 ]
 
 __all__ = [
@@ -48,15 +62,23 @@ __all__ = [
     "DriverApproved",
     "DriverLateCancellation",
     "DriverRejected",
+    "PassengerOutcome",
+    "PaymentCaptured",
     "PaymentFailed",
     "PaymentHeld",
     "PaymentReleased",
     "RequestAccepted",
     "RequestCancelled",
     "RequestDeclined",
+    "RequestExpired",
+    "RiderNoShow",
+    "RiderPickedUp",
     "SeatRequested",
     "TripCancelled",
+    "TripCompleted",
     "TripPosted",
+    "TripStarted",
+    "UserBlocked",
     "UserRegistered",
     "VerificationEmailRequested",
 ]

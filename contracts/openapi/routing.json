@@ -26,6 +26,203 @@
         }
       }
     },
+    "/internal/trips/{trip_id}/pickup-plan": {
+      "get": {
+        "tags": [
+          "internal"
+        ],
+        "summary": "A trip's pickup plan",
+        "description": "Called by Trips for the trip day (#156): the accepted riders in order, with planned times from OSRM durations. Routing keeps it up to date from Trips' events and fixes it on `TripStarted` (#161). Trips shows null times if this fails.",
+        "operationId": "pickup_plan_internal_trips__trip_id__pickup_plan_get",
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Trip Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PickupPlan"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No route or plan for this trip (code `trip_not_found`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Not Found",
+                  "status": 404,
+                  "detail": "No route or plan for this trip",
+                  "instance": "/internal/trips/{trip_id}/pickup-plan",
+                  "code": "trip_not_found",
+                  "requestId": "b1e2c3d4e5f6"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The plan can't be worked out right now (code `routing_engine_unavailable`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Service Unavailable",
+                  "status": 503,
+                  "detail": "The plan can't be worked out right now",
+                  "instance": "/internal/trips/{trip_id}/pickup-plan",
+                  "code": "routing_engine_unavailable",
+                  "requestId": "b1e2c3d4e5f6"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid input; `errors` lists the fields (code `invalid_input`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Unprocessable Content",
+                  "status": 422,
+                  "detail": "Invalid input",
+                  "instance": "/internal/trips/{trip_id}/pickup-plan",
+                  "code": "invalid_input",
+                  "requestId": "b1e2c3d4e5f6",
+                  "errors": [
+                    {
+                      "field": "fieldName",
+                      "message": "Field required"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/walk": {
+      "post": {
+        "tags": [
+          "places"
+        ],
+        "summary": "The walking route to a pickup point",
+        "description": "For drawing the walk from the rider to their pickup along streets and paths (#471), instead of a straight line. A POST so the rider's location is never in a URL; it isn't stored or logged. The frontend falls back to a straight line on an error.",
+        "operationId": "walk_walk_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WalkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalkResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token (code `unauthorized`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Unauthorized",
+                  "status": 401,
+                  "detail": "Missing or invalid access token",
+                  "instance": "/walk",
+                  "code": "unauthorized",
+                  "requestId": "b1e2c3d4e5f6"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid input, or the points are more than 3 km apart (code `invalid_input`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Unprocessable Content",
+                  "status": 422,
+                  "detail": "Invalid input",
+                  "instance": "/walk",
+                  "code": "invalid_input",
+                  "requestId": "b1e2c3d4e5f6",
+                  "errors": [
+                    {
+                      "field": "fieldName",
+                      "message": "Field required"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The walking route can't be worked out right now (code `routing_engine_unavailable`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Service Unavailable",
+                  "status": 503,
+                  "detail": "The walking route can't be worked out right now",
+                  "instance": "/walk",
+                  "code": "routing_engine_unavailable",
+                  "requestId": "b1e2c3d4e5f6"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/internal/routes": {
       "post": {
         "tags": [
@@ -469,6 +666,106 @@
           }
         }
       }
+    },
+    "/places": {
+      "post": {
+        "tags": [
+          "places"
+        ],
+        "summary": "Find a place by its address",
+        "description": "For choosing your area by typing instead of tapping the map (#257): the rider home and Post a trip. Looks the address up with OpenStreetMap's geocoder (Nominatim, ADR 0027), only inside the area GetDrove covers, and returns up to 5 matches, best first. An empty list means nothing there matched. A POST, so what was typed is never in a URL; Routing doesn't write it to disk or logs. Searches are spaced at least 1 second apart for everyone together (Nominatim's usage policy), and repeated ones are answered from an in-memory cache for up to an hour.",
+        "operationId": "find_places_places_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlaceSearchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaceSearchResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid input; `errors` lists the fields (code `invalid_input`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Unprocessable Content",
+                  "status": 422,
+                  "detail": "Invalid input",
+                  "instance": "/places",
+                  "code": "invalid_input",
+                  "requestId": "b1e2c3d4e5f6",
+                  "errors": [
+                    {
+                      "field": "fieldName",
+                      "message": "Field required"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token (code `unauthorized`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Unauthorized",
+                  "status": 401,
+                  "detail": "Missing or invalid access token",
+                  "instance": "/places",
+                  "code": "unauthorized",
+                  "requestId": "b1e2c3d4e5f6"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The address lookup is unavailable, too slow or too busy; tap the map instead (code `geocoding_unavailable`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Service Unavailable",
+                  "status": 503,
+                  "detail": "The address lookup is unavailable, too slow or too busy; tap the map instead",
+                  "instance": "/places",
+                  "code": "geocoding_unavailable",
+                  "requestId": "b1e2c3d4e5f6"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -709,6 +1006,49 @@
         ],
         "title": "Pickup"
       },
+      "PickupPlan": {
+        "properties": {
+          "tripId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tripid"
+          },
+          "stops": {
+            "items": {
+              "$ref": "#/components/schemas/PlannedStop"
+            },
+            "type": "array",
+            "title": "Stops",
+            "description": "In order. Empty if no rider is accepted."
+          },
+          "plannedArrivalAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Plannedarrivalat",
+            "description": "Campus going to campus; the last drop-off leaving it."
+          },
+          "fixed": {
+            "type": "boolean",
+            "title": "Fixed",
+            "description": "True once the trip has started."
+          },
+          "computedAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Computedat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tripId",
+          "stops",
+          "plannedArrivalAt",
+          "fixed",
+          "computedAt"
+        ],
+        "title": "PickupPlan",
+        "description": "The order and planned times for a trip's accepted riders (#160). Recomputed when a\nrider is accepted or leaves, fixed once the trip starts (#161)."
+      },
       "PickupPoint": {
         "properties": {
           "id": {
@@ -818,6 +1158,104 @@
           "pickups"
         ],
         "title": "PickupPointsResponse"
+      },
+      "Place": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label",
+            "description": "A short name for the match, for the user to choose from: the street address or the place's name, then its neighbourhood.",
+            "examples": [
+              "750 Osborne St, Fort Rouge"
+            ]
+          },
+          "lat": {
+            "type": "number",
+            "title": "Lat",
+            "examples": [
+              49.8664
+            ]
+          },
+          "lng": {
+            "type": "number",
+            "title": "Lng",
+            "examples": [
+              -97.1386
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "lat",
+          "lng"
+        ],
+        "title": "Place"
+      },
+      "PlaceSearchRequest": {
+        "properties": {
+          "query": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 3,
+            "title": "Query",
+            "description": "An address or place name as the user typed it, for example `750 Osborne St` or `Polo Park`. Used for this answer only: not written to disk or logs; repeated searches are cached in memory for up to an hour.",
+            "examples": [
+              "750 Osborne St"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "query"
+        ],
+        "title": "PlaceSearchRequest"
+      },
+      "PlaceSearchResponse": {
+        "properties": {
+          "places": {
+            "items": {
+              "$ref": "#/components/schemas/Place"
+            },
+            "type": "array",
+            "maxItems": 5,
+            "title": "Places",
+            "description": "Up to 5 matches inside the area GetDrove covers (the Winnipeg map), best first. Empty when nothing there matches: the user is told and can tap the map instead."
+          }
+        },
+        "type": "object",
+        "required": [
+          "places"
+        ],
+        "title": "PlaceSearchResponse"
+      },
+      "PlannedStop": {
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Requestid"
+          },
+          "order": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Order",
+            "description": "1 = first."
+          },
+          "plannedAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Plannedat",
+            "description": "Planned time at the rider's point: pickup going to campus, drop-off leaving it."
+          }
+        },
+        "type": "object",
+        "required": [
+          "requestId",
+          "order",
+          "plannedAt"
+        ],
+        "title": "PlannedStop"
       },
       "Point": {
         "properties": {
@@ -1041,6 +1479,48 @@
           "durationSeconds"
         ],
         "title": "RouteResponse"
+      },
+      "WalkRequest": {
+        "properties": {
+          "origin": {
+            "$ref": "#/components/schemas/Point",
+            "description": "Where the rider is. Used once, never stored or logged."
+          },
+          "destination": {
+            "$ref": "#/components/schemas/Point",
+            "description": "The pickup point."
+          }
+        },
+        "type": "object",
+        "required": [
+          "origin",
+          "destination"
+        ],
+        "title": "WalkRequest"
+      },
+      "WalkResponse": {
+        "properties": {
+          "geometry": {
+            "$ref": "#/components/schemas/LineString"
+          },
+          "distanceMeters": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Distancemeters"
+          },
+          "durationSeconds": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Durationseconds"
+          }
+        },
+        "type": "object",
+        "required": [
+          "geometry",
+          "distanceMeters",
+          "durationSeconds"
+        ],
+        "title": "WalkResponse"
       }
     },
     "securitySchemes": {

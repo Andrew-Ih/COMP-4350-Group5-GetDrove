@@ -1,8 +1,8 @@
 """What each person is told when something happens to their request or trip (#146).
 
-One ``Message`` per person: it becomes an in-app notification and an email. Messages say
-"the driver" or "a rider", never another person's name or location; a trip is named by
-its departure time, in Winnipeg time.
+One ``Message`` per person, delivered through the event's chosen channels. Completion
+prompts name that rider's driver; no other rider's identity or private location is shared.
+Departure times are shown in Winnipeg time.
 """
 
 from collections.abc import Iterable
@@ -47,6 +47,63 @@ def when(departure_at: datetime) -> str:
     local = departure_at.astimezone(LOCAL_TIME)
     hour = local.hour % 12 or 12
     return f"{local:%a, %b} {local.day} at {hour}:{local:%M %p}"
+
+
+def trip_started(*, rider_id: UUID, trip_id: UUID) -> Message:
+    return Message(
+        rider_id,
+        NotificationType.TRIP_STARTED,
+        "Trip started",
+        "Your driver has started the trip. Head to your pickup point now.",
+        f"/ride/trip/{trip_id}",
+        trip_id=trip_id,
+    )
+
+
+def rider_picked_up(*, rider_id: UUID, trip_id: UUID, request_id: UUID) -> Message:
+    return Message(
+        rider_id,
+        NotificationType.RIDER_PICKED_UP,
+        "Picked up",
+        "Your driver marked you as picked up.",
+        f"/ride/trip/{trip_id}",
+        trip_id=trip_id,
+        request_id=request_id,
+    )
+
+
+def rider_no_show(
+    *, rider_id: UUID, trip_id: UUID, request_id: UUID, departure_at: datetime
+) -> Message:
+    return Message(
+        rider_id,
+        NotificationType.RIDER_NO_SHOW,
+        "Marked as a no-show",
+        f"Your driver marked you as a no-show for your trip on {when(departure_at)}.",
+        f"/ride/trip/{trip_id}",
+        trip_id=trip_id,
+        request_id=request_id,
+    )
+
+
+def trip_completed(*, user_id: UUID, trip_id: UUID, driver_name: str | None = None) -> Message:
+    body = f"Trip complete. Rate {driver_name}." if driver_name else "Rate your riders."
+    return Message(
+        user_id, NotificationType.TRIP_COMPLETED, "Trip complete", body, MY_TRIPS, trip_id=trip_id
+    )
+
+
+def request_expired(*, rider_id: UUID, trip_id: UUID, request_id: UUID) -> Message:
+    return Message(
+        rider_id,
+        NotificationType.REQUEST_EXPIRED,
+        "Request expired",
+        "The driver started the trip before answering your request. "
+        "You weren't charged. Search for another ride.",
+        FIND_A_RIDE,
+        trip_id=trip_id,
+        request_id=request_id,
+    )
 
 
 def seat_requested(

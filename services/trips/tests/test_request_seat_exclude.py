@@ -59,6 +59,9 @@ def make_use_case() -> tuple[RequestSeat, Trip]:
         pricing=pricing,
         cards=cards,
         events=AsyncMock(),
+        auto_accept=AsyncMock(get=AsyncMock(return_value=None)),  # off (#43)
+        riders=AsyncMock(),
+        blocks=AsyncMock(get_blocked_user_ids=AsyncMock(return_value=set())),
     )
     return use_case, trip
 

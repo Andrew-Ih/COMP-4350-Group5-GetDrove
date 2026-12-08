@@ -7,8 +7,12 @@ from uuid import UUID, uuid4
 import httpx
 import pytest
 
-from trips.adapters.accounts import HTTPRiderProfileService
-from trips.application.ports import RiderProfile
+from trips.adapters.accounts import (
+    HTTPBlockLookup,
+    HTTPDriverVehicleService,
+    HTTPRiderProfileService,
+)
+from trips.application.ports import BlockLookup, DriverVehicle, RiderProfile
 from trips.domain.request_errors import AccountsUnavailableError
 
 type Handler = Callable[[httpx.Request], httpx.Response]
@@ -127,3 +131,155 @@ async def test_accounts_failures_are_reported(failure: str) -> None:
 
     with pytest.raises(AccountsUnavailableError):
         await lookup(handler, [uuid4()])
+
+
+# ---------------------------------------------------------------- drivers' vehicles (#361)
+
+CIVIC = {"make": "Honda", "model": "Civic", "colour": "Blue", "plate": "ABC123"}
+
+
+async def vehicle_of(driver: UUID, handler: Handler) -> DriverVehicle | None:
+    async with httpx.AsyncClient(
+        transport=httpx.MockTransport(handler), base_url="http://accounts:8000"
+    ) as client:
+        return await HTTPDriverVehicleService(client).get_vehicle(driver)
+
+
+async def test_a_drivers_vehicle_comes_with_its_plate() -> None:
+    driver, asked = uuid4(), []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        asked.append(request.url.params.get_list("ids"))
+        return httpx.Response(200, json={"users": [user(driver, vehicle=CIVIC)]})
+
+    assert await vehicle_of(driver, handler) == DriverVehicle("Honda", "Civic", "Blue", "ABC123")
+    assert asked == [[str(driver)]]
+
+
+@pytest.mark.parametrize("users", [[], "no vehicle"])
+async def test_no_vehicle_or_unknown_driver_is_none(users: Any) -> None:
+    driver = uuid4()
+    body = {"users": [user(driver)] if users == "no vehicle" else users}
+
+    assert await vehicle_of(driver, lambda request: httpx.Response(200, json=body)) is None
+
+
+def down(request: httpx.Request) -> httpx.Response:
+    raise httpx.ConnectError("Accounts is down", request=request)
+
+
+@pytest.mark.parametrize(
+    "handler",
+    [
+        lambda request: httpx.Response(501),  # what Accounts answers until #143 is deployed
+        lambda request: httpx.Response(503),
+        lambda request: httpx.Response(200, content=b"not JSON"),
+        down,
+    ],
+    ids=["501", "503", "invalid-json", "connect-error"],
+)
+async def test_accounts_not_answering_about_a_vehicle_is_reported(handler: Handler) -> None:
+    with pytest.raises(AccountsUnavailableError):
+        await vehicle_of(uuid4(), handler)
+
+
+# ---------------------------------------------------------------- blocks (#174)
+
+
+async def blocks_of(user_id: UUID, handler: Handler) -> set[UUID]:
+    async with httpx.AsyncClient(
+        transport=httpx.MockTransport(handler), base_url="http://accounts:8000"
+    ) as client:
+        lookup: BlockLookup = HTTPBlockLookup(client)
+        return await lookup.get_blocked_user_ids(user_id)
+
+
+async def test_block_lookup_uses_the_single_user_contract_and_both_directions() -> None:
+    rider, outgoing, incoming = uuid4(), uuid4(), uuid4()
+    calls: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(request)
+        assert request.method == "GET"
+        assert request.url.path == "/internal/blocks"
+        assert dict(request.url.params) == {"userId": str(rider)}
+        return httpx.Response(
+            200,
+            json={"userId": str(rider), "blockedUserIds": [str(outgoing), str(incoming)]},
+        )
+
+    assert await blocks_of(rider, handler) == {outgoing, incoming}
+    assert len(calls) == 1
+
+
+async def test_a_valid_empty_block_list_is_an_empty_set() -> None:
+    rider = uuid4()
+    assert (
+        await blocks_of(
+            rider,
+            lambda request: httpx.Response(200, json={"userId": str(rider), "blockedUserIds": []}),
+        )
+        == set()
+    )
+
+
+@pytest.mark.parametrize("status", [204, 301, 401, 404, 429, 500, 501, 503])
+async def test_block_lookup_rejects_non_200_responses(status: int) -> None:
+    with pytest.raises(AccountsUnavailableError) as error:
+        await blocks_of(uuid4(), lambda request: httpx.Response(status))
+    assert error.value.status == 503
+    assert error.value.code == "accounts_unavailable"
+
+
+@pytest.mark.parametrize("failure", ["timeout", "connect-error"])
+async def test_block_lookup_transport_errors_do_not_become_an_empty_set(failure: str) -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        if failure == "timeout":
+            raise httpx.ReadTimeout("Accounts timed out", request=request)
+        raise httpx.ConnectError("Accounts is down", request=request)
+
+    with pytest.raises(AccountsUnavailableError):
+        await blocks_of(uuid4(), handler)
+
+
+@pytest.mark.parametrize(
+    "failure",
+    [
+        "invalid-json",
+        "wrong-user",
+        "missing-user",
+        "invalid-user",
+        "missing-blocks",
+        "null-blocks",
+        "string-blocks",
+        "invalid-block-id",
+        "null-block-id",
+    ],
+)
+async def test_block_lookup_rejects_invalid_or_mismatched_responses(failure: str) -> None:
+    rider = uuid4()
+    body: dict[str, object] = {"userId": str(rider), "blockedUserIds": []}
+    if failure == "wrong-user":
+        body["userId"] = str(uuid4())
+    elif failure == "missing-user":
+        del body["userId"]
+    elif failure == "invalid-user":
+        body["userId"] = "not-a-uuid"
+    elif failure == "missing-blocks":
+        del body["blockedUserIds"]
+    elif failure == "null-blocks":
+        body["blockedUserIds"] = None
+    elif failure == "string-blocks":
+        body["blockedUserIds"] = str(uuid4())
+    elif failure == "invalid-block-id":
+        body["blockedUserIds"] = ["not-a-uuid"]
+    elif failure == "null-block-id":
+        body["blockedUserIds"] = [None]
+
+    response = (
+        httpx.Response(200, content=b"not JSON")
+        if failure == "invalid-json"
+        else httpx.Response(200, json=body)
+    )
+    with pytest.raises(AccountsUnavailableError):
+        await blocks_of(rider, lambda request: response)

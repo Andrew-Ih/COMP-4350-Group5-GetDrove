@@ -3,9 +3,10 @@
 JSON fields are camelCase; times are ISO 8601 with a timezone.
 """
 
+from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints
 from pydantic.alias_generators import to_camel
 
 from notifications.domain.notifications import NotificationType
@@ -56,3 +57,41 @@ class Problem(ApiModel):
     errors: list[InvalidFieldOut] | None = Field(
         default=None, description="Only on 422: the fields that were invalid."
     )
+
+
+# ---------------------------------------------------------------- trip chat (#62)
+
+
+class ChatMember(ApiModel):
+    user_id: UUID
+    first_name: str = Field(examples=["Andrew"])
+    role: Literal["driver", "rider"]
+
+
+class ChatMessage(ApiModel):
+    id: int = Field(ge=1, description="Increasing within a trip: pass the last one as `after`.")
+    kind: Literal["message", "system"] = Field(
+        description='`system` messages are written by GetDrove ("Andrew accepted Noor and '
+        'you"); they have no sender.'
+    )
+    sender_id: UUID | None
+    sender_name: str | None = Field(examples=["Andrew"])
+    sender_role: Literal["driver", "rider"] | None
+    body: str = Field(examples=["Leaving now. River Ave is icy so I'm taking it slow."])
+    sent_at: AwareDatetime
+    mine: bool = Field(description="Sent by the logged-in user.")
+
+
+class ChatPage(ApiModel):
+    members: list[ChatMember] = Field(description="The driver and the accepted riders.")
+    messages: list[ChatMessage] = Field(
+        description="Oldest first. With `after`, only messages newer than it."
+    )
+    closed: bool = Field(description="The trip completed or was cancelled: read-only.")
+
+
+ChatText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+
+
+class PostChatMessage(ApiModel):
+    body: ChatText = Field(description="1-500 characters after trimming.")

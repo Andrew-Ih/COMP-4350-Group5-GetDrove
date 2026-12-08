@@ -1,9 +1,10 @@
 """Request and response models for the Payments API (contracts: #108, #262)."""
 
-from typing import Literal
+from datetime import date
+from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 from pydantic.alias_generators import to_camel
 
 
@@ -29,6 +30,23 @@ class Quote(ApiModel):
     explanation: str = Field(description="One line for the rider.", examples=["9.3 km at $0.45/km"])
 
 
+# A search prices every matching trip at once (#192). Trips sends more than this in chunks.
+MAX_BATCH_QUOTES = 100
+
+
+class QuoteBatchRequest(ApiModel):
+    distances_meters: list[Annotated[int, Field(ge=0, le=200_000)]] = Field(
+        min_length=1,
+        max_length=MAX_BATCH_QUOTES,
+        description="How far the rider would travel in each car, one per trip.",
+        examples=[[9300, 4100]],
+    )
+
+
+class QuoteBatch(ApiModel):
+    quotes: list[Quote] = Field(description="One quote per distance, in the same order.")
+
+
 # ---------------------------------------------------------------- cards (#150)
 
 
@@ -49,8 +67,8 @@ class PaymentMethod(ApiModel):
     exp_month: int = Field(ge=1, le=12, examples=[12])
     exp_year: int = Field(examples=[2030])
     is_default: bool = Field(
-        description="The card holds are placed on: the most recently added one. Removing cards "
-        "and choosing the default aren't part of Sprint 2."
+        description="The card holds are placed on: the most recently added one. Adding a card "
+        "replaces the old one; a card can be removed with `DELETE /methods/{id}` (#464)."
     )
 
 
@@ -75,3 +93,56 @@ class Problem(ApiModel):
     code: str = Field(description="Stable error name.")
     request_id: str | None = None
     errors: list[InvalidFieldOut] | None = None
+
+
+# ---------------------------------------------------------------- earnings (#164)
+
+
+class EarningsPeriod(ApiModel):
+    kind: Literal["term", "all"]
+    label: str = Field(examples=["Fall term 2026"])
+    starts_on: date | None = Field(description="Null for all time.")
+    ends_on: date | None = Field(description="Null for all time.")
+
+
+class EarningsWeek(ApiModel):
+    week_start: date = Field(description="The Monday the week starts on (Winnipeg time).")
+    amount_cents: int = Field(ge=0)
+
+
+class Earnings(ApiModel):
+    """A driver's earnings for the earnings page (#166). Simulated payouts (#165): no real
+    money moves. Refunded trips are left out."""
+
+    period: EarningsPeriod
+    currency: Literal["CAD"] = "CAD"
+    total_cents: int = Field(ge=0, description="Pending plus settled.")
+    pending_cents: int = Field(ge=0, description="Captured, not paid out yet.")
+    settled_cents: int = Field(ge=0, description="Paid out by the weekly settlement (#165).")
+    trip_count: int = Field(ge=0, description="Completed trips with at least one charge.")
+    seat_count: int = Field(ge=0, description="Rider seats charged on those trips.")
+    pending_trip_count: int = Field(ge=0)
+    next_payout_on: date | None = Field(
+        description="When the pending amount is paid out; null if nothing is pending."
+    )
+    weeks: list[EarningsWeek] = Field(
+        description="Earnings per week in the period, oldest first, for the chart. Weeks with "
+        "nothing earned are included as 0."
+    )
+
+
+class EarningsTrip(ApiModel):
+    trip_id: UUID
+    departure_at: AwareDatetime
+    direction: Literal["to_campus", "from_campus"]
+    rider_count: int = Field(ge=1, description="Riders charged on this trip, no-shows included.")
+    amount_cents: int = Field(ge=0)
+    status: Literal["pending", "settled"]
+    settles_on: date | None = Field(description="Pending trips only.")
+
+
+class EarningsTrips(ApiModel):
+    items: list[EarningsTrip] = Field(description="Most recent first.")
+    next_cursor: str | None = Field(
+        description="Pass as `cursor` for the next page; null at the end."
+    )

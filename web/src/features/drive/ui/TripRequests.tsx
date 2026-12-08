@@ -1,11 +1,13 @@
 "use client";
 
-import { AlertTriangle, MapPin } from "lucide-react";
+import { AlertTriangle, ArrowRight, MapPin } from "lucide-react";
 import Link from "next/link";
 import { type ReactNode, useMemo, useState } from "react";
 
 import { useCurrentUser } from "@/features/auth";
+import { TripChatLink } from "@/features/chat";
 import { CancelTrip } from "@/features/my-trips";
+import { ReportOrBlock } from "@/features/safety";
 import type { ApiError } from "@/shared/api";
 import { cn } from "@/shared/lib/cn";
 import { CAMPUS, type LngLat, type MapMarker, type MapRoute, MapView } from "@/shared/map";
@@ -25,6 +27,7 @@ import {
   seatsLeftLine,
   splitRequests,
 } from "../model/requests";
+import { tripDayHref, tripDayLink } from "../model/tripDay";
 
 /**
  * The driver's pending requests for one of their trips (#142): each with the rider's rating,
@@ -78,7 +81,7 @@ export function TripRequests({ tripId }: { tripId: string }) {
 
   return (
     <>
-      <AppHeader userName={me.data?.firstName ?? ""} />
+      <AppHeader userName={me.data?.firstName ?? ""} isAdmin={me.data?.roles.includes("admin") ?? false} />
       <MapLayout
         map={<MapView routes={mapRoutes} markers={markers} fitTo={fitTo} />}
         panel={
@@ -88,6 +91,8 @@ export function TripRequests({ tripId }: { tripId: string }) {
             {trip && (
               <>
                 <TripCard trip={trip} accepted={accepted} />
+                <TripDayLink trip={trip} />
+                {accepted.length > 0 && trip.status !== "cancelled" && <TripChatLink tripId={trip.id} className="mt-3" />}
                 <div className="mt-4 empty:hidden">
                   <CancelTrip trip={trip} onCancelled={afterCancel.cancelled} onFailed={afterCancel.failed} />
                 </div>
@@ -108,6 +113,17 @@ export function TripRequests({ tripId }: { tripId: string }) {
         }
       />
     </>
+  );
+}
+
+/** "Start your trip" from 12 hours before, "Continue your trip" while it's under way (#157). */
+function TripDayLink({ trip }: { trip: Trip }) {
+  const label = tripDayLink(trip, new Date());
+  if (!label) return null;
+  return (
+    <Link href={tripDayHref(trip.id)} className={cn(buttonStyles({ size: "md", fullWidth: true }), "mt-4")}>
+      {label} <ArrowRight aria-hidden="true" className="size-5" />
+    </Link>
   );
 }
 
@@ -192,7 +208,10 @@ function Requests({ trip, tripId, status, error, onRetry, refreshing, pending, a
                   <p className="font-bold">{r.rider.firstName}</p>
                   <p className="truncate text-sm text-ink-soft">{r.pickup.label}</p>
                 </div>
-                {pickupOrderLabel(r.pickupOrder) && <span className="shrink-0 text-sm font-semibold text-brand">{pickupOrderLabel(r.pickupOrder)}</span>}
+                <div className="flex shrink-0 flex-col items-end justify-between gap-1 self-stretch">
+                  {pickupOrderLabel(r.pickupOrder) && <span className="text-sm font-semibold text-brand">{pickupOrderLabel(r.pickupOrder)}</span>}
+                  <ReportOrBlock userId={r.rider.id} firstName={r.rider.firstName} role="rider" tripId={tripId} look="compact" />
+                </div>
               </li>
             ))}
           </ul>

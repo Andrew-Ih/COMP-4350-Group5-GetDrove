@@ -18,6 +18,127 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ratings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rate someone after a trip
+         * @description 1-5 stars and an optional comment for the driver (as a rider) or a rider (as the driver) of a completed trip you were on. No-show riders cannot rate or be rated. One rating per (trip, authenticated rater, ratee): a driver can rate each eligible rider separately; riders cannot rate each other. Submit while now < completedAt + 7 days (closesAt is exclusive). A missing completion event returns trip_not_completed. Double-blind per driver-rider pair: hidden until both have rated or the clock reaches 72 hours after completion, even if the other person never rates. A rating submitted after that threshold is immediately visible. Hidden ratings do not contribute to public reputation (`visibleFrom`).
+         */
+        post: operations["rate_ratings_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ratings/pending": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * People I can still rate
+         * @description One entry per person on your recently completed trips that you haven't rated yet, for the "Rate your trip" prompt (#169). Only eligible driver-rider pairs, excluding no-shows, within the 7-day completion window. No other party's rating contents or submission status is exposed.
+         */
+        get: operations["pending_ratings_ratings_pending_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/blocks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** People I've blocked */
+        get: operations["my_blocks_blocks_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/blocks/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Block someone
+         * @description From then on, neither of you sees the other's trips in search, and neither can request a seat on the other's trips (#174). Blocking someone already blocked does nothing. Existing pending/accepted bookings remain unchanged, as do ordinary cancellation, chat, history and rating access. They aren't told. Publishes `UserBlocked`.
+         */
+        put: operations["block_blocks__user_id__put"];
+        post?: never;
+        /**
+         * Unblock someone
+         * @description Removes only your outgoing block. Unblocking someone who isn't blocked does nothing. Their block of you, if any, remains effective.
+         */
+        delete: operations["unblock_blocks__user_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Report someone
+         * @description Stored for the team to review. The reported user is never told and can't see it. The optional tripId is stored without verifying the referenced trip. Repeated reports are allowed. No moderation API this sprint.
+         */
+        post: operations["report_reports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/blocks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Who a user blocked or was blocked by
+         * @description Called by Trips to leave blocked users out of search and refuse their requests (#174). Returns the union of outgoing and incoming blocks for one user, without duplicates. Internal service access only; never exposed through the public gateway. An unavailable or invalid response must not be interpreted as an empty list.
+         */
+        get: operations["internal_blocks_internal_blocks_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/signup": {
         parameters: {
             query?: never;
@@ -49,7 +170,7 @@ export interface paths {
         put?: never;
         /**
          * Verify email
-         * @description Marks the email as verified using the token from the link.
+         * @description Marks the email as verified using the token from the link, and logs the student in, as /auth/login does: returns an access token and sets the `refresh_token` cookie (ADR 0028). The link works once, for 24 hours.
          */
         post: operations["verify_email_auth_verify_post"];
         delete?: never;
@@ -428,6 +549,32 @@ export interface components {
             /** Rejectionreason */
             rejectionReason: string | null;
         };
+        /** BlockedUser */
+        BlockedUser: {
+            /**
+             * Userid
+             * Format: uuid
+             */
+            userId: string;
+            /**
+             * Firstname
+             * @example Sam
+             */
+            firstName: string;
+            /**
+             * Blockedat
+             * Format: date-time
+             */
+            blockedAt: string;
+        };
+        /** BlockedUsers */
+        BlockedUsers: {
+            /**
+             * Items
+             * @description Most recent first.
+             */
+            items: components["schemas"]["BlockedUser"][];
+        };
         /** Body_upload_documents_me_driver_documents_put */
         Body_upload_documents_me_driver_documents_put: {
             /**
@@ -491,6 +638,22 @@ export interface components {
             status: "ok";
             /** Service */
             service: string;
+        };
+        /**
+         * InternalBlocks
+         * @description For Trips (#174): everyone this user blocked or was blocked by.
+         */
+        InternalBlocks: {
+            /**
+             * Userid
+             * Format: uuid
+             */
+            userId: string;
+            /**
+             * Blockeduserids
+             * @description Both directions, without duplicates.
+             */
+            blockedUserIds: string[];
         };
         /**
          * InternalContact
@@ -616,6 +779,53 @@ export interface components {
             /** Password */
             password: string;
         };
+        /** PendingRating */
+        PendingRating: {
+            /**
+             * Tripid
+             * Format: uuid
+             */
+            tripId: string;
+            /**
+             * Departureat
+             * Format: date-time
+             */
+            departureAt: string;
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "to_campus" | "from_campus";
+            /**
+             * Rateeid
+             * Format: uuid
+             */
+            rateeId: string;
+            /**
+             * Rateefirstname
+             * @example Maya
+             */
+            rateeFirstName: string;
+            /**
+             * Rateerole
+             * @enum {string}
+             */
+            rateeRole: "driver" | "rider";
+            /**
+             * Closesat
+             * Format: date-time
+             * @description Exclusive deadline: completedAt + 7 days. Rating requires now < closesAt.
+             */
+            closesAt: string;
+        };
+        /** PendingRatings */
+        PendingRatings: {
+            /**
+             * Items
+             * @description Most recent trip first.
+             */
+            items: components["schemas"]["PendingRating"][];
+        };
         /**
          * Problem
          * @description Every error response (RFC 9457 Problem Details, `application/problem+json`).
@@ -681,6 +891,18 @@ export interface components {
             isDriver: boolean;
             /** @description Approved drivers only. */
             vehicle: components["schemas"]["PublicVehicle"] | null;
+            /**
+             * Noshowcount
+             * @description Times marked a no-show as a rider (#170, #172).
+             * @default 0
+             */
+            noShowCount: number;
+            /**
+             * Latecancellationcount
+             * @description Trips cancelled less than an hour before departure, as a driver (#134).
+             * @default 0
+             */
+            lateCancellationCount: number;
         };
         /**
          * PublicVehicle
@@ -703,6 +925,59 @@ export interface components {
              */
             colour: string;
         };
+        /** RateRequest */
+        RateRequest: {
+            /**
+             * Tripid
+             * Format: uuid
+             */
+            tripId: string;
+            /**
+             * Rateeid
+             * Format: uuid
+             * @description The driver (for a rider) or one of the riders (for the driver).
+             */
+            rateeId: string;
+            /** Stars */
+            stars: number;
+            /**
+             * Comment
+             * @description Optional, up to 500 characters.
+             */
+            comment?: string | null;
+        };
+        /** Rating */
+        Rating: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Tripid
+             * Format: uuid
+             */
+            tripId: string;
+            /**
+             * Rateeid
+             * Format: uuid
+             */
+            rateeId: string;
+            /** Stars */
+            stars: number;
+            /** Comment */
+            comment: string | null;
+            /**
+             * Createdat
+             * Format: date-time
+             */
+            createdAt: string;
+            /**
+             * Visiblefrom
+             * @description When this rating became visible for this driver-rider pair: once both rated, or at/after 72 hours from trip completion. Null while hidden. Ratings submitted after that threshold are immediately visible from creation; visibility never predates the rating's creation.
+             */
+            visibleFrom: string | null;
+        };
         /** RejectDriverRequest */
         RejectDriverRequest: {
             /**
@@ -711,6 +986,43 @@ export interface components {
              * @example The insurance document has expired.
              */
             reason: string;
+        };
+        /** ReportReceipt */
+        ReportReceipt: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Createdat
+             * Format: date-time
+             */
+            createdAt: string;
+        };
+        /** ReportRequest */
+        ReportRequest: {
+            /**
+             * Userid
+             * Format: uuid
+             * @description Who you're reporting.
+             */
+            userId: string;
+            /**
+             * Tripid
+             * @description Optional trip context, stored as supplied without verification.
+             */
+            tripId?: string | null;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "unsafe_driving" | "no_show" | "harassment" | "inappropriate" | "other";
+            /**
+             * Details
+             * @description Optional, up to 1000 characters.
+             */
+            details?: string | null;
         };
         /** ResendVerificationRequest */
         ResendVerificationRequest: {
@@ -881,6 +1193,506 @@ export interface operations {
             };
         };
     };
+    rate_ratings_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Rating"];
+                };
+            };
+            /** @description Missing or invalid access token (code `unauthorized`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Unauthorized",
+                     *       "status": 401,
+                     *       "detail": "Missing or invalid access token",
+                     *       "instance": "/ratings",
+                     *       "code": "unauthorized",
+                     *       "requestId": "b1e2c3d4e5f6"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description You weren't on this trip with them (code `not_on_trip`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Forbidden",
+                     *       "status": 403,
+                     *       "detail": "You weren't on this trip with them",
+                     *       "instance": "/ratings",
+                     *       "code": "not_on_trip",
+                     *       "requestId": "b1e2c3d4e5f6"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Already rated, the trip isn't completed, or the 7 days have passed (code `already_rated / trip_not_completed / rating_closed`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Conflict",
+                     *       "status": 409,
+                     *       "detail": "Already rated, the trip isn't completed, or the 7 days have passed",
+                     *       "instance": "/ratings",
+                     *       "code": "already_rated",
+                     *       "requestId": "b1e2c3d4e5f6"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Invalid input, or rating yourself (code `invalid_input / cannot_rate_self`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Unprocessable Content",
+                     *       "status": 422,
+                     *       "detail": "Invalid input",
+                     *       "instance": "/ratings",
+                     *       "code": "invalid_input",
+                     *       "requestId": "b1e2c3d4e5f6",
+                     *       "errors": [
+                     *         {
+                     *           "field": "password",
+                     *           "message": "String should have at least 10 characters"
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    pending_ratings_ratings_pending_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PendingRatings"];
+                };
+            };
+            /** @description Missing or invalid access token (code `unauthorized`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Unauthorized",
+                     *       "status": 401,
+                     *       "detail": "Missing or invalid access token",
+                     *       "instance": "/ratings/pending",
+                     *       "code": "unauthorized",
+                     *       "requestId": "b1e2c3d4e5f6"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    my_blocks_blocks_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlockedUsers"];
+                };
+            };
+            /** @description Missing or invalid access token (code `unauthorized`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Unauthorized",
+                     *       "status": 401,
+                     *       "detail": "Missing or invalid access token",
+                     *       "instance": "/blocks",
+                     *       "code": "unauthorized",
+                     *       "requestId": "b1e2c3d4e5f6"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    block_blocks__user_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing or invalid access token (code `unauthorized`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Unauthorized",
+                     *       "status": 401,
+                     *       "detail": "Missing or invalid access token",
+                     *       "instance": "/blocks/{user_id}",
+                     *       "code": "unauthorized",
+                     *       "requestId": "b1e2c3d4e5f6"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No user with this ID (code `user_not_found`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Not Found",
+                     *       "status": 404,
+                     *       "detail": "No user with this ID",
+                     *       "instance": "/blocks/{user_id}",
+                     *       "code": "user_not_found",
+                     *       "requestId": "b1e2c3d4e5f6"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description You can't block yourself (code `cannot_block_self`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Unprocessable Content",
+                     *       "status": 422,
+                     *       "detail": "Invalid input",
+                     *       "instance": "/blocks/{user_id}",
+                     *       "code": "cannot_block_self",
+                     *       "requestId": "b1e2c3d4e5f6",
+                     *       "errors": [
+                     *         {
+                     *           "field": "password",
+                     *           "message": "String should have at least 10 characters"
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    unblock_blocks__user_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing or invalid access token (code `unauthorized`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Unauthorized",
+                     *       "status": 401,
+                     *       "detail": "Missing or invalid access token",
+                     *       "instance": "/blocks/{user_id}",
+                     *       "code": "unauthorized",
+                     *       "requestId": "b1e2c3d4e5f6"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No user with this ID (code `user_not_found`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Not Found",
+                     *       "status": 404,
+                     *       "detail": "No user with this ID",
+                     *       "instance": "/blocks/{user_id}",
+                     *       "code": "user_not_found",
+                     *       "requestId": "b1e2c3d4e5f6"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Invalid input; `errors` lists the fields (code `invalid_input`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Unprocessable Content",
+                     *       "status": 422,
+                     *       "detail": "Invalid input",
+                     *       "instance": "/blocks/{user_id}",
+                     *       "code": "invalid_input",
+                     *       "requestId": "b1e2c3d4e5f6",
+                     *       "errors": [
+                     *         {
+                     *           "field": "password",
+                     *           "message": "String should have at least 10 characters"
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    report_reports_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportReceipt"];
+                };
+            };
+            /** @description Missing or invalid access token (code `unauthorized`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Unauthorized",
+                     *       "status": 401,
+                     *       "detail": "Missing or invalid access token",
+                     *       "instance": "/reports",
+                     *       "code": "unauthorized",
+                     *       "requestId": "b1e2c3d4e5f6"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No user with this ID (code `user_not_found`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Not Found",
+                     *       "status": 404,
+                     *       "detail": "No user with this ID",
+                     *       "instance": "/reports",
+                     *       "code": "user_not_found",
+                     *       "requestId": "b1e2c3d4e5f6"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Invalid input, or reporting yourself (code `invalid_input / cannot_report_self`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Unprocessable Content",
+                     *       "status": 422,
+                     *       "detail": "Invalid input",
+                     *       "instance": "/reports",
+                     *       "code": "invalid_input",
+                     *       "requestId": "b1e2c3d4e5f6",
+                     *       "errors": [
+                     *         {
+                     *           "field": "password",
+                     *           "message": "String should have at least 10 characters"
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    internal_blocks_internal_blocks_get: {
+        parameters: {
+            query: {
+                userId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InternalBlocks"];
+                };
+            };
+            /** @description Invalid input; `errors` lists the fields (code `invalid_input`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Unprocessable Content",
+                     *       "status": 422,
+                     *       "detail": "Invalid input",
+                     *       "instance": "/internal/blocks",
+                     *       "code": "invalid_input",
+                     *       "requestId": "b1e2c3d4e5f6",
+                     *       "errors": [
+                     *         {
+                     *           "field": "password",
+                     *           "message": "String should have at least 10 characters"
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     signup_auth_signup_post: {
         parameters: {
             query?: never;
@@ -965,11 +1777,13 @@ export interface operations {
         };
         responses: {
             /** @description Successful Response */
-            204: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["TokenResponse"];
+                };
             };
             /** @description Unknown or already-used token (code `invalid_token`) */
             400: {

@@ -6,6 +6,9 @@ import { mockFetch, OFFLINE, problem, renderWithProviders } from "@/shared/testi
 
 import { SignupForm } from "./SignupForm";
 
+// "Check your email" moves on by itself once the student is logged in (ADR 0028).
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn(), push: vi.fn() }) }));
+
 async function fillIn(overrides: Partial<Record<string, string>> = {}) {
   const values = {
     "First name": "Ada",
@@ -94,6 +97,18 @@ describe("SignupForm", () => {
     await fillIn();
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Check your connection and try again.");
+    expect(screen.getByRole("button", { name: "Create account" })).toBeEnabled();
+  });
+
+  it("asks to wait after too many attempts (the gateway's rate limit, #190)", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response("Too Many Requests", { status: 429, statusText: "Too Many Requests" }),
+    );
+    renderWithProviders(<SignupForm />);
+
+    await fillIn();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Too many attempts. Wait a minute, then try again.");
     expect(screen.getByRole("button", { name: "Create account" })).toBeEnabled();
   });
 

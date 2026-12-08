@@ -4,8 +4,9 @@
 # (GitHub runs scheduled workflows on the default branch; new rules can find new problems in
 # old code). Results appear in the repository's Security tab and as annotations on pull
 # requests.
-# Advisory for now: it isn't a required check, so a finding doesn't block merging. It
-# becomes required in Sprint 3 together with Trivy image scanning (#188).
+# Required (#188): the ruleset on develop and main has "Require code scanning results"
+# for CodeQL, so a pull request that adds a High or Critical alert can't be merged until
+# it's fixed or dismissed in the Security tab with a reason.
 name: CodeQL
 
 on:

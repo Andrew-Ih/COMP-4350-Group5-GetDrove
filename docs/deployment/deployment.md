@@ -1,10 +1,25 @@
 # Deployment
 
-> Back to [README](../../README.md). Related: [Server setup](server-setup.md) · [Local Docker setup](docker-setup.md) · [Git workflow](../process/git-workflow.md#deployment-and-branches) · Decision: [ADR 0016](../architecture/adr/0016-google-cloud-hosting-and-deploy-from-main.md)
+> Back to [README](../../README.md). Related: [Server setup](server-setup.md) · [Local Docker setup](docker-setup.md) · [Git workflow](../process/git-workflow.md#deployment-and-branches) · Decision: [ADR 0016](../architecture/adr/0016-google-cloud-hosting-and-deploy-from-main.md), [ADR 0026](../architecture/adr/0026-releases-reuse-develop-images.md)
 
 How the live site is deployed, which secrets it uses, how to tell whether a deploy worked, and how to roll back. The server itself is described in [Server setup](server-setup.md).
 
 **Live site:** https://getdrove.duckdns.org (HTTPS with a Let's Encrypt certificate; the domain and certificate are described in [Server setup](server-setup.md#9-domain-and-https))
+
+## The workflows at a glance
+
+| Workflow | Runs on | What it does | Changes the live site? | Secrets it uses |
+|---|---|---|---|---|
+| [CI](../../.github/workflows/ci.yml) | Every pull request into `develop` or `main` | Every check and test, and the browser flows; required to merge ([regression testing](../testing/regression.md)) | No | None |
+| [Delivery](../../.github/workflows/delivery.yml) | Every merge into `develop` | CI again, then builds and publishes the eight images ([below](#continuous-delivery-on-develop)) | No | `GITHUB_TOKEN` only |
+| [Deploy](../../.github/workflows/deploy.yml) | Every merge into `main` (a release or hotfix), or by hand | Reuses or builds the images, deploys them, smoke test, Discord alert (section 1) | **Yes** | The server, database, Stripe, JWT, email and Discord secrets (section 3) |
+| [Release images](../../.github/workflows/release.yml) | A release tag (`vX.Y.Z`) pushed to `main`, or by hand | Copies the release's eight deployed images to DockerHub as `X.Y.Z` and `latest` ([below](#release-images-on-dockerhub)) | No | `DOCKERHUB_TOKEN` (and the `DOCKERHUB_USERNAME` variable) |
+| [Seed demo data](../../.github/workflows/seed-demo.yml) | By hand, from `main` | Creates the demo accounts and their trips on the live site ([infra/seed](../../infra/seed/README.md)) | Adds demo data | `DEPLOY_*`, `DEMO_ACCOUNT_PASSWORD` |
+| [CodeQL](../../.github/workflows/codeql.yml) | Pull requests into `develop` and `main`, and every Monday | Security analysis of the Python and TypeScript code | No | None |
+| [Trivy](../../.github/workflows/trivy.yml) | Pull requests into and pushes to `develop` and `main` | Scans the eight images for HIGH/CRITICAL vulnerabilities that have a fix (#188, [security](../security/README.md)) | No | None |
+| [Stripe sandbox](../../.github/workflows/stripe-sandbox.yml) | Every Monday, or by hand | The payment tests against our real Stripe test account (#436) | No | `STRIPE_TEST_SECRET_KEY` |
+
+Each one's result is a green or red run in the Actions tab and a check on the commit. Only Deploy alerts on Discord, since only it can break the live site.
 
 ## 1. How a deploy happens
 
@@ -33,12 +48,66 @@ release/x.y.z ──PR──▶ main ──▶ Deploy workflow (.github/workflow
 
 Database migrations run automatically: each service container applies its migrations when it starts.
 
+### Saved-card payment holds (#428)
+
+How holds work is in [ADR 0025](../architecture/adr/0025-payment-holds.md). What matters for deploying them:
+
+Production Compose enables `PAYMENTS_HOLD_PROCESSING_ENABLED=true` and sets
+`PAYMENTS_REDIS_URL=redis://redis:6379/0`. The normal lookup uses the `payments.customers`
+table and Stripe, so a per-rider reference map is no longer needed. Local Compose still
+defaults to disabled.
+
+Before releasing story #150 to main:
+
+- Merge the card setup and hold integration together. The Payments startup migration must
+  include the customer table (`a15100000001`) and joined head (`a15115400001`), including
+  the hold migrations. Containers apply these automatically before serving requests.
+- Set GitHub Actions secret `PAYMENTS_STRIPE_SECRET_KEY` to an `sk_test_` key. The existing
+  deployment secrets check and production Compose requirement remain in place; missing
+  keys block deployment and live keys are rejected. The browser's publishable test key
+  must belong to the same Stripe sandbox, using the existing frontend build configuration.
+- Riders add their card through Stripe Elements. New authorizations resolve their current
+  saved card only when due. No saved card produces the existing `PaymentFailed/no_card`
+  flow; lookup outages retry without falsely returning seats. Already prepared retries
+  keep their committed card references and idempotency key.
+
+**First-deploy impact on existing seats.** On its first production start, the Payments
+consumer group is created at `id="0"` and reads Trips' event history, including previous
+`RequestAccepted` events. Past departures and zero-cent shares are acknowledged without
+authorizing. Accepted requests for upcoming trips are scheduled for authorization under
+the normal timing rules. Riders could not save cards before #151: if they still have no
+saved card when authorization becomes due, `PaymentFailed/no_card` makes Trips mark the
+request failed and return the seat, and Notifications tells the rider and cancels their
+reminder. Existing accepted seats on upcoming trips can therefore be removed by this
+first rollout, immediately for due holds or later when a far-ahead hold becomes due.
+
+Immediately before the release, run this read-only check against the production database:
+
+```sql
+SELECT count(*)
+FROM trips.seat_requests r
+JOIN trips.trips t ON t.id = r.trip_id
+WHERE r.status = 'accepted'
+  AND t.departure_at > now();
+```
+
+If the count is not zero, identify and ask those riders to add a card before their hold
+becomes due, or explicitly accept that riders without a card will lose their seats and
+receive a payment-failure notification. The count identifies potentially affected seats;
+it does not check whether a rider has since saved a card. Card setup must be available
+for riders to add a card; if it is not yet available, make that rollout decision before
+enabling holds rather than assuming the existing seats will be preserved.
+
+This change places uncaptured test-mode holds only; final trip capture and no-show
+charging remain #71 and #155.
+
+
 ### Continuous delivery on develop
 
 `develop` is our main development branch, so every merged pull request goes through the **Delivery** workflow ([`.github/workflows/delivery.yml`](../../.github/workflows/delivery.yml), [runs](https://github.com/Andrew-Ih/COMP-4350-Group5-GetDrove/actions/workflows/delivery.yml)):
 
 ```text
-feature/task branch ──PR (CI checks)──▶ develop ──▶ Delivery workflow
+task branch ──PR (CI checks)──▶ develop ──▶ Delivery workflow
                                                      1. checks   the same checks as on pull requests (ci.yml)
                                                      2. images   eight images → GitHub Container Registry, tagged with the commit
                                                      3. summary  the published images, on the run's summary page
@@ -55,6 +124,20 @@ feature/task branch ──PR (CI checks)──▶ develop ──▶ Delivery wor
 The image build is shared with the Deploy workflow ([`build-images.yml`](../../.github/workflows/build-images.yml)), so what's published from `develop` is built exactly the way it will be built for a release. Pull requests into `develop` must pass CI before they can be merged (branch protection), so a red `develop` should be rare; if it happens, the author of the merge fixes or reverts it the same day.
 
 The workflow can also be run by hand: **Actions → Deploy → Run workflow** (from `main`). Use this to redeploy without a new release, or to roll back (section 5).
+
+### Release images on DockerHub
+
+Every release is also published on DockerHub (#189), so anyone can pull exactly what the live site runs. Pushing the release tag (`git push origin v1.0.0`, [git workflow](../process/git-workflow.md) step 4) starts the **Release images** workflow ([`.github/workflows/release.yml`](../../.github/workflows/release.yml)). It builds nothing: it copies the eight images the Deploy workflow deployed for the tagged commit from GitHub Container Registry to DockerHub, tagged with the version and `latest`:
+
+| Image | What it is |
+|---|---|
+| `<user>/getdrove-accounts`, `-trips`, `-routing`, `-payments`, `-notifications` | The five services (FastAPI) |
+| `<user>/getdrove-web` | The web app (Next.js) |
+| `<user>/getdrove-osrm-car`, `-osrm-foot` | OSRM with the Winnipeg map built in |
+
+`<user>` is the repository variable `DOCKERHUB_USERNAME`; the workflow logs in with the secret `DOCKERHUB_TOKEN` (a DockerHub access token with Read & Write). If the tag is pushed before Deploy has finished, the workflow stops and says so: run it again from **Actions → Release images → Run workflow** with the tag.
+
+**Running them.** The images are configured entirely through environment variables, and [`infra/docker-compose.prod.yml`](../../infra/docker-compose.prod.yml) shows every variable each one needs. To run a release from DockerHub with it, set `IMAGE_REGISTRY=docker.io/<user>` and `IMAGE_TAG=1.0.0` in its `.env`, along with the secrets listed in [section 3](#3-secrets). The web app's public settings (such as the Stripe publishable key) are built into the image, so the web image is the live site's.
 
 ## 2. What runs on the server
 
@@ -79,6 +162,21 @@ The production stack is the local one with these differences:
 | Accounts | Temporary signing key | `ACCOUNTS_ENVIRONMENT=production`: refuses to start without the real key |
 | Limits | None | Memory limit per container, logs rotated at 3 × 10 MB |
 
+### Rate limiting on login, signup and resend (#190)
+
+Traefik limits `POST /api/accounts/auth/login`, `/signup` and `/resend-verification`, together, per IP address: **10 requests a minute on average, at most 10 at once**. Past that it answers `429 Too Many Requests` without reaching Accounts, and the app shows "Too many attempts. Wait a minute, then try again." It's set on the accounts service's labels in [`docker-compose.prod.yml`](../../infra/docker-compose.prod.yml) (router `accounts-auth`, middleware `auth-rate-limit`); the rest of Accounts isn't limited. It only exists on the live site: the local stack has no limit, so tests and load tests aren't slowed down.
+
+It slows down password guessing (10 a minute instead of hundreds) and stops anyone flooding a student's inbox with verification emails. It doesn't stop a guesser spread over many IP addresses, and students behind one shared IP (the same campus Wi-Fi) share the limit, which is why it's generous for one person. To check it after a deploy:
+
+```bash
+for i in $(seq 1 15); do
+  curl -s -o /dev/null -w "%{http_code}\n" -X POST https://getdrove.duckdns.org/api/accounts/auth/login \
+    -H 'Content-Type: application/json' -d '{"email":"nobody@myumanitoba.ca","password":"not-a-real-password"}'
+done
+```
+
+The first 10 answer `401`, then mostly `429`. After the burst of 10, Traefik frees one request every 6 seconds (10 a minute), so if the loop runs slowly an odd `401` can appear among the `429`s; within a minute logging in works normally again.
+
 ## 3. Secrets
 
 All secrets live in **GitHub → Settings → Secrets and variables → Actions**. They're never committed and never printed in the workflow logs.
@@ -88,6 +186,10 @@ All secrets live in **GitHub → Settings → Secrets and variables → Actions*
 | `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY` | Server address, user and the deploy key ([Server setup](server-setup.md#8-deploy-key-for-github-actions)) |
 | `POSTGRES_PASSWORD` | Database admin password |
 | `ACCOUNTS_DB_PASSWORD`, `TRIPS_DB_PASSWORD`, `ROUTING_DB_PASSWORD`, `PAYMENTS_DB_PASSWORD`, `NOTIFICATIONS_DB_PASSWORD` | One database password per service |
+| `PAYMENTS_STRIPE_SECRET_KEY` | Stripe test secret key (`sk_test_...`); see [Payments setup](../../services/payments/README.md#stripe-test-mode) |
+| `STRIPE_TEST_SECRET_KEY` | The same kind of `sk_test_` key, for the weekly Stripe sandbox workflow; it's skipped with a warning without it |
+| `TRIPS_SHARE_SECRET` | The key that signs share links ([ADR 0032](../architecture/adr/0032-share-links-as-signed-tokens.md)), at least 32 characters: `openssl rand -hex 32`. Changing it ends every share link. Deploy refuses to run without it |
+| `DOCKERHUB_TOKEN` | A DockerHub access token (Read & Write) for the Release images workflow, with the `DOCKERHUB_USERNAME` variable |
 | `ACCOUNTS_JWT_PRIVATE_KEY` | Accounts' private key for signing access tokens (PEM, RSA 2048) |
 | `NOTIFICATIONS_SMTP_USERNAME`, `NOTIFICATIONS_SMTP_PASSWORD` | Brevo's SMTP login and SMTP key (see [Email](#email-brevo)) |
 | `NOTIFICATIONS_EMAIL_FROM` | The From address, a sender verified in Brevo, e.g. `GetDrove <team@example.com>` |
@@ -96,6 +198,13 @@ All secrets live in **GitHub → Settings → Secrets and variables → Actions*
 
 The registry login uses the workflow's own temporary `GITHUB_TOKEN`; no registry secret is needed. Links in emails use `SITE_URL` from the top of `deploy.yml`, which isn't a secret.
 
+**Variables** (same page, the **Variables** tab) hold settings that aren't secret:
+
+| Variable | What it is |
+|---|---|
+| `DOCKERHUB_USERNAME` | The DockerHub account the release images are published under (`andrewiheanacho`) |
+| `STRIPE_PUBLISHABLE_KEY` | Stripe's publishable **test** key (`pk_test_...`) for the Add card form. It's built into the web image, since the browser needs it; it's public by design. The secret key belongs to the Payments service only. Without it, the Add card screen says card payments aren't set up |
+
 **Creating them.** With the [GitHub CLI](https://cli.github.com/) logged in to the repository, each value goes straight into GitHub without being shown or saved on your computer:
 
 ```bash
@@ -103,6 +212,7 @@ for name in POSTGRES_PASSWORD ACCOUNTS_DB_PASSWORD TRIPS_DB_PASSWORD ROUTING_DB_
   openssl rand -hex 24 | gh secret set "$name"
 done
 openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 2>/dev/null | gh secret set ACCOUNTS_JWT_PRIVATE_KEY
+openssl rand -hex 32 | gh secret set TRIPS_SHARE_SECRET
 gh secret set NOTIFICATIONS_SMTP_USERNAME    # paste Brevo's SMTP login
 gh secret set NOTIFICATIONS_SMTP_PASSWORD    # paste the Brevo SMTP key
 gh secret set NOTIFICATIONS_EMAIL_FROM       # e.g. GetDrove <team@example.com>
@@ -131,6 +241,7 @@ The Routing service needs OSRM for driving routes and walking times ([ADR 0008](
 
 - **The map is cached.** It's only downloaded and built again when the Dockerfile changes (the OSRM version or the area) or when asked to. Other deploys reuse it, so they stay fast.
 - **Newer map data** (new streets): **Actions → Deploy → Run workflow** from `main` with **refresh_map** ticked.
+- **If the map download fails:** it retries any error, then falls back to the same extract from OpenStreetMap France. The build log's `map source:` line says which was used ([details](../../infra/osrm/README.md#how-the-map-gets-in)). If both fail, the build stops; run it again later.
 - **Memory:** each instance is limited to 512 MB; the Winnipeg graphs need much less.
 - **Privacy:** OSRM runs with `--verbosity WARNING`, because at its default level it logs every request URL, which holds riders' and drivers' coordinates. The services don't log httpx's request URLs either.
 

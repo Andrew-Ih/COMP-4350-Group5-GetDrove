@@ -3,14 +3,17 @@
 Adapters implement these, and tests use in-memory fakes.
 """
 
-from collections.abc import Sequence
+from collections.abc import Collection, Mapping, Sequence
 from datetime import datetime, timedelta
 from typing import Protocol, Self
 from uuid import UUID
 
 from accounts.domain.driver import DriverProfile, DriverStatus
 from accounts.domain.email import Email
+from accounts.domain.ratings import CompletedTrip, PendingRating, Rating, RatingWindow
 from accounts.domain.refresh_token import RefreshToken
+from accounts.domain.reputation import Reputation
+from accounts.domain.safety import BlockedPerson, Report
 from accounts.domain.user import User
 from accounts.domain.verification import VerificationToken
 from events import EventPublisher
@@ -79,6 +82,11 @@ class UserRepository(Protocol):
         """Saves changes to an existing user, e.g. that their email is now verified."""
         ...
 
+    async def admin_ids(self, *, for_update: bool = False) -> list[UUID]:
+        """The IDs of every admin. With ``for_update``, their rows stay locked until the
+        transaction ends, so two removals at once can't both see "another admin is left"."""
+        ...
+
 
 class VerificationTokenRepository(Protocol):
     """Email verification tokens. Only hashes are stored. Implementations never commit."""
@@ -142,6 +150,39 @@ class DriverProfileRepository(Protocol):
         """Applications with this status, oldest upload first (#127)."""
         ...
 
+    async def get_many(self, user_ids: Collection[UUID]) -> dict[UUID, DriverProfile]:
+        """These users' applications, in one query. Users who never applied are left out."""
+        ...
+
+
+class ReputationRepository(Protocol):
+    """Ratings, trips and no-shows (#143). Implementations never commit."""
+
+    async def get_many(self, user_ids: Collection[UUID]) -> dict[UUID, Reputation]:
+        """These users' reputations, in one query. Users with no row yet are left out:
+        their numbers are all zero."""
+        ...
+
+    async def lock_many(self, user_ids: Collection[UUID]) -> None:
+        """Ensure rows exist and lock them in UUID order until the caller commits."""
+        ...
+
+    async def save_rating_totals(self, totals: Mapping[UUID, tuple[int, int]]) -> None:
+        """Replace only rating sum/count, preserving completed trips and no-shows."""
+        ...
+
+    async def increment_completed(self, user_ids: Collection[UUID]) -> None:
+        """Atomically add one completion per distinct participant; never commit."""
+        ...
+
+    async def increment_no_shows(self, user_id: UUID) -> None:
+        """Atomically add one no-show to this rider (#170); never commit."""
+        ...
+
+    async def increment_late_cancellations(self, user_id: UUID) -> None:
+        """Atomically add one late cancellation to this driver (#134); never commit."""
+        ...
+
 
 class DocumentStorage(Protocol):
     """Where driver documents are kept (ADR 0011: a Docker volume). Only Accounts reads
@@ -158,6 +199,36 @@ class DocumentStorage(Protocol):
     async def delete(self, key: str) -> None:
         """Removes the file; does nothing if it's already gone."""
         ...
+
+
+class RatingRepository(Protocol):
+    """Completion facts and rating pairs. All operations use the caller's transaction."""
+
+    async def record_completion(self, trip: CompletedTrip) -> bool: ...
+    async def completion(self, trip_id: UUID) -> CompletedTrip | None: ...
+    async def add_window(self, window: RatingWindow) -> None: ...
+    async def window(
+        self, trip_id: UUID, rider_id: UUID, *, for_update: bool = False
+    ) -> RatingWindow | None: ...
+    async def save_window(self, window: RatingWindow) -> None: ...
+    async def find(self, trip_id: UUID, rater_id: UUID, ratee_id: UUID) -> Rating | None: ...
+    async def add(self, rating: Rating, rider_id: UUID) -> None: ...
+    async def pending(self, rater_id: UUID, now: datetime) -> list[PendingRating]: ...
+    async def visible_received(self, user_ids: Collection[UUID], now: datetime) -> list[Rating]:
+        """Authoritative visible-only source for #168, including time-only release at 72h.
+        No submission or background mutation is necessary to make a due row visible."""
+        ...
+
+
+class SafetyRepository(Protocol):
+    async def block(self, blocker_id: UUID, blocked_id: UUID, now: datetime) -> bool:
+        """Insert if absent; return whether this transaction created the block."""
+        ...
+
+    async def unblock(self, blocker_id: UUID, blocked_id: UUID) -> None: ...
+    async def outgoing(self, user_id: UUID) -> list[BlockedPerson]: ...
+    async def related(self, user_id: UUID) -> list[UUID]: ...
+    async def report(self, report: Report) -> None: ...
 
 
 class UnitOfWork(Protocol):
@@ -179,6 +250,15 @@ class UnitOfWork(Protocol):
 
     @property
     def drivers(self) -> DriverProfileRepository: ...
+
+    @property
+    def reputation(self) -> ReputationRepository: ...
+
+    @property
+    def ratings(self) -> RatingRepository: ...
+
+    @property
+    def safety(self) -> SafetyRepository: ...
 
     @property
     def events(self) -> EventPublisher: ...

@@ -13,15 +13,17 @@ from datetime import timedelta
 import httpx
 from fastapi import FastAPI
 from redis.asyncio import Redis
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from common_security.dependencies import install_security
 from common_web.app import install
 from events import stream_name
 from events.consumer import StreamConsumer
 from notifications.adapters.accounts import HTTPContactDirectory
-from notifications.adapters.api import health, notifications_router
+from notifications.adapters.api import chat_router, health, notifications_router
+from notifications.adapters.email.skip_addresses import skip_addresses
 from notifications.adapters.email.smtp_sender import SmtpEmailSender, SmtpSettings
+from notifications.adapters.events.chat_handlers import chat_handlers
 from notifications.adapters.events.handlers import register_handlers
 from notifications.adapters.events.notification_handlers import notification_handlers
 from notifications.adapters.events.registration import register_event_handlers
@@ -29,6 +31,7 @@ from notifications.adapters.events.reminder_handlers import reminder_handlers
 from notifications.adapters.persistence.tables import consumer as consumer_tables
 from notifications.adapters.reminder_scheduler import ReminderScheduler
 from notifications.application.send_verification_email import SendVerificationEmail
+from notifications.infrastructure.database import create_database_engine
 from notifications.infrastructure.settings import get_settings
 
 logger = logging.getLogger(__name__)
@@ -71,27 +74,35 @@ def create_app() -> FastAPI:
     settings = get_settings()
 
     # One connection pool for the whole service; it only connects when first used.
-    engine = create_async_engine(settings.database_url, pool_pre_ping=True)
+    engine = create_database_engine(settings.database_url)
     sessions = async_sessionmaker(engine, expire_on_commit=False)
-    sender = SmtpEmailSender(
-        SmtpSettings(
-            host=settings.smtp_host,
-            port=settings.smtp_port,
-            sender=settings.email_from,
-            username=settings.smtp_username,
-            password=settings.smtp_password.get_secret_value() if settings.smtp_password else None,
-            starttls=settings.smtp_starttls,
-        )
+    # Every email goes through this one sender, minus the addresses it's told to skip
+    # (the demo accounts in production, #415).
+    sender = skip_addresses(
+        SmtpEmailSender(
+            SmtpSettings(
+                host=settings.smtp_host,
+                port=settings.smtp_port,
+                sender=settings.email_from,
+                username=settings.smtp_username,
+                password=(
+                    settings.smtp_password.get_secret_value() if settings.smtp_password else None
+                ),
+                starttls=settings.smtp_starttls,
+            )
+        ),
+        settings.email_skip_patterns,
     )
     send_email = SendVerificationEmail(sender, settings.web_base_url)
+    # Accounts, for names and email addresses: the events' notifications and reminders, and
+    # the trip chat's first names (#62). It only connects when first used; closed on shutdown.
+    accounts = httpx.AsyncClient(base_url=settings.accounts_url, timeout=ACCOUNTS_TIMEOUT_SECONDS)
+    contacts = HTTPContactDirectory(accounts)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         # Reads events for as long as the service runs.
         redis = redis_client(settings.redis_url)
-        accounts = httpx.AsyncClient(
-            base_url=settings.accounts_url, timeout=ACCOUNTS_TIMEOUT_SECONDS
-        )
         consumer = StreamConsumer(
             redis=redis,
             session_factory=sessions,
@@ -104,16 +115,17 @@ def create_app() -> FastAPI:
         register_event_handlers(
             consumer,
             notification_handlers(
-                contacts=HTTPContactDirectory(accounts),
+                contacts=contacts,
                 sender=sender,
                 web_base_url=settings.web_base_url,
             ),
             reminder_handlers(timedelta(minutes=settings.reminder_lead_minutes)),
+            chat_handlers(),
         )
         # Sends reminders when they're due (#149), including ones missed while it was down.
         scheduler = ReminderScheduler(
             sessions=sessions,
-            contacts=HTTPContactDirectory(accounts),
+            contacts=contacts,
             sender=sender,
             web_base_url=settings.web_base_url,
         )
@@ -147,7 +159,9 @@ def create_app() -> FastAPI:
     install_security(app)
     app.state.engine = engine
     app.state.sessions = sessions
+    app.state.contacts = contacts
     app.include_router(health.router)
+    app.include_router(chat_router.chat_router)
     app.include_router(notifications_router.router)
     return app
 

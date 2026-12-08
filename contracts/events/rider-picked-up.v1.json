@@ -1,0 +1,40 @@
+{
+  "description": "The driver marked an accepted rider as picked up (#156). Consumers: Notifications.",
+  "properties": {
+    "tripId": {
+      "format": "uuid",
+      "title": "Tripid",
+      "type": "string"
+    },
+    "requestId": {
+      "format": "uuid",
+      "title": "Requestid",
+      "type": "string"
+    },
+    "riderId": {
+      "format": "uuid",
+      "title": "Riderid",
+      "type": "string"
+    },
+    "driverId": {
+      "format": "uuid",
+      "title": "Driverid",
+      "type": "string"
+    },
+    "pickedUpAt": {
+      "format": "date-time",
+      "title": "Pickedupat",
+      "type": "string"
+    }
+  },
+  "required": [
+    "tripId",
+    "requestId",
+    "riderId",
+    "driverId",
+    "pickedUpAt"
+  ],
+  "title": "RiderPickedUp",
+  "type": "object",
+  "x-event-version": 1
+}

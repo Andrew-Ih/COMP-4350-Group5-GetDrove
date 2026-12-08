@@ -6,8 +6,10 @@ from datetime import datetime
 from typing import Protocol
 from uuid import UUID
 
+from trips.domain.auto_accept import AutoAcceptRules
 from trips.domain.entities import Trip, TripSeries
 from trips.domain.seat_request import RequestStatus, SeatRequest
+from trips.domain.trip_execution import TripPassenger
 from trips.domain.values import (
     Direction,
     Location,
@@ -74,6 +76,50 @@ class TripCancellationEvents(Protocol):
     async def driver_late_cancellation(self, trip: Trip, cancelled_at: datetime) -> None: ...
 
 
+class TripExecutionLookup(Protocol):
+    async def get(self, trip_id: UUID) -> Trip | None: ...
+    async def get_for_update(self, trip_id: UUID) -> Trip | None: ...
+
+
+class TripExecutionRepository(Protocol):
+    async def accepted(self, trip_id: UUID) -> list[TripPassenger]: ...
+    async def passengers(self, trip_id: UUID) -> list[TripPassenger]: ...
+    async def save_trip(self, trip: Trip) -> None: ...
+    async def add_passengers(self, passengers: list[TripPassenger]) -> None: ...
+    async def save_passenger(self, passenger: TripPassenger) -> None: ...
+    async def expire_pending(self, trip_id: UUID, now: datetime) -> list[tuple[UUID, UUID]]:
+        """Expire pending requests and return their (request_id, rider_id) pairs."""
+        ...
+
+
+class TripExecutionEvents(Protocol):
+    async def trip_started(self, trip: Trip, passengers: list[TripPassenger]) -> None: ...
+    async def request_expired(
+        self, trip: Trip, request_id: UUID, rider_id: UUID, now: datetime
+    ) -> None: ...
+    async def passenger_marked(self, trip: Trip, passenger: TripPassenger) -> None: ...
+    async def trip_completed(self, trip: Trip, passengers: list[TripPassenger]) -> None: ...
+
+
+@dataclass(frozen=True)
+class PlannedStop:
+    request_id: UUID
+    order: int
+    planned_at: datetime
+
+
+@dataclass(frozen=True)
+class PickupPlan:
+    stops: list[PlannedStop]
+    planned_arrival_at: datetime
+
+
+class PickupPlanService(Protocol):
+    async def get_plan(self, trip_id: UUID) -> PickupPlan | None:
+        """None if Routing cannot provide a valid plan; never fabricate planned times."""
+        ...
+
+
 class RiderRequestLookup(Protocol):
     """What the trip detail needs from seat requests (#350)."""
 
@@ -109,6 +155,35 @@ class RiderProfile:
     rating: float | None
     rating_count: int
     no_show_count: int
+
+
+@dataclass(frozen=True)
+class DriverVehicle:
+    """The driver's vehicle, with its plate (#361): only for the driver and their accepted
+    riders."""
+
+    make: str
+    model: str
+    colour: str
+    plate: str
+
+
+class DriverVehicleLookup(Protocol):
+    async def get_vehicle(self, driver_id: UUID) -> DriverVehicle | None:
+        """The driver's vehicle from Accounts (#143), or None if they have none (only approved
+        drivers do) or Accounts doesn't know them. Raise AccountsUnavailableError if Accounts
+        can't answer."""
+        ...
+
+
+class BlockLookup(Protocol):
+    async def get_blocked_user_ids(self, user_id: UUID) -> set[UUID]:
+        """Everyone this user blocked or was blocked by, from Accounts (#174).
+
+        Raise AccountsUnavailableError if block status cannot be established. Only a
+        valid response with no block partners may return an empty set.
+        """
+        ...
 
 
 class RiderProfileService(Protocol):
@@ -151,6 +226,11 @@ class PricingService(Protocol):
     async def quote(self, distance_meters: int) -> Quote:
         """The rider's share for riding this far. Raise PricingUnavailableError if Payments
         can't answer."""
+        ...
+
+    async def quote_many(self, distances_meters: Sequence[int]) -> list[Quote]:
+        """``quote`` for each distance, in the same order, in as few calls as possible
+        (#192). Raise PricingUnavailableError if Payments can't answer."""
         ...
 
 
@@ -228,3 +308,39 @@ class SeatRequestEvents(Protocol):
     async def request_cancelled(
         self, request: SeatRequest, trip: Trip, *, was_accepted: bool
     ) -> None: ...
+
+
+class AutoAcceptRulesRepository(Protocol):
+    """Each driver's auto-accept rules (#42)."""
+
+    async def get(self, driver_id: UUID) -> AutoAcceptRules | None:
+        """The driver's saved rules, or None if they've never set any."""
+        ...
+
+    async def save(self, driver_id: UUID, rules: AutoAcceptRules) -> None:
+        """Saves the rules, replacing any the driver had."""
+        ...
+
+
+@dataclass(frozen=True)
+class ShareClaims:
+    trip_id: UUID
+    request_id: UUID
+    expires_at: datetime
+
+
+class ShareTokens(Protocol):
+    def issue(self, claims: ShareClaims) -> str: ...
+
+    def read(self, token: str) -> ShareClaims | None:
+        """None if the token is malformed or its signature is wrong. Expiry is checked by
+        the use case, not here."""
+        ...
+
+
+class ShareRequestLookup(Protocol):
+    """The two seat-request reads sharing needs."""
+
+    async def get(self, request_id: UUID) -> SeatRequest | None: ...
+
+    async def get_active_for_trip(self, trip_id: UUID, rider_id: UUID) -> SeatRequest | None: ...

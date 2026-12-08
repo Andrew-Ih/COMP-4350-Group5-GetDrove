@@ -2,10 +2,13 @@
 
 from collections.abc import Collection, Sequence
 from dataclasses import replace
-from datetime import datetime
+from datetime import UTC, datetime
+from typing import Any
 from uuid import UUID
 
 from notifications.application.ports import ContactsUnavailableError
+from notifications.domain.chat import ChatEvent, ChatMessage, ChatMessageKind, TripChat
+from notifications.domain.errors import ChatClosedError
 from notifications.domain.notification_email import Contact
 from notifications.domain.notifications import Notification
 from notifications.domain.reminders import ReminderStatus, TripReminder
@@ -99,14 +102,65 @@ class InMemoryTripMembers:
         if member is not None and member.role is TripRole.RIDER:
             self.members[(trip_id, rider_id)] = replace(member, active=False)
 
-    async def end_trip(self, trip_id: UUID) -> None:
-        for key, member in list(self.members.items()):
-            if member.trip_id == trip_id:
-                self.members[key] = replace(member, active=False)
-
     async def active(self, trip_id: UUID) -> list[TripMember]:
         found = [m for m in self.members.values() if m.trip_id == trip_id and m.active]
         return sorted(found, key=lambda m: (m.role is not TripRole.DRIVER, str(m.user_id)))
+
+
+class InMemoryTripChats:
+    """``TripChats`` in dicts, behaving like the PostgreSQL one (one writer at a time)."""
+
+    def __init__(self) -> None:
+        self.chats: dict[UUID, TripChat] = {}
+        self.saved: list[ChatMessage] = []
+
+    async def start(self, trip_id: UUID) -> None:
+        self.chats.setdefault(trip_id, TripChat(trip_id, started_at=datetime.now(UTC)))
+
+    async def close(self, trip_id: UUID) -> None:
+        chat = self.chats.get(trip_id)
+        if chat is not None and not chat.closed:
+            self.chats[trip_id] = replace(chat, read_only_since=datetime.now(UTC))
+
+    async def get(self, trip_id: UUID) -> TripChat | None:
+        return self.chats.get(trip_id)
+
+    async def lock(self, trip_id: UUID) -> TripChat | None:
+        return self.chats.get(trip_id)  # one task at a time here, so nothing to wait for
+
+    async def add_message(self, trip_id: UUID, sender_id: UUID, body: str) -> ChatMessage | None:
+        chat = self.chats.get(trip_id)
+        if chat is None:
+            return None
+        if chat.closed:
+            raise ChatClosedError()
+        return self._save(trip_id, ChatMessageKind.MESSAGE, sender_id=sender_id, body=body)
+
+    async def add_event(
+        self, trip_id: UUID, event: ChatEvent, subject_id: UUID | None = None
+    ) -> ChatMessage | None:
+        if trip_id not in self.chats:
+            return None
+        return self._save(trip_id, ChatMessageKind.SYSTEM, event=event, subject_id=subject_id)
+
+    async def messages(self, trip_id: UUID, *, after: int | None, limit: int) -> list[ChatMessage]:
+        found = [m for m in self.saved if m.trip_id == trip_id and (after is None or m.id > after)]
+        return found[:limit]
+
+    def events(self, trip_id: UUID) -> list[tuple[ChatEvent | None, UUID | None]]:
+        """The trip's system messages as (event, who it's about), for short assertions."""
+        return [
+            (m.event, m.subject_id)
+            for m in self.saved
+            if m.trip_id == trip_id and m.kind is ChatMessageKind.SYSTEM
+        ]
+
+    def _save(self, trip_id: UUID, kind: ChatMessageKind, **fields: Any) -> ChatMessage:
+        message = ChatMessage(
+            id=len(self.saved) + 1, trip_id=trip_id, kind=kind, sent_at=datetime.now(UTC), **fields
+        )
+        self.saved.append(message)
+        return message
 
 
 class InMemoryReminderStore:

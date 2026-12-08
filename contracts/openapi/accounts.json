@@ -26,6 +26,563 @@
         }
       }
     },
+    "/ratings": {
+      "post": {
+        "tags": [
+          "ratings"
+        ],
+        "summary": "Rate someone after a trip",
+        "description": "1-5 stars and an optional comment for the driver (as a rider) or a rider (as the driver) of a completed trip you were on. No-show riders cannot rate or be rated. One rating per (trip, authenticated rater, ratee): a driver can rate each eligible rider separately; riders cannot rate each other. Submit while now < completedAt + 7 days (closesAt is exclusive). A missing completion event returns trip_not_completed. Double-blind per driver-rider pair: hidden until both have rated or the clock reaches 72 hours after completion, even if the other person never rates. A rating submitted after that threshold is immediately visible. Hidden ratings do not contribute to public reputation (`visibleFrom`).",
+        "operationId": "rate_ratings_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Rating"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token (code `unauthorized`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Unauthorized",
+                  "status": 401,
+                  "detail": "Missing or invalid access token",
+                  "instance": "/ratings",
+                  "code": "unauthorized",
+                  "requestId": "b1e2c3d4e5f6"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "You weren't on this trip with them (code `not_on_trip`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Forbidden",
+                  "status": 403,
+                  "detail": "You weren't on this trip with them",
+                  "instance": "/ratings",
+                  "code": "not_on_trip",
+                  "requestId": "b1e2c3d4e5f6"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Already rated, the trip isn't completed, or the 7 days have passed (code `already_rated / trip_not_completed / rating_closed`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Conflict",
+                  "status": 409,
+                  "detail": "Already rated, the trip isn't completed, or the 7 days have passed",
+                  "instance": "/ratings",
+                  "code": "already_rated",
+                  "requestId": "b1e2c3d4e5f6"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid input, or rating yourself (code `invalid_input / cannot_rate_self`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Unprocessable Content",
+                  "status": 422,
+                  "detail": "Invalid input",
+                  "instance": "/ratings",
+                  "code": "invalid_input",
+                  "requestId": "b1e2c3d4e5f6",
+                  "errors": [
+                    {
+                      "field": "password",
+                      "message": "String should have at least 10 characters"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/ratings/pending": {
+      "get": {
+        "tags": [
+          "ratings"
+        ],
+        "summary": "People I can still rate",
+        "description": "One entry per person on your recently completed trips that you haven't rated yet, for the \"Rate your trip\" prompt (#169). Only eligible driver-rider pairs, excluding no-shows, within the 7-day completion window. No other party's rating contents or submission status is exposed.",
+        "operationId": "pending_ratings_ratings_pending_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PendingRatings"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token (code `unauthorized`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Unauthorized",
+                  "status": 401,
+                  "detail": "Missing or invalid access token",
+                  "instance": "/ratings/pending",
+                  "code": "unauthorized",
+                  "requestId": "b1e2c3d4e5f6"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/blocks": {
+      "get": {
+        "tags": [
+          "safety"
+        ],
+        "summary": "People I've blocked",
+        "operationId": "my_blocks_blocks_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlockedUsers"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token (code `unauthorized`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Unauthorized",
+                  "status": 401,
+                  "detail": "Missing or invalid access token",
+                  "instance": "/blocks",
+                  "code": "unauthorized",
+                  "requestId": "b1e2c3d4e5f6"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/blocks/{user_id}": {
+      "put": {
+        "tags": [
+          "safety"
+        ],
+        "summary": "Block someone",
+        "description": "From then on, neither of you sees the other's trips in search, and neither can request a seat on the other's trips (#174). Blocking someone already blocked does nothing. Existing pending/accepted bookings remain unchanged, as do ordinary cancellation, chat, history and rating access. They aren't told. Publishes `UserBlocked`.",
+        "operationId": "block_blocks__user_id__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "User Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Missing or invalid access token (code `unauthorized`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Unauthorized",
+                  "status": 401,
+                  "detail": "Missing or invalid access token",
+                  "instance": "/blocks/{user_id}",
+                  "code": "unauthorized",
+                  "requestId": "b1e2c3d4e5f6"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No user with this ID (code `user_not_found`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Not Found",
+                  "status": 404,
+                  "detail": "No user with this ID",
+                  "instance": "/blocks/{user_id}",
+                  "code": "user_not_found",
+                  "requestId": "b1e2c3d4e5f6"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "You can't block yourself (code `cannot_block_self`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Unprocessable Content",
+                  "status": 422,
+                  "detail": "Invalid input",
+                  "instance": "/blocks/{user_id}",
+                  "code": "cannot_block_self",
+                  "requestId": "b1e2c3d4e5f6",
+                  "errors": [
+                    {
+                      "field": "password",
+                      "message": "String should have at least 10 characters"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "safety"
+        ],
+        "summary": "Unblock someone",
+        "description": "Removes only your outgoing block. Unblocking someone who isn't blocked does nothing. Their block of you, if any, remains effective.",
+        "operationId": "unblock_blocks__user_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "User Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Missing or invalid access token (code `unauthorized`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Unauthorized",
+                  "status": 401,
+                  "detail": "Missing or invalid access token",
+                  "instance": "/blocks/{user_id}",
+                  "code": "unauthorized",
+                  "requestId": "b1e2c3d4e5f6"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No user with this ID (code `user_not_found`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Not Found",
+                  "status": 404,
+                  "detail": "No user with this ID",
+                  "instance": "/blocks/{user_id}",
+                  "code": "user_not_found",
+                  "requestId": "b1e2c3d4e5f6"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid input; `errors` lists the fields (code `invalid_input`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Unprocessable Content",
+                  "status": 422,
+                  "detail": "Invalid input",
+                  "instance": "/blocks/{user_id}",
+                  "code": "invalid_input",
+                  "requestId": "b1e2c3d4e5f6",
+                  "errors": [
+                    {
+                      "field": "password",
+                      "message": "String should have at least 10 characters"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reports": {
+      "post": {
+        "tags": [
+          "safety"
+        ],
+        "summary": "Report someone",
+        "description": "Stored for the team to review. The reported user is never told and can't see it. The optional tripId is stored without verifying the referenced trip. Repeated reports are allowed. No moderation API this sprint.",
+        "operationId": "report_reports_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportReceipt"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token (code `unauthorized`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Unauthorized",
+                  "status": 401,
+                  "detail": "Missing or invalid access token",
+                  "instance": "/reports",
+                  "code": "unauthorized",
+                  "requestId": "b1e2c3d4e5f6"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No user with this ID (code `user_not_found`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Not Found",
+                  "status": 404,
+                  "detail": "No user with this ID",
+                  "instance": "/reports",
+                  "code": "user_not_found",
+                  "requestId": "b1e2c3d4e5f6"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid input, or reporting yourself (code `invalid_input / cannot_report_self`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Unprocessable Content",
+                  "status": 422,
+                  "detail": "Invalid input",
+                  "instance": "/reports",
+                  "code": "invalid_input",
+                  "requestId": "b1e2c3d4e5f6",
+                  "errors": [
+                    {
+                      "field": "password",
+                      "message": "String should have at least 10 characters"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/internal/blocks": {
+      "get": {
+        "tags": [
+          "internal"
+        ],
+        "summary": "Who a user blocked or was blocked by",
+        "description": "Called by Trips to leave blocked users out of search and refuse their requests (#174). Returns the union of outgoing and incoming blocks for one user, without duplicates. Internal service access only; never exposed through the public gateway. An unavailable or invalid response must not be interpreted as an empty list.",
+        "operationId": "internal_blocks_internal_blocks_get",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Userid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalBlocks"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid input; `errors` lists the fields (code `invalid_input`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Unprocessable Content",
+                  "status": 422,
+                  "detail": "Invalid input",
+                  "instance": "/internal/blocks",
+                  "code": "invalid_input",
+                  "requestId": "b1e2c3d4e5f6",
+                  "errors": [
+                    {
+                      "field": "password",
+                      "message": "String should have at least 10 characters"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/auth/signup": {
       "post": {
         "tags": [
@@ -108,7 +665,7 @@
           "auth"
         ],
         "summary": "Verify email",
-        "description": "Marks the email as verified using the token from the link.",
+        "description": "Marks the email as verified using the token from the link, and logs the student in, as /auth/login does: returns an access token and sets the `refresh_token` cookie (ADR 0028). The link works once, for 24 hours.",
         "operationId": "verify_email_auth_verify_post",
         "requestBody": {
           "content": {
@@ -121,8 +678,15 @@
           "required": true
         },
         "responses": {
-          "204": {
-            "description": "Successful Response"
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenResponse"
+                }
+              }
+            }
           },
           "422": {
             "description": "Invalid input; `errors` lists the fields (code `invalid_input`)",
@@ -1737,6 +2301,51 @@
         "title": "AdminDriver",
         "description": "A driver application, as an admin sees it."
       },
+      "BlockedUser": {
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Userid"
+          },
+          "firstName": {
+            "type": "string",
+            "title": "Firstname",
+            "examples": [
+              "Sam"
+            ]
+          },
+          "blockedAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Blockedat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "userId",
+          "firstName",
+          "blockedAt"
+        ],
+        "title": "BlockedUser"
+      },
+      "BlockedUsers": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BlockedUser"
+            },
+            "type": "array",
+            "title": "Items",
+            "description": "Most recent first."
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "BlockedUsers"
+      },
       "Body_upload_documents_me_driver_documents_put": {
         "properties": {
           "licence": {
@@ -1882,6 +2491,31 @@
           "service"
         ],
         "title": "HealthOut"
+      },
+      "InternalBlocks": {
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Userid"
+          },
+          "blockedUserIds": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Blockeduserids",
+            "description": "Both directions, without duplicates."
+          }
+        },
+        "type": "object",
+        "required": [
+          "userId",
+          "blockedUserIds"
+        ],
+        "title": "InternalBlocks",
+        "description": "For Trips (#174): everyone this user blocked or was blocked by."
       },
       "InternalContact": {
         "properties": {
@@ -2123,6 +2757,82 @@
         ],
         "title": "LoginRequest"
       },
+      "PendingRating": {
+        "properties": {
+          "tripId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tripid"
+          },
+          "departureAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Departureat"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "to_campus",
+              "from_campus"
+            ],
+            "title": "Direction"
+          },
+          "rateeId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Rateeid"
+          },
+          "rateeFirstName": {
+            "type": "string",
+            "title": "Rateefirstname",
+            "examples": [
+              "Maya"
+            ]
+          },
+          "rateeRole": {
+            "type": "string",
+            "enum": [
+              "driver",
+              "rider"
+            ],
+            "title": "Rateerole"
+          },
+          "closesAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Closesat",
+            "description": "Exclusive deadline: completedAt + 7 days. Rating requires now < closesAt."
+          }
+        },
+        "type": "object",
+        "required": [
+          "tripId",
+          "departureAt",
+          "direction",
+          "rateeId",
+          "rateeFirstName",
+          "rateeRole",
+          "closesAt"
+        ],
+        "title": "PendingRating"
+      },
+      "PendingRatings": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PendingRating"
+            },
+            "type": "array",
+            "title": "Items",
+            "description": "Most recent trip first."
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "PendingRatings"
+      },
       "Problem": {
         "properties": {
           "type": {
@@ -2243,6 +2953,20 @@
               }
             ],
             "description": "Approved drivers only."
+          },
+          "noShowCount": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Noshowcount",
+            "description": "Times marked a no-show as a rider (#170, #172).",
+            "default": 0
+          },
+          "lateCancellationCount": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Latecancellationcount",
+            "description": "Trips cancelled less than an hour before departure, as a driver (#134).",
+            "default": 0
           }
         },
         "type": "object",
@@ -2291,6 +3015,112 @@
         "title": "PublicVehicle",
         "description": "A vehicle without its plate."
       },
+      "RateRequest": {
+        "properties": {
+          "tripId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tripid"
+          },
+          "rateeId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Rateeid",
+            "description": "The driver (for a rider) or one of the riders (for the driver)."
+          },
+          "stars": {
+            "type": "integer",
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Stars"
+          },
+          "comment": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comment",
+            "description": "Optional, up to 500 characters."
+          }
+        },
+        "type": "object",
+        "required": [
+          "tripId",
+          "rateeId",
+          "stars"
+        ],
+        "title": "RateRequest"
+      },
+      "Rating": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "tripId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tripid"
+          },
+          "rateeId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Rateeid"
+          },
+          "stars": {
+            "type": "integer",
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Stars"
+          },
+          "comment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comment"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Createdat"
+          },
+          "visibleFrom": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Visiblefrom",
+            "description": "When this rating became visible for this driver-rider pair: once both rated, or at/after 72 hours from trip completion. Null while hidden. Ratings submitted after that threshold are immediately visible from creation; visibility never predates the rating's creation."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "tripId",
+          "rateeId",
+          "stars",
+          "comment",
+          "createdAt",
+          "visibleFrom"
+        ],
+        "title": "Rating"
+      },
       "RejectDriverRequest": {
         "properties": {
           "reason": {
@@ -2309,6 +3139,79 @@
           "reason"
         ],
         "title": "RejectDriverRequest"
+      },
+      "ReportReceipt": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Createdat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "createdAt"
+        ],
+        "title": "ReportReceipt"
+      },
+      "ReportRequest": {
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Userid",
+            "description": "Who you're reporting."
+          },
+          "tripId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tripid",
+            "description": "Optional trip context, stored as supplied without verification."
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "unsafe_driving",
+              "no_show",
+              "harassment",
+              "inappropriate",
+              "other"
+            ],
+            "title": "Reason"
+          },
+          "details": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Details",
+            "description": "Optional, up to 1000 characters."
+          }
+        },
+        "type": "object",
+        "required": [
+          "userId",
+          "reason"
+        ],
+        "title": "ReportRequest"
       },
       "ResendVerificationRequest": {
         "properties": {

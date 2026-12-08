@@ -1,5 +1,7 @@
 # GetDrove Implementation Plan
 
+> **Archived.** This is the plan we wrote after Sprint 0, kept as a record. What was actually built is in [Sprint 1](../../sprint1.md), [Sprint 2](../../sprint2.md) and [Sprint 3](../../sprint3.md); current decisions are in the [ADRs](../architecture/adr/README.md). Links inside it are relative to the repository root, where it used to live.
+
 > Team Code Bros · COMP 4350 · Prepared after Sprint 0
 >
 > This plan covers Sprint 1 through the final demo. All technology decisions were made at the end of Sprint 0 and are recorded as Architecture Decision Records in `docs/architecture/adr/` (summary in [section 8](#8-technology-decisions)).

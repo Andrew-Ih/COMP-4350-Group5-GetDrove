@@ -1,6 +1,6 @@
 # ADR 0022: Login sessions with a short access token and a rotating refresh cookie
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-10-17
 
 ## Context

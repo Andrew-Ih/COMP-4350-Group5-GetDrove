@@ -9,7 +9,7 @@ How the monorepo is laid out, what each part is for, and how to work in it. It w
 - **One repository, many Python packages.** Five backend services and three shared libraries live in one repo and are managed together by **uv** as a *workspace*.
 - **One lockfile.** `uv.lock` pins the exact version of every dependency for every package, so everyone (and CI, and the server) runs the same versions.
 - **One environment.** `uv sync` creates a single `.venv/` at the repo root with every library, every service and the dev tools installed. You never `pip install` anything.
-- **Each service is independent at runtime.** Services run as separate processes (later, separate containers), each with its own port, its own Postgres schema and its own database user. They only talk to each other through HTTP APIs and events, never by importing each other's code.
+- **Each service is independent at runtime.** Services run as separate containers, each with its own port, its own Postgres schema and its own database user. They only talk to each other through HTTP APIs and events, never by importing each other's code.
 
 ## 2. Folder layout
 
@@ -20,12 +20,15 @@ COMP-4350-Group5-GetDrove/
 ├── .python-version         # 3.13 (uv downloads it if you don't have it)
 ├── .env.example            # Every environment variable, with local defaults, no secrets
 ├── .editorconfig           # Indentation and line endings for every editor
+├── compose.yaml            # `docker compose up` from the root (includes infra/docker-compose.yml)
 ├── scripts/
-│   └── check.sh            # Runs every check CI runs, in one go
+│   ├── check.sh            # Runs every check CI runs, in one go
+│   ├── export_openapi.py   # Regenerates contracts/ from the code (--check compares them)
+│   └── edge_case_sweep.py  # The edge and error case sweep (+ edge_case_sweep_cases.py)
 ├── libs/                   # Shared code used by several services
-│   ├── common-web/         # (empty for now, #103) error responses, correlation IDs, logging
-│   ├── common-security/    # (empty for now, #91) JWT validation, current user, roles
-│   └── events/             # (empty for now, #104) event envelope, outbox, Redis Streams consumer
+│   ├── common-web/         # error responses (Problem Details), request IDs, logging (#103)
+│   ├── common-security/    # JWT validation, current user, roles (#91)
+│   └── events/             # event envelope and catalog, outbox, Redis Streams consumer (#104)
 ├── services/
 │   ├── accounts/           # port 8001
 │   ├── trips/              # port 8002
@@ -34,8 +37,12 @@ COMP-4350-Group5-GetDrove/
 │   └── notifications/      # port 8005
 ├── web/                    # Next.js + TypeScript frontend, managed with npm (see web/README.md)
 ├── contracts/              # OpenAPI specs and event schemas (see contracts/README.md)
-├── infra/                  # Docker Compose, Traefik, Postgres init (see infra/README.md)
-└── .github/workflows/      # CI
+├── infra/                  # Docker Compose (local and production), Traefik, Postgres init, OSRM, demo seed (see infra/README.md)
+├── tests/integration/      # Workspace tests that run several services together
+├── e2e/                    # Playwright: browser flows (mock mode) and the post-deploy smoke test
+├── load-tests/             # JMeter plan, load seed and search benchmark (#191, #192)
+├── docs/                   # Product, architecture and ADRs, API, deployment, process, testing, performance, security, retros
+└── .github/workflows/      # CI, delivery, deploy, release images, CodeQL, Trivy, Stripe sandbox, demo seed
 ```
 
 The frontend is not part of the uv workspace: it has its own `package.json` and `package-lock.json` in `web/`, and its own checks (ESLint, TypeScript, Vitest). Its API types are generated from `contracts/openapi`, so the backend and frontend share one source of truth for every endpoint.
@@ -52,7 +59,7 @@ services/trips/
 ├── migrations/
 │   ├── env.py                  # Connects Alembic to this service's schema and settings
 │   ├── script.py.mako          # Template for new migration files
-│   └── versions/               # Migration files go here (empty until the first table)
+│   └── versions/               # Migration files, one per schema change
 ├── src/trips/
 │   ├── domain/                 # Business rules. Pure Python only.
 │   ├── application/            # Use cases, and ports.py (the interfaces they need)
@@ -60,12 +67,11 @@ services/trips/
 │   │   ├── api/                # FastAPI routers and Pydantic request/response schemas
 │   │   │   └── health.py       # GET /health
 │   │   └── persistence/        # SQLAlchemy tables and repositories
-│   │       └── tables.py       # metadata for the "trips" schema (no tables yet)
+│   │       └── tables.py       # the "trips" schema's tables
 │   └── infrastructure/
 │       ├── main.py             # create_app(): builds the FastAPI app and adds routers
 │       └── settings.py         # Configuration from environment variables (TRIPS_*)
-└── tests/
-    └── test_health.py          # Calls GET /health in memory and checks the response
+└── tests/                      # Unit, API, contract and integration tests (see the testing strategy)
 ```
 
 ### The four layers (Clean Architecture)

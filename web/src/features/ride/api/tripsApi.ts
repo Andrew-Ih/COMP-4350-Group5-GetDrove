@@ -16,6 +16,14 @@ export function getRoute(tripId: string) {
 }
 
 /**
+ * POST /api/routing/walk: the walk from the rider to a pickup point along streets and paths
+ * (#471). A POST so the rider's location is never in a URL; Routing doesn't store it.
+ */
+export function getWalk(origin: { lat: number; lng: number }, destination: { lat: number; lng: number }) {
+  return unwrap(routingApi.POST("/walk", { body: { origin, destination } }));
+}
+
+/**
  * GET /api/trips/{id}?lat&lng&exclude: one trip, with up to 3 pickup points near the rider
  * and the rider's own request on it, if any. Points in `exclude` (ones the rider rejected,
  * #136) are never returned. Without `rider`, the trip comes back with no pickups.

@@ -19,6 +19,11 @@ updates:
     groups:
       python-minor-and-patch:
         update-types: [minor, patch]
+    ignore:
+      # Major versions are held back until after the final release (#479), e.g. stripe 17,
+      # the SDK behind holds, captures and refunds. Remove this to get them again.
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
 
   # Frontend (web/)
   - package-ecosystem: npm
@@ -33,6 +38,16 @@ updates:
     groups:
       npm-minor-and-patch:
         update-types: [minor, patch]
+    ignore:
+      # Major versions are held back until after the final release (#479): each needs its
+      # own testing, and with five of them open the limit above blocked the minor/patch
+      # group. Remove this to get them again.
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+      # openapi-fetch 0.15+ turns GeoJSON [lng, lat] pairs in response types into
+      # number[][], which the ride feature's route types don't accept yet (#479).
+      - dependency-name: openapi-fetch
+        update-types: ["version-update:semver-minor"]
 
   # Base images in the Dockerfiles. Dependabot only sees images written out in FROM lines,
   # not ones set through an ARG, so the Python and Node images are written out. OSRM's
