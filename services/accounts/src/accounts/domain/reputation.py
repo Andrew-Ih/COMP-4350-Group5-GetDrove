@@ -1,4 +1,5 @@
-"""A student's reputation (#143): their ratings, completed trips and no-shows.
+"""A student's reputation (#143): their ratings, completed trips, no-shows (#170) and late
+cancellations as a driver (#134).
 
 Everyone starts at zero. Ratings and no-shows are recorded from Sprint 3; until then the
 numbers stay at zero and the rating is "none yet".
@@ -17,6 +18,7 @@ class Reputation:
     rating_count: int = 0
     trip_count: int = 0  # completed, as a driver or a rider
     no_show_count: int = 0
+    late_cancellation_count: int = 0  # cancelled less than an hour before departure
 
     @property
     def rating(self) -> float | None:
