@@ -34,7 +34,11 @@ class Settings(BaseSettings):
     @field_validator("stripe_secret_key")
     @classmethod
     def require_test_key(cls, value: SecretStr | None) -> SecretStr | None:
-        if value is not None and not value.get_secret_value().startswith("sk_test_"):
+        # docker-compose.yml passes an unset key as "", which means "no Stripe" like None:
+        # Payments still starts and the card endpoints answer 503 (#193).
+        if value is None or not value.get_secret_value():
+            return None
+        if not value.get_secret_value().startswith("sk_test_"):
             raise ValueError("Only Stripe test secret keys (sk_test_) are supported")
         return value
 

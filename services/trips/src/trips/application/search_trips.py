@@ -1,6 +1,7 @@
 """Application use case for finding trips that pass near a rider (#97).
 
-1. Trips: scheduled trips with a free seat in the rider's direction and time window.
+1. Trips: scheduled trips with a free seat in the rider's direction and time window,
+   excluding drivers who blocked the rider or were blocked by them (#174).
 2. Routing: which of them the rider can walk to, and where they'd be picked up (#26).
 3. Payments: the rider's cost for each, from how far they'd ride (which depends on the
    direction: see ride_meters). A price is a nice to have: if Payments can't answer, the
@@ -15,7 +16,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from uuid import UUID
 
-from trips.application.ports import PricingService, RoutingService, TripRepository
+from trips.application.ports import BlockLookup, PricingService, RoutingService, TripRepository
 from trips.domain.entities import Trip
 from trips.domain.errors import PricingUnavailableError
 from trips.domain.values import (
@@ -41,11 +42,13 @@ class SearchTrips:
         repository: TripRepository,
         routing: RoutingService,
         pricing: PricingService,
+        blocks: BlockLookup,
         clock: Callable[[], datetime] | None = None,
     ) -> None:
         self.repository = repository
         self.routing = routing
         self.pricing = pricing
+        self.blocks = blocks
         self.clock = clock or (lambda: datetime.now(UTC))
 
     async def execute(
@@ -56,10 +59,12 @@ class SearchTrips:
             departs_after=self.clock(),
             exclude_driver_id=rider_id,
         )
-        if not candidates:
+        # Check even an empty candidate list: unknown block status must be a 503,
+        # rather than a successful empty search (the #174 contract).
+        blocked_user_ids = await self.blocks.get_blocked_user_ids(rider_id)
+        trips = {trip.id: trip for trip in candidates if trip.driver_id not in blocked_user_ids}
+        if not trips:
             return []
-
-        trips = {trip.id: trip for trip in candidates}
         matches = [m for m in await self.routing.match(rider, list(trips)) if m.trip_id in trips]
         costs = await asyncio.gather(
             *(

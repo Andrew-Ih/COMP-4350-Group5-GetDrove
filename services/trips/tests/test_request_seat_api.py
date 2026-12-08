@@ -40,10 +40,15 @@ PICKUP = {
 
 
 def accounts(no_shows: int = 0) -> Handler:
-    """Accounts' internal user lookup: every asked-for rider is known, with no ratings yet and
-    ``no_shows`` no-shows. Only asked when the driver has auto-accept rules (#43, #171)."""
+    """Accounts: nobody is blocked (#174, asked for every new request), and every asked-for
+    rider is known, with no ratings yet and ``no_shows`` no-shows (asked only when the driver
+    has auto-accept rules, #43, #171)."""
 
     def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/internal/blocks":
+            return httpx.Response(
+                200, json={"userId": request.url.params["userId"], "blockedUserIds": []}
+            )
         assert request.url.path == "/internal/users", request.url
         users = [
             {
@@ -593,3 +598,106 @@ async def test_auto_accept_never_goes_over_the_seat_count(api: API, seats: int) 
             await connection.execute(
                 delete(seat_requests).where(seat_requests.c.rider_id.in_(riders[1:]))
             )
+
+
+@pytest.mark.parametrize("blocker", ["rider", "driver"])
+@pytest.mark.parametrize("auto_accept", [False, True])
+async def test_blocks_in_either_direction_refuse_requests_without_side_effects(
+    api: API, blocker: str, auto_accept: bool
+) -> None:
+    trip = await add_trip(api)
+    if auto_accept:
+        await set_rules(api, max_detour_minutes=5)
+    rider_id = api[1].user_id
+    pair = (rider_id, trip.driver_id) if blocker == "rider" else (trip.driver_id, rider_id)
+    calls: list[str] = []
+
+    def blocked_accounts(request: httpx.Request) -> httpx.Response:
+        calls.append(request.url.path)
+        assert request.url.path == "/internal/blocks"
+        assert request.url.params["userId"] == str(rider_id)
+        a, b = pair
+        partner = b if a == rider_id else a
+        return httpx.Response(200, json={"userId": str(rider_id), "blockedUserIds": [str(partner)]})
+
+    def unexpected(request: httpx.Request) -> httpx.Response:
+        calls.append(request.url.path)
+        return httpx.Response(503)
+
+    response = await request_seat(
+        api,
+        trip.id,
+        routing_handler=unexpected,
+        payments_handler=unexpected,
+        accounts_handler=blocked_accounts,
+    )
+
+    assert response.status_code == 403, response.text
+    assert response.json()["code"] == "blocked"
+    assert response.headers["content-type"].startswith("application/problem+json")
+    assert calls == ["/internal/blocks"]
+    await assert_nothing_saved(api)
+    async with api[2].connect() as connection:
+        assert (
+            await connection.scalar(select(trips.c.seats_available).where(trips.c.id == trip.id))
+            == 3
+        )
+
+
+@pytest.mark.parametrize("failure", ["timeout", "503", "invalid-response", "wrong-user"])
+@pytest.mark.parametrize("auto_accept", [False, True])
+async def test_unknown_block_status_refuses_requests_without_side_effects(
+    api: API, failure: str, auto_accept: bool
+) -> None:
+    trip = await add_trip(api)
+    if auto_accept:
+        await set_rules(api, max_detour_minutes=5)
+    calls: list[str] = []
+
+    def unavailable(request: httpx.Request) -> httpx.Response:
+        calls.append(request.url.path)
+        if failure == "timeout":
+            raise httpx.ReadTimeout("Accounts timed out", request=request)
+        if failure == "503":
+            return httpx.Response(503)
+        if failure == "wrong-user":
+            return httpx.Response(200, json={"userId": str(uuid4()), "blockedUserIds": []})
+        return httpx.Response(200, json={"userId": request.url.params["userId"]})
+
+    def unexpected(request: httpx.Request) -> httpx.Response:
+        calls.append(request.url.path)
+        return httpx.Response(503)
+
+    response = await request_seat(
+        api,
+        trip.id,
+        routing_handler=unexpected,
+        payments_handler=unexpected,
+        accounts_handler=unavailable,
+    )
+
+    assert response.status_code == 503, response.text
+    assert response.json()["code"] == "accounts_unavailable"
+    assert calls == ["/internal/blocks"]
+    await assert_nothing_saved(api)
+    async with api[2].connect() as connection:
+        assert (
+            await connection.scalar(select(trips.c.seats_available).where(trips.c.id == trip.id))
+            == 3
+        )
+
+
+async def test_unrelated_blocks_allow_a_pending_request(api: API) -> None:
+    trip = await add_trip(api)
+
+    def unrelated(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200, json={"userId": request.url.params["userId"], "blockedUserIds": [str(uuid4())]}
+        )
+
+    response = await request_seat(api, trip.id, accounts_handler=unrelated)
+
+    assert response.status_code == 201, response.text
+    assert response.json()["status"] == "pending"
+    assert len(await saved_requests(api)) == 1
+    assert [event["type"] for event in await saved_events(api)] == ["SeatRequested"]

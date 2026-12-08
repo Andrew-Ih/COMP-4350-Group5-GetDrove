@@ -20,6 +20,7 @@ from accounts.domain.errors import EmailTakenError
 from accounts.domain.ratings import CompletedTrip, PendingRating, Rating, RatingWindow
 from accounts.domain.refresh_token import RefreshToken
 from accounts.domain.reputation import Reputation
+from accounts.domain.safety import BlockedPerson, Report
 from accounts.domain.user import User
 from accounts.domain.verification import VerificationToken
 from events import EventPayload
@@ -175,6 +176,10 @@ class FakeReputation:
             previous = self.rows.get(user_id, Reputation(user_id))
             self.rows[user_id] = replace(previous, trip_count=previous.trip_count + 1)
 
+    async def increment_no_shows(self, user_id: UUID) -> None:
+        previous = self.rows.get(user_id, Reputation(user_id))
+        self.rows[user_id] = replace(previous, no_show_count=previous.no_show_count + 1)
+
 
 class FakeDocumentStorage:
     """Files in a dict. ``fail_on_save`` makes the next save raise, for testing cleanup."""
@@ -280,6 +285,38 @@ class FakeRatings:
         return sorted(result, key=lambda r: (r.created_at, r.id))
 
 
+class FakeSafety:
+    def __init__(self, users: FakeUsers) -> None:
+        self.users = users
+        self.blocks: dict[tuple[UUID, UUID], datetime] = {}
+        self.reports: list[Report] = []
+
+    async def block(self, blocker_id: UUID, blocked_id: UUID, now: datetime) -> bool:
+        if (blocker_id, blocked_id) in self.blocks:
+            return False
+        self.blocks[blocker_id, blocked_id] = now
+        return True
+
+    async def unblock(self, blocker_id: UUID, blocked_id: UUID) -> None:
+        self.blocks.pop((blocker_id, blocked_id), None)
+
+    async def outgoing(self, user_id: UUID) -> list[BlockedPerson]:
+        return sorted(
+            [
+                BlockedPerson(b, self.users.rows[b].first_name, at)
+                for (a, b), at in self.blocks.items()
+                if a == user_id
+            ],
+            key=lambda p: (-p.blocked_at.timestamp(), p.user_id),
+        )
+
+    async def related(self, user_id: UUID) -> list[UUID]:
+        return sorted({b if a == user_id else a for a, b in self.blocks if user_id in (a, b)})
+
+    async def report(self, report: Report) -> None:
+        self.reports.append(report)
+
+
 class FakeUnitOfWork:
     """Records whether the use case committed. Changes aren't rolled back on failure, so
     tests check ``committed`` instead."""
@@ -291,6 +328,7 @@ class FakeUnitOfWork:
         self.drivers = FakeDriverProfiles()
         self.reputation = FakeReputation()
         self.ratings = FakeRatings(self.users)
+        self.safety = FakeSafety(self.users)
         self.events = FakeEvents()
         self.committed = False
 

@@ -69,7 +69,12 @@ def payments_answers(request: httpx.Request) -> httpx.Response:
 
 
 def accounts(request: httpx.Request) -> httpx.Response:
-    """Every rider is known, unrated, with no no-shows: auto-accept asks for these (#171)."""
+    """Accounts for these races: nobody is blocked (#174), and every rider is known, unrated,
+    with no no-shows, which auto-accept asks for (#171)."""
+    if request.url.path == "/internal/blocks":
+        return httpx.Response(
+            200, json={"userId": request.url.params["userId"], "blockedUserIds": []}
+        )
     assert request.url.path == "/internal/users", request.url
     users = [
         {"id": rider_id, "firstName": "Priya", "rating": None, "ratingCount": 0, "noShowCount": 0}

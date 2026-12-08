@@ -3,6 +3,7 @@ anything unknown leaves the request pending for the driver."""
 
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from unittest.mock import AsyncMock
 from uuid import UUID, uuid4
 
 from trips.application.ports import RiderProfile
@@ -200,6 +201,7 @@ async def request_seat(
         events=events,  # type: ignore[arg-type]
         auto_accept=FakeRules(rules),
         riders=riders,
+        blocks=AsyncMock(get_blocked_user_ids=AsyncMock(return_value=set())),
         max_no_shows=max_no_shows,
     )
     command = RequestSeatCommand(trip.id, rider, Point(49.821, -97.151), "s42", NOW)
