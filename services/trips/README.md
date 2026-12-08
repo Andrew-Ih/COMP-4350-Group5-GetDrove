@@ -206,6 +206,12 @@ API shape or event schema. Adapter tests cover empty, invalid and unavailable
 responses. Search and seat-request tests cover both block directions, unrelated
 users, refusal without saved requests/events, and auto-accept enabled or disabled.
 
+`TRIPS_AUTO_ACCEPT_MAX_NO_SHOWS` (default `2`) is the most no-shows a rider can have and still
+be auto-accepted (#171). It's the same for every driver. A rider over it, or one whose count
+Accounts can't give, waits for the driver, who sees the count on the request and can still
+accept. With auto-accept on, Accounts is now asked for every new request, not only when the
+driver set a minimum rating.
+
 ## Trip detail (#30)
 
 `GET /{tripId}?lat=&lng=&exclude=` (gateway: `GET /api/trips/{tripId}`) requires authentication and returns one trip, whatever its status:

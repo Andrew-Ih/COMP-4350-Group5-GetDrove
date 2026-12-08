@@ -90,19 +90,25 @@ ON = AutoAcceptRules(enabled=True, max_detour_minutes=5, min_rating=4.0)
 
 
 @pytest.mark.parametrize(
-    ("rules", "detour", "known", "rating", "seats", "accepted"),
+    ("rules", "detour", "known", "rating", "no_shows", "seats", "accepted"),
     [
-        (ON, 300, True, 4.5, 1, True),  # everything fits
-        (ON, 300, True, None, 1, True),  # no ratings yet: passes
-        (ON, 300, True, 4.0, 1, True),  # exactly the minimum
-        (AutoAcceptRules(enabled=False), 0, True, 5.0, 3, False),  # off
-        (ON, 301, True, 4.5, 1, False),  # detour one second too long
-        (ON, None, True, 4.5, 1, False),  # detour unknown
-        (ON, 300, True, 3.9, 1, False),  # rated too low
-        (ON, 300, False, None, 1, False),  # Accounts couldn't say
-        (ON, 300, True, 4.5, 0, False),  # no seat left
+        (ON, 300, True, 4.5, 0, 1, True),  # everything fits
+        (ON, 300, True, None, 0, 1, True),  # no ratings yet: passes
+        (ON, 300, True, 4.0, 0, 1, True),  # exactly the minimum
+        (AutoAcceptRules(enabled=False), 0, True, 5.0, 0, 3, False),  # off
+        (ON, 301, True, 4.5, 0, 1, False),  # detour one second too long
+        (ON, None, True, 4.5, 0, 1, False),  # detour unknown
+        (ON, 300, True, 3.9, 0, 1, False),  # rated too low
+        (ON, 300, False, None, 0, 1, False),  # Accounts couldn't say
+        (ON, 300, True, 4.5, 0, 0, False),  # no seat left
         # No minimum rating: the rating doesn't matter, even if unknown.
-        (AutoAcceptRules(enabled=True, min_rating=None), 60, False, None, 1, True),
+        (AutoAcceptRules(enabled=True, min_rating=None), 60, False, None, 0, 1, True),
+        # No-shows (#171), with the limit at 2.
+        (ON, 300, True, 4.5, 2, 1, True),  # exactly at the limit
+        (ON, 300, True, 4.5, 3, 1, False),  # one over
+        (ON, 300, True, 4.5, None, 1, False),  # Accounts couldn't say
+        # Over the limit waits even when the driver set no minimum rating.
+        (AutoAcceptRules(enabled=True, min_rating=None), 60, True, None, 3, 1, False),
     ],
 )
 def test_auto_accept_allows(
@@ -110,6 +116,7 @@ def test_auto_accept_allows(
     detour: int | None,
     known: bool,
     rating: float | None,
+    no_shows: int | None,
     seats: int,
     accepted: bool,
 ) -> None:
@@ -119,7 +126,18 @@ def test_auto_accept_allows(
             detour_seconds=detour,
             rating_known=known,
             rider_rating=rating,
+            rider_no_shows=no_shows,
+            max_no_shows=2,
             seats_available=seats,
         )
         is accepted
     )
+
+
+def test_the_no_show_limit_can_be_changed() -> None:
+    rules = AutoAcceptRules(enabled=True)
+    facts = {"detour_seconds": 60, "rating_known": True, "rider_rating": None}
+    assert not auto_accept_allows(
+        rules, **facts, rider_no_shows=1, max_no_shows=0, seats_available=1
+    )
+    assert auto_accept_allows(rules, **facts, rider_no_shows=4, max_no_shows=5, seats_available=1)

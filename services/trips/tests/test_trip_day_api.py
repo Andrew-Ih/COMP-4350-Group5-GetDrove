@@ -30,6 +30,7 @@ from trips.adapters.persistence.tables import (
     trips,
 )
 from trips.adapters.pickup_plan import HTTPPickupPlanService
+from trips.domain.auto_accept import DEFAULT_MAX_NO_SHOWS
 from trips.domain.entities import Trip, TripSeries
 from trips.domain.seat_request import RequestStatus, SeatRequest
 from trips.domain.values import Direction, Location, Quote, TripStatus
@@ -83,6 +84,7 @@ async def api(trips_database: str) -> AsyncIterator[DayAPI]:
     engine = create_async_engine(trips_database)
     sessions = async_sessionmaker(engine)
     app.state.session_factory = sessions
+    app.state.auto_accept_max_no_shows = DEFAULT_MAX_NO_SHOWS  # the lifespan sets it (#171)
     now = datetime.now(UTC)
     trip = Trip.create(
         auth.user_id,

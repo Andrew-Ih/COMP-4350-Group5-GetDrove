@@ -129,13 +129,6 @@ and no historical backfill. Eligible historical pairs receive 409 `rating_closed
 ineligible pairs still receive 403 `not_on_trip`, and self-ratings retain their 422 error.
 Only the driver and picked-up riders form rating pairs.
 
-## No-shows (#170)
-
-Accounts also consumes `RiderNoShow` from `events.trips` and adds one to the rider's
-`no_show_count` in `accounts.reputation`, in the consumer's transaction. The consumer
-skips event IDs it has already handled, so a redelivered event doesn't count twice. The
-count shows on the rider's profile (`noShowCount`) and in the internal user lookup.
-
 Each driver-rider window serializes submissions using a row lock. The unique
 `(trip_id, rater_id, ratee_id)` constraint is a second safeguard. A reciprocal submission
 releases that pair atomically; otherwise its ratings become visible at completion +
@@ -206,6 +199,23 @@ Migration `a167d0b1e001` (after `22fbf82057ee`) adds `rating_completions`,
 `rating_windows`, `ratings`, and the shared consumer's `processed_events` and
 `failed_events`. Apply it before starting the updated Accounts service. No existing
 rows or contracts change, and no new events are published.
+
+## No-shows (#170)
+
+Accounts also consumes `RiderNoShow` from `events.trips` and adds one to the rider's
+`no_show_count` in `accounts.reputation`, in the consumer's transaction. The consumer
+skips event IDs it has already handled, so a redelivered event doesn't count twice. The
+count shows on the rider's profile (`noShowCount`) and in the internal user lookup.
+
+## Late cancellations (#134)
+
+`DriverLateCancellation` from `events.trips` (a trip cancelled less than an hour before
+departure) adds one to the driver's `late_cancellation_count` in `accounts.reputation`, the
+same way. It shows on the public profile as `lateCancellationCount`.
+
+Neither count is backfilled. `RiderNoShow` and `DriverLateCancellation` events from before
+these handlers were deployed were already acknowledged by the `accounts` consumer group, so
+counts start from the deploy.
 
 ## Blocking and reporting (#173)
 
