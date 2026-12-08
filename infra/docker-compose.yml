@@ -169,6 +169,8 @@ services:
       TRIPS_PAYMENTS_URL: http://payments:8000
       TRIPS_ACCOUNTS_URL: http://accounts:8000
       AUTH_JWKS_URL: http://accounts:8000/.well-known/jwks.json
+      TRIPS_SHARE_SECRET: ${TRIPS_SHARE_SECRET:-dev-only-share-secret-not-for-production}
+      TRIPS_PUBLIC_URL: http://localhost
     labels:
       - traefik.enable=true
       - traefik.http.routers.trips.rule=PathPrefix(`/api/trips`) && !PathPrefix(`/api/trips/internal`)

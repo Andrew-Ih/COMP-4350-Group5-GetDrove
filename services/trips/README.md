@@ -149,14 +149,48 @@ Trips adapter maps the failure to the existing 503 response and nothing is saved
 `GET /search?lat=&lng=&direction=&time=` (gateway: `GET /api/trips/search`) requires authentication and returns the trips that pass near the rider, soonest departure first.
 
 1. **Candidates** (this service): scheduled trips in the rider's direction with a free seat that haven't left yet, excluding the rider's own. Going to campus, `time` is when the rider wants to arrive: trips arriving in the hour before it. Leaving campus, it's when they want to leave: trips departing in the hour after it. Both ends are included.
-2. **Matching** (Routing, `POST /internal/matches`): which candidates the rider can walk to, with a pickup point on the route, the walking time, and how far the rider rides. No candidates means Routing isn't called.
-3. **Cost** (Payments, `POST /internal/quotes`): the rider's share for how far they ride. Going to campus that's from the pickup to campus (Routing's `riderDistanceMeters`); leaving campus it's from campus to the drop-off (the trip's distance minus it). A price is optional: if Payments fails or is slow (2 s timeout), the trip is still shown with `cost: null`. Until the quote endpoint lands (#99), Payments answers 501, so every cost is null.
+2. **Block checks** (Accounts, `GET /internal/blocks?userId=...`): remove candidates whose driver blocked the rider or was blocked by them (#174). The lookup is required even when there are no candidates; unknown block status returns 503 `accounts_unavailable`.
+3. **Matching** (Routing, `POST /internal/matches`): which candidates the rider can walk to, with a pickup point on the route, the walking time, and how far the rider rides. No candidates means Routing isn't called.
+4. **Cost** (Payments, `POST /internal/quotes`): the rider's share for how far they ride. Going to campus that's from the pickup to campus (Routing's `riderDistanceMeters`); leaving campus it's from campus to the drop-off (the trip's distance minus it). A price is optional: if Payments fails or is slow (2 s timeout), the trip is still shown with `cost: null`. Until the quote endpoint lands (#99), Payments answers 501, so every cost is null.
 
 Each result is the trip as a rider sees it: the driver's own end (`origin` going to campus, `destination` leaving it) is null, so their home area is never shown. If Routing can't answer, the search fails with 503 `routing_unavailable`; an empty list is a normal result. The rider's location is only passed to Routing, never stored.
 
 Settings: `TRIPS_PAYMENTS_URL` (default `http://localhost:8004`; Docker Compose sets `http://payments:8000`).
 
-`TRIPS_ACCOUNTS_URL` (default `http://localhost:8001`; Docker Compose sets `http://accounts:8000`) is the Accounts service, used for the riders' names, ratings and no-shows on the driver's request list (#139).
+`TRIPS_ACCOUNTS_URL` (default `http://localhost:8001`; Docker Compose sets `http://accounts:8000`) is the Accounts service, used for block checks (#174) and the riders' names, ratings and no-shows on the driver's request list (#139).
+
+## Blocked users in search and seat requests (#174)
+
+Trips uses Accounts' `GET /internal/blocks?userId=...` contract from #173. Accounts
+returns `userId` and `blockedUserIds`, combining incoming and outgoing blocks. Trips
+checks that the response belongs to the requested user and validates every UUID.
+It performs a fresh lookup for each search and each eligible new seat request;
+block lists are not cached in Trips.
+
+- **Search:** `GET /api/trips/search` excludes every trip whose driver is in the
+  rider's combined block list, before sending candidates to Routing or pricing
+  their matches. This applies in both travel directions. If every candidate is
+  blocked, the result is an empty list and Routing and Payments are not called.
+- **Seat requests:** after the existing trip-eligibility checks,
+  `POST /api/trips/{tripId}/requests` returns 403 `blocked` if either the rider or
+  driver blocked the other. The check happens before Payments, Routing, saving a
+  request or publishing an event. It also applies when auto-accept is enabled;
+  a refused request takes no seat.
+- **Accounts unavailable:** a timeout, non-200 status, malformed block list or
+  response for another user returns 503 `accounts_unavailable`. Unknown block
+  status never becomes an unfiltered search, an empty successful search or a
+  saved request. Search checks this even when its database found no candidates.
+
+Unrelated blocks do not prevent a search match or a new request. Existing pending
+and accepted bookings, cancellation, chat, history and rating access are unchanged.
+Block status reflects Accounts' state when the lookup runs; this does not cancel
+bookings created before a later block.
+
+Accounts' #173 block lookup must be deployed before enabling this Trips version.
+This change uses the merged contracts and requires no new Trips migration, public
+API shape or event schema. Adapter tests cover empty, invalid and unavailable
+responses. Search and seat-request tests cover both block directions, unrelated
+users, refusal without saved requests/events, and auto-accept enabled or disabled.
 
 ## Trip detail (#30)
 

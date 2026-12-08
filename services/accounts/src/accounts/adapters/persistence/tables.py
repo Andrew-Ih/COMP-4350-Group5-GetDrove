@@ -234,3 +234,31 @@ ratings = Table(
 )
 
 consumer = consumer_tables(metadata)
+
+
+blocks = Table(
+    "blocks",
+    metadata,
+    Column("blocker_id", Uuid, ForeignKey(users.c.id, ondelete="CASCADE"), primary_key=True),
+    Column("blocked_id", Uuid, ForeignKey(users.c.id, ondelete="CASCADE"), primary_key=True),
+    Column("blocked_at", DateTime(timezone=True), nullable=False),
+    CheckConstraint("blocker_id <> blocked_id", name="not_self"),
+    Index("ix_blocks_blocked_id", "blocked_id"),
+)
+
+reports = Table(
+    "reports",
+    metadata,
+    Column("id", Uuid, primary_key=True),
+    Column("reporter_id", Uuid, ForeignKey(users.c.id, ondelete="CASCADE"), nullable=False),
+    Column("user_id", Uuid, ForeignKey(users.c.id, ondelete="CASCADE"), nullable=False),
+    Column("reason", String(30), nullable=False),
+    Column("trip_id", Uuid, nullable=True),
+    Column("details", String(1000), nullable=True),
+    Column("created_at", DateTime(timezone=True), nullable=False),
+    CheckConstraint("reporter_id <> user_id", name="not_self"),
+    CheckConstraint(
+        "reason IN ('unsafe_driving', 'no_show', 'harassment', 'inappropriate', 'other')",
+        name="reason",
+    ),
+)

@@ -43,6 +43,14 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 # ---------------------------------------------------------------- runtime stage
 FROM python:3.13-slim AS runtime
 ARG SERVICE
+# Debian's security fixes (e.g. OpenSSL) reach the archive before the next python:slim
+# image does, so install them here. The service runs from /app/.venv, which uv built
+# without pip, so the image's own pip (and the packages it bundles, such as urllib3 and
+# msgpack) is removed. Trivy flags what's left (docs/security/README.md).
+RUN apt-get update \
+ && apt-get upgrade -y --no-install-recommends \
+ && rm -rf /var/lib/apt/lists/* \
+ && python -m pip uninstall -y --root-user-action=ignore pip
 ENV SERVICE=${SERVICE} \
     PATH=/app/.venv/bin:$PATH \
     PYTHONUNBUFFERED=1

@@ -1,0 +1,55 @@
+# The local stack, sized like the live server, for the load test (#191). Use it on top of the
+# normal stack, from the repo root:
+#
+#   docker compose -f compose.yaml -f load-tests/compose.load.yml --profile payments-test up -d --build
+#
+# What it changes:
+# - CPU: every GetDrove container is pinned to the same two cores (cpuset "0,1"), like the
+#   live server's two vCPUs (e2-standard-2, docs/deployment/server-setup.md). They compete for
+#   those two cores the way they do in production. JMeter runs on the other cores, so the load
+#   generator doesn't slow down the system it's measuring.
+# - Memory: the same limits as infra/docker-compose.prod.yml.
+# - Stripe: Payments talks to stripe-mock (the payments-test profile) instead of Stripe, so a
+#   rider's saved card can be checked without a real key. stripe-mock and Mailpit stand in for
+#   services that run elsewhere in production, so they aren't pinned to the two cores.
+
+x-server: &server
+  cpuset: "0,1"
+
+services:
+  postgres:
+    <<: *server
+    mem_limit: 1g
+  redis:
+    <<: *server
+    mem_limit: 256m
+  traefik:
+    <<: *server
+    mem_limit: 128m
+  osrm-car:
+    <<: *server
+    mem_limit: 512m
+  osrm-foot:
+    <<: *server
+    mem_limit: 512m
+  accounts:
+    <<: *server
+    mem_limit: 384m
+  trips:
+    <<: *server
+    mem_limit: 384m
+  routing:
+    <<: *server
+    mem_limit: 384m
+  payments:
+    <<: *server
+    mem_limit: 384m
+    environment:
+      PAYMENTS_STRIPE_SECRET_KEY: sk_test_123
+      PAYMENTS_STRIPE_API_BASE: http://stripe-mock:12111
+  notifications:
+    <<: *server
+    mem_limit: 384m
+  web:
+    <<: *server
+    mem_limit: 384m

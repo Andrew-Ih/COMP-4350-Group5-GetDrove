@@ -1,5 +1,5 @@
 """HTTP adapter for the Accounts microservice: riders' names, ratings and no-shows (#143),
-and drivers' vehicles (#361)."""
+drivers' vehicles (#361), and blocks in either direction (#174)."""
 
 from collections.abc import Sequence
 from uuid import UUID
@@ -32,6 +32,29 @@ class _User(BaseModel):
 
 class _UsersResponse(BaseModel):
     users: list[_User]
+
+
+class _BlocksResponse(BaseModel):
+    user_id: UUID = Field(alias="userId")
+    blocked_user_ids: list[UUID] = Field(alias="blockedUserIds")
+
+
+class HTTPBlockLookup:
+    def __init__(self, client: httpx.AsyncClient) -> None:
+        self.client = client
+
+    async def get_blocked_user_ids(self, user_id: UUID) -> set[UUID]:
+        try:
+            response = await self.client.get("/internal/blocks", params={"userId": str(user_id)})
+            if response.status_code != 200:
+                raise AccountsUnavailableError("Accounts could not establish block status.")
+            data = _BlocksResponse.model_validate_json(response.content)
+        except (httpx.HTTPError, ValidationError) as exc:
+            raise AccountsUnavailableError("Accounts could not establish block status.") from exc
+
+        if data.user_id != user_id:
+            raise AccountsUnavailableError("Accounts returned block status for a different user.")
+        return set(data.blocked_user_ids)
 
 
 class HTTPRiderProfileService:

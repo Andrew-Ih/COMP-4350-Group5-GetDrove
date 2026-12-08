@@ -13,6 +13,7 @@ from accounts.domain.email import Email
 from accounts.domain.ratings import CompletedTrip, PendingRating, Rating, RatingWindow
 from accounts.domain.refresh_token import RefreshToken
 from accounts.domain.reputation import Reputation
+from accounts.domain.safety import BlockedPerson, Report
 from accounts.domain.user import User
 from accounts.domain.verification import VerificationToken
 from events import EventPublisher
@@ -219,6 +220,17 @@ class RatingRepository(Protocol):
         ...
 
 
+class SafetyRepository(Protocol):
+    async def block(self, blocker_id: UUID, blocked_id: UUID, now: datetime) -> bool:
+        """Insert if absent; return whether this transaction created the block."""
+        ...
+
+    async def unblock(self, blocker_id: UUID, blocked_id: UUID) -> None: ...
+    async def outgoing(self, user_id: UUID) -> list[BlockedPerson]: ...
+    async def related(self, user_id: UUID) -> list[UUID]: ...
+    async def report(self, report: Report) -> None: ...
+
+
 class UnitOfWork(Protocol):
     """One use case's database work: the repositories and the event publisher share one
     transaction, so changes and the events about them are saved together or not at all.
@@ -244,6 +256,9 @@ class UnitOfWork(Protocol):
 
     @property
     def ratings(self) -> RatingRepository: ...
+
+    @property
+    def safety(self) -> SafetyRepository: ...
 
     @property
     def events(self) -> EventPublisher: ...

@@ -80,6 +80,7 @@ section 7 for the seat concurrency test). Those rules are in the testing strateg
 | By hand | Actions tab, or `bash scripts/check.sh` locally | CI can be run on any branch with "Run workflow"; `scripts/check.sh` runs the same checks on a laptop before pushing |
 | Pull requests into `develop` and `main`, and every Monday | [CodeQL](../../.github/workflows/codeql.yml) | Security analysis of the Python and TypeScript code (#179) |
 | Pull requests into and pushes to `develop` and `main` | [Trivy](../../.github/workflows/trivy.yml) | Known vulnerabilities in the eight images' packages, HIGH and CRITICAL with a fix (#188) |
+| By hand, against the local stack: before a release, and after changing an endpoint's errors, validation or login rules | [Edge case sweep](edge-case-sweep.md) (`uv run python scripts/edge_case_sweep.py --markdown docs/testing/edge-case-sweep-results.md`) | Every public endpoint with no token, forged tokens, bad IDs and broken bodies, plus wrong-user, wrong-state and `/internal` cases. Every error must be Problem Details, never a 500. It rewrites the [checklist](edge-case-sweep-results.md), so commit that too. Local only: it logs in past the live site's rate limit and posts trips (#193) |
 
 Running the suite again after the merge matters because a pull request is tested against
 `develop` as it was when the branch was last updated. Our ruleset makes pull requests into

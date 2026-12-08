@@ -1,7 +1,7 @@
 """add late cancellation count
 
 Revision ID: b134c0000001
-Revises: a167d0b1e001
+Revises: a173b10c0001
 Create Date: 2026-12-06 18:00:00.000000
 """
 
@@ -11,7 +11,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = 'b134c0000001'
-down_revision: str | None = 'a167d0b1e001'
+down_revision: str | None = 'a173b10c0001'
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

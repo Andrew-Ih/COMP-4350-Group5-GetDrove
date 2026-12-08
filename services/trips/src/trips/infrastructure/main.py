@@ -23,6 +23,7 @@ from trips.adapters.api import health, share_router, trips_router
 from trips.adapters.payment_events import register_payment_handlers
 from trips.adapters.persistence.tables import consumer as consumer_tables
 from trips.adapters.persistence.tables import outbox
+from trips.adapters.share_tokens import HMACShareTokens
 from trips.infrastructure.database import create_database_engine
 from trips.infrastructure.settings import get_settings
 
@@ -57,7 +58,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         engine,
         expire_on_commit=False,
     )
-
+    app.state.share_tokens = HMACShareTokens(settings.share_secret)
+    app.state.public_url = settings.public_url
     redis = Redis.from_url(settings.redis_url, socket_timeout=REDIS_READ_TIMEOUT_SECONDS)
     relay = OutboxRelay(
         session_factory=app.state.session_factory, redis=redis, table=outbox, producer="trips"
