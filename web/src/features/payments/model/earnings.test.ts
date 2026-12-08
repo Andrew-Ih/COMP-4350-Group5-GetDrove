@@ -8,6 +8,7 @@ import {
   type EarningsTrip,
   formatDate,
   formatMoney,
+  formatWholeDollars,
   isThisWeek,
   pageRange,
   pendingLine,
@@ -50,6 +51,9 @@ describe("earnings", () => {
     expect(formatMoney(28640)).toBe("$286.40");
     expect(formatMoney(123456)).toBe("$1,234.56");
     expect(formatMoney(0)).toBe("$0.00");
+    expect(formatWholeDollars(4520)).toBe("$45");
+    expect(formatWholeDollars(4880)).toBe("$49");
+    expect(formatWholeDollars(123456)).toBe("$1,235");
     expect(formatDate("2026-10-09")).toBe("Fri, Oct 9");
   });
 

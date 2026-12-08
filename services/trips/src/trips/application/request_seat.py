@@ -8,6 +8,7 @@ from uuid import UUID
 
 from trips.application.ports import (
     AutoAcceptRulesRepository,
+    BlockLookup,
     PricingService,
     RiderCardService,
     RiderProfileService,
@@ -16,11 +17,11 @@ from trips.application.ports import (
     TripRepository,
 )
 from trips.application.request_routing import RequestRoutingService
-from trips.domain.auto_accept import AutoAcceptRules, auto_accept_allows
+from trips.domain.auto_accept import DEFAULT_MAX_NO_SHOWS, AutoAcceptRules, auto_accept_allows
 from trips.domain.entities import Trip
 from trips.domain.errors import RoutingUnavailableError
 from trips.domain.request_eligibility import RequestEligibility, ensure_request_eligible
-from trips.domain.request_errors import AccountsUnavailableError, TripNotFoundError
+from trips.domain.request_errors import AccountsUnavailableError, BlockedError, TripNotFoundError
 from trips.domain.seat_request import SeatRequest
 from trips.domain.values import Location, Point, ride_meters
 
@@ -49,6 +50,8 @@ class RequestSeat:
         events: SeatRequestEvents,
         auto_accept: AutoAcceptRulesRepository,
         riders: RiderProfileService,
+        blocks: BlockLookup,
+        max_no_shows: int = DEFAULT_MAX_NO_SHOWS,
     ) -> None:
         self.trips = trips
         self.requests = requests
@@ -58,6 +61,8 @@ class RequestSeat:
         self.events = events
         self.auto_accept = auto_accept
         self.riders = riders
+        self.blocks = blocks
+        self.max_no_shows = max_no_shows
 
     async def execute(self, command: RequestSeatCommand) -> SeatRequest:
         # One request at a time per rider (#359): without it, two requests for overlapping
@@ -86,6 +91,12 @@ class RequestSeat:
         if trip is None:
             raise TripNotFoundError()
 
+        # Check both block directions before Payments, Routing or any request/event write.
+        # Unlike an unknown rating, unknown block status must refuse the request (#174).
+        blocked_user_ids = await self.blocks.get_blocked_user_ids(command.rider_id)
+        if trip.driver_id in blocked_user_ids:
+            raise BlockedError()
+
         has_card = await self.cards.has_card(command.rider_id)
         ensure_request_eligible(replace(facts, has_card=has_card))
 
@@ -111,7 +122,9 @@ class RequestSeat:
 
         # Looked up before the trip is locked, so a slow Accounts never holds up other riders.
         rules = await self.auto_accept.get(trip.driver_id) or AutoAcceptRules()
-        rating_known, rider_rating = await self._rider_rating(rules, command.rider_id)
+        rating_known, rider_rating, rider_no_shows = await self._rider_standing(
+            rules, command.rider_id
+        )
 
         request = SeatRequest.create(
             trip_id=command.trip_id,
@@ -141,6 +154,8 @@ class RequestSeat:
                 detour_seconds=request.detour_seconds,
                 rating_known=rating_known,
                 rider_rating=rider_rating,
+                rider_no_shows=rider_no_shows,
+                max_no_shows=self.max_no_shows,
                 seats_available=current_trip.seats_available,
             )
             accepted = (
@@ -182,21 +197,23 @@ class RequestSeat:
             True,
         )
 
-    async def _rider_rating(
+    async def _rider_standing(
         self, rules: AutoAcceptRules, rider_id: UUID
-    ) -> tuple[bool, float | None]:
-        """(known, rating). Accounts is only asked when the rules have a minimum rating. If
-        it can't answer, or doesn't know the rider, the rating is unknown and the request
-        waits for the driver."""
-        if not rules.enabled or rules.min_rating is None:
-            return True, None
+    ) -> tuple[bool, float | None, int | None]:
+        """(rating known, rating, no-shows). Accounts is asked whenever the rules are on:
+        the no-show limit (#171) applies even without a minimum rating. If it can't answer,
+        or doesn't know the rider, both are unknown and the request waits for the driver."""
+        if not rules.enabled:
+            return True, None, None
         try:
             profiles = await self.riders.get_many([rider_id])
         except AccountsUnavailableError:
-            logger.warning("Accounts couldn't give a rider's rating; leaving the request pending")
-            return False, None
+            logger.warning("Accounts couldn't give a rider's standing; leaving the request pending")
+            return False, None, None
         profile = profiles.get(rider_id)
-        return (True, profile.rating) if profile is not None else (False, None)
+        if profile is None:
+            return False, None, None
+        return True, profile.rating, profile.no_show_count
 
     async def _auto_accept(
         self, request: SeatRequest, trip: Trip, now: datetime

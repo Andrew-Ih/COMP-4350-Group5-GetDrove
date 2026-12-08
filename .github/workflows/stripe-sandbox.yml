@@ -1,0 +1,88 @@
+# Real Stripe sandbox checks for payment holds (#436).
+# CI tests Payments with fakes and stripe-mock. Once a week this runs the opt-in tests that
+# talk to our real Stripe test account instead: a hold placed, released and captured, and a
+# declined card (see docs/testing/regression.md). It only ever uses a test key (sk_test_);
+# Payments refuses anything else.
+#
+# Needs the repository secret STRIPE_TEST_SECRET_KEY. Without it the run is skipped with a
+# warning rather than failing. A failed run posts to Discord, like the deploy alert.
+# Run it by hand from the Actions tab after changing the payment code. GitHub only schedules
+# it, and only shows "Run workflow", once this file is on main; before that, run the tests
+# locally (docs/testing/regression.md).
+name: Stripe sandbox
+
+on:
+  schedule:
+    - cron: "0 9 * * 1" # Mondays 09:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stripe-sandbox
+  cancel-in-progress: false
+
+jobs:
+  sandbox:
+    name: Stripe sandbox tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PAYMENTS_STRIPE_SECRET_KEY: ${{ secrets.STRIPE_TEST_SECRET_KEY }}
+    steps:
+      - name: Check for the Stripe test key
+        id: key
+        run: |
+          if [ -z "$PAYMENTS_STRIPE_SECRET_KEY" ]; then
+            echo "::warning::STRIPE_TEST_SECRET_KEY isn't set, so the Stripe sandbox tests were skipped."
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check out the code
+        if: steps.key.outputs.present == 'true'
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        if: steps.key.outputs.present == 'true'
+        uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - name: Install Python and dependencies
+        if: steps.key.outputs.present == 'true'
+        run: uv sync --locked
+
+      - name: Run the sandbox tests
+        if: steps.key.outputs.present == 'true'
+        env:
+          RUN_STRIPE_SANDBOX_HOLD: "1"
+          RUN_STRIPE_SANDBOX_FAILURE: "1"
+        # -rs lists skipped tests, so a test that quietly stopped running shows up in the log.
+        run: >
+          uv run pytest -rs
+          services/payments/tests/test_stripe_sandbox_hold.py
+          tests/integration/test_payment_failure_flow.py
+
+  alert:
+    name: Alert on Discord
+    needs: [sandbox]
+    if: always() && needs.sandbox.result == 'failure'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Post the failed run to Discord
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ -z "$DISCORD_WEBHOOK_URL" ]; then
+            echo "::warning::DISCORD_WEBHOOK_URL isn't set, so nobody was told about this failure."
+            exit 0
+          fi
+          message="The weekly Stripe sandbox tests failed on \`${GITHUB_SHA:0:7}\`. Payment holds may not work against real Stripe. $RUN_URL"
+          jq -n --arg content "$message" '{content: $content, allowed_mentions: {parse: []}}' |
+            curl -fsS --retry 3 -H "Content-Type: application/json" -d @- "$DISCORD_WEBHOOK_URL"

@@ -47,7 +47,14 @@ import-linter enforces that inner layers never import outer ones, and that `doma
 
 ## API
 
-_To be filled in as endpoints are added: link to the OpenAPI spec in `contracts/openapi/payments.yaml`._
+The spec is [`contracts/openapi/payments.json`](../../contracts/openapi/payments.json). Behind the gateway, public paths start with `/api/payments`; `/internal/...` is only reachable inside Docker.
+
+| Endpoint | What it does |
+|---|---|
+| `POST /setup-intent`, `GET /methods`, `DELETE /methods/{id}` | Add, list and remove saved cards (#151, #464) |
+| `GET /earnings`, `GET /earnings/trips` | A driver's earnings (#164) |
+| `POST /internal/quotes`, `POST /internal/quotes/batch` | A rider's share for one distance, or up to 100 at once for search (#99, #192); both use the same function, so search shows exactly what a seat request charges |
+| `GET /internal/customers/{userId}/card` | Whether a rider has a saved card (Trips, before a seat request) |
 
 ### Removing and replacing a card ([#464](https://github.com/Andrew-Ih/COMP-4350-Group5-GetDrove/issues/464))
 
@@ -63,7 +70,15 @@ The newest card is the default, and the one holds use.
 
 ## Events
 
-_Published and consumed events, linking to `contracts/events/`._
+Payments publishes `PaymentHeld`, `PaymentReleased`, `PaymentFailed` and `PaymentCaptured` on `events.payments`, through its outbox. It consumes:
+
+| Event | What Payments does |
+|---|---|
+| `RequestAccepted` | Schedules a hold on the rider's saved card ([ADR 0025](../../docs/architecture/adr/0025-payment-holds.md)) |
+| `RequestDeclined`, `RequestCancelled`, `TripCancelled` | Releases the hold(s) |
+| `TripCompleted` | Captures each picked-up rider's hold (#71, [ADR 0030](../../docs/architecture/adr/0030-charge-on-completion-and-simulated-payouts.md)) |
+| `RiderNoShow` | Charges the no-show's share (#155) |
+| `PaymentCaptured` (its own) | Records the driver's earnings entry (#163) |
 
 ### Driver earnings ([#163](https://github.com/Andrew-Ih/COMP-4350-Group5-GetDrove/issues/163))
 
@@ -100,8 +115,9 @@ Both need a login and only ever read the logged-in driver's own entries. `period
 The official async Stripe Python SDK lives in `adapters/stripe_gateway.py`, behind
 `application/ports.py::PaymentGatewayPort`. The infrastructure factory accepts Settings;
 use cases must depend on the port, never import Stripe. Every write requires an explicit
-idempotency key. Reuse it when retrying the same logical operation. Card HTTP endpoints
-remain placeholders until #151. This setup does not store customer IDs or process events.
+idempotency key. Reuse it when retrying the same logical operation. Customer IDs are
+stored in the `customers` table (#151), and holds, captures and no-show charges are driven by
+events (below).
 
 1. Create a Stripe account and select its testing environment (test mode or a Sandbox).
 2. Copy the **test secret key** (`sk_test_...`) from Stripe's API keys page to your local,
@@ -147,7 +163,7 @@ stripe-mock validates request schemas; it does not simulate card declines, autho
 expiry or the payment lifecycle. Verify those flows in Stripe's testing environment as
 holds and failure handling are implemented. See [stripe-mock](https://github.com/stripe/stripe-mock).
 
-### Holds spike (#68)
+### Holds spike (#68, Sprint 2: kept for reference; what was built is below)
 
 - Save a card using a customer-bound SetupIntent with `usage=off_session`; Stripe Elements
   collects the card directly and confirms setup. Persist the customer mapping in #151.
@@ -236,7 +252,9 @@ provider failures and repeat delivery. `test_completion_pipeline.py` checks data
 rollback and concurrent delivery using disposable infrastructure. For Stripe dashboard
 verification, run the opt-in sandbox test's `complete` case with
 `RUN_STRIPE_SANDBOX_HOLD=1`; it captures CAD 6.25 on a disposable test customer and
-checks duplicate completions produce one payment and one capture event.
+checks duplicate completions produce one payment and one capture event. The same sandbox
+tests also run weekly in the Stripe sandbox workflow (`.github/workflows/stripe-sandbox.yml`),
+which needs the repository secret `STRIPE_TEST_SECRET_KEY`; see `docs/testing/regression.md`.
 
 
 Sandbox verification completed on 2026-11-29 with the real Stripe test API:

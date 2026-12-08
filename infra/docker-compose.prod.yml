@@ -143,6 +143,22 @@ services:
       - traefik.http.routers.accounts.middlewares=hsts,accounts-strip
       - traefik.http.middlewares.accounts-strip.stripprefix.prefixes=/api/accounts
       - traefik.http.services.accounts.loadbalancer.server.port=8000
+      # Brute-force protection (#190): logging in, signing up and resending the
+      # verification email are limited per IP address, together: 10 requests a minute on
+      # average, at most 10 in a burst. Past that Traefik answers 429 before the request
+      # reaches Accounts, and the app says to wait a minute. Its own router, so the rest of
+      # Accounts (refresh, /me, ...) isn't limited. Traefik is the first thing a request
+      # reaches on the server, so the IP it sees is the student's.
+      - traefik.http.routers.accounts-auth.rule=Host(`${SITE_DOMAIN}`) && (Path(`/api/accounts/auth/login`) || Path(`/api/accounts/auth/signup`) || Path(`/api/accounts/auth/resend-verification`))
+      - traefik.http.routers.accounts-auth.priority=100
+      - traefik.http.routers.accounts-auth.entrypoints=websecure
+      - traefik.http.routers.accounts-auth.tls.certresolver=letsencrypt
+      - traefik.http.routers.accounts-auth.middlewares=hsts,auth-rate-limit,accounts-strip
+      - traefik.http.routers.accounts-auth.service=accounts
+      - traefik.http.routers.accounts.service=accounts
+      - traefik.http.middlewares.auth-rate-limit.ratelimit.average=10
+      - traefik.http.middlewares.auth-rate-limit.ratelimit.period=1m
+      - traefik.http.middlewares.auth-rate-limit.ratelimit.burst=10
 
   trips:
     <<: *service
@@ -154,6 +170,8 @@ services:
       TRIPS_PAYMENTS_URL: http://payments:8000
       TRIPS_ACCOUNTS_URL: http://accounts:8000
       AUTH_JWKS_URL: http://accounts:8000/.well-known/jwks.json
+      TRIPS_SHARE_SECRET: ${TRIPS_SHARE_SECRET:?set in .env}
+      TRIPS_PUBLIC_URL: ${SITE_URL:?set in .env}
     labels:
       - traefik.enable=true
       - traefik.http.routers.trips.rule=Host(`${SITE_DOMAIN}`) && PathPrefix(`/api/trips`) && !PathPrefix(`/api/trips/internal`)

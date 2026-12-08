@@ -58,6 +58,8 @@ The spec is [`contracts/openapi/notifications.json`](../../contracts/openapi/not
 | `GET /?limit=30` | The logged-in user's latest notifications (1 to 100, default 30), newest first, and `unreadCount`: how many of **all** their notifications are unread. The bell polls this every few seconds while open (ADR 0018). |
 | `POST /{notificationId}/read` | Marks one as read (204). Marking it again keeps the first read time. `404 notification_not_found` if the user has no notification with that ID, including someone else's, so IDs can't be probed. |
 | `POST /read-all` | Marks all of the user's unread notifications as read (204). |
+| `GET /trips/{tripId}/messages?after=` | The trip chat: its members and messages, oldest first. Poll with `after` (the last message's number) for only new ones. The driver and accepted riders only (`403` for anyone else). |
+| `POST /trips/{tripId}/messages` | Send a chat message (up to 500 characters). `409` once the chat is read-only. |
 
 Notifications are stored in the `notifications` table ([#145](https://github.com/Andrew-Ih/COMP-4350-Group5-GetDrove/issues/145)). Every query filters on the user, so nobody reads or changes another user's notifications. To create one (from an event handler, #146, or a reminder, #149), build a `Notification` and call `SQLAlchemyNotificationStore(session).add(...)` with the handler's session, so it's saved in the same transaction that records the event and a repeated event can't add it twice.
 
@@ -108,15 +110,27 @@ Also consumed, from `events.trips`, `events.accounts` and `events.payments`. Eac
 | [`RiderPickedUp`](../../contracts/events/rider-picked-up.v1.json) | That rider, bell only; needs neither Accounts nor SMTP |
 | [`RiderNoShow`](../../contracts/events/rider-no-show.v1.json) | That rider, bell only: marked as a no-show; no charge claim |
 | [`PaymentCaptured`](../../contracts/events/payment-captured.v1.json), `reason="no_show"` | That rider, bell and email: `no_show_charged` with the actual charge, e.g. "$6.25" |
-| [`TripCompleted`](../../contracts/events/trip-completed.v1.json) | One prompt each: the driver ("Rate your riders") and picked-up riders ("Trip complete. Rate {driver}"). No-shows get nothing. If nobody was picked up, nobody is notified. Links go to My trips until #169 |
+| [`TripCompleted`](../../contracts/events/trip-completed.v1.json) | One prompt each: the driver ("Rate your riders") and picked-up riders ("Trip complete. Rate {driver}"). No-shows get nothing. If nobody was picked up, nobody is notified. Links go to My trips, where the rating prompt is (#169) |
 | [`RequestExpired`](../../contracts/events/request-expired.v1.json) | The expired rider: the driver started before answering; they weren't charged. Bell and email link to Find a ride |
 | [`DriverApproved`](../../contracts/events/driver-approved.v1.json) / [`DriverRejected`](../../contracts/events/driver-rejected.v1.json) | The driver, with the reason if rejected (linking to their driver application, `/account/driver`, to upload new documents) |
 | [`PaymentFailed`](../../contracts/events/payment-failed.v1.json) | The rider: why, and that their seat isn't confirmed |
 
 - **Texts** are in `domain/messages.py`: they say "the driver" or "a rider", never another person's name or location, and give times in Winnipeg time.
 - **Emails** need the person's name and address, which events don't carry: Notifications asks Accounts' `GET /internal/contacts` (inside Docker only). If Accounts can't answer, the event is retried, in-app notification included, so nobody misses an email. Someone Accounts doesn't know still gets the in-app notification.
-- **`trip_members`** is Notifications' own list of who is on each trip, kept from these events: the driver, and riders with a seat (inactive once they cancel, are removed, their payment fails, or the trip is cancelled). It's for messages to everyone on a trip and, later, the trip chat ([#61](https://github.com/Andrew-Ih/COMP-4350-Group5-GetDrove/issues/61), [#63](https://github.com/Andrew-Ih/COMP-4350-Group5-GetDrove/issues/63)).
+- **`trip_members`** is Notifications' own list of who is on each trip, kept from these events: the driver, and riders with a seat (inactive once they cancel, are removed, their payment fails, or the trip is cancelled). It's for messages to everyone on a trip and for the trip chat's membership ([#61](https://github.com/Andrew-Ih/COMP-4350-Group5-GetDrove/issues/61), [#63](https://github.com/Andrew-Ih/COMP-4350-Group5-GetDrove/issues/63)).
 - `TripUpdated` isn't handled yet: Trips doesn't publish it, and a trip's time can't be changed.
+
+### Trip chat ([#60](https://github.com/Andrew-Ih/COMP-4350-Group5-GetDrove/issues/60), [#62](https://github.com/Andrew-Ih/COMP-4350-Group5-GetDrove/issues/62), [#63](https://github.com/Andrew-Ih/COMP-4350-Group5-GetDrove/issues/63))
+
+One chat per trip, for its driver and accepted riders (from `trip_members`). It starts when
+the first rider is accepted and becomes **read-only** when the trip is completed or
+cancelled. Besides what people write, it keeps what happened as system messages ("Maya
+accepted Noah", a rider left, the trip completed or was cancelled), stored as the event and
+who it's about, so each reader sees it worded for them. A rider who cancels, is removed or
+whose card fails loses access straight away. The web app polls it while it's open; there are
+no WebSockets ([ADR 0018](../../docs/architecture/adr/0018-live-tracking-as-stretch-goal.md)).
+Its events (`RequestAccepted`, `RequestDeclined`, `RequestCancelled`, `PaymentFailed`,
+`TripCancelled`, `TripCompleted`) are handled in the same transaction as the bell's.
 
 ### One handler per event
 

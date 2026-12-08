@@ -19,6 +19,7 @@ from trips.adapters.persistence.seat_request_repository import (
     SQLAlchemySeatRequestRepository,
 )
 from trips.adapters.persistence.tables import seat_requests, trips
+from trips.domain.auto_accept import DEFAULT_MAX_NO_SHOWS
 from trips.domain.entities import Trip
 from trips.domain.seat_request import RequestStatus, SeatRequest
 from trips.domain.values import Direction, Location, Quote
@@ -41,6 +42,7 @@ async def api() -> AsyncIterator[API]:
     auth.install(app)
     engine = create_async_engine(get_settings().database_url)
     app.state.session_factory = async_sessionmaker(engine, expire_on_commit=False)
+    app.state.auto_accept_max_no_shows = DEFAULT_MAX_NO_SHOWS  # the lifespan sets it (#171)
     try:
         yield app, auth, engine
     finally:

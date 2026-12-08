@@ -14,8 +14,10 @@ import { notificationHandlers } from "./notifications";
 import { paymentHandlers } from "./payments";
 import { placeHandlers } from "./places";
 import { ratingHandlers } from "./ratings";
+import { safetyHandlers } from "./safety";
 import { requestHandlers } from "./requests";
 import { MOCK_TOKEN, mockSessionState, sessionHandlers } from "./session";
+import { shareHandlers } from "./share";
 import { riderRequestHandlers, withMyRequest } from "./riderRequests";
 import { riderTripDayHandlers } from "./riderTripDay";
 import { tripDayHandlers } from "./tripDay";
@@ -64,6 +66,7 @@ function tomorrowAt830(): string {
 }
 export const handlers = [
   ...riderTripDayHandlers, // first: a rider's trip day that plays out on its own (#162): see riderTripDay.ts
+  ...shareHandlers, // sharing that trip with someone outside the app (#78), before the other trip mocks: see share.ts
   ...chatHandlers, // the trip chat (#64): see chat.ts
   ...autoAcceptHandlers, // the driver's auto-accept rules (#45): see autoAccept.ts
   ...driveHandlers, // posting a trip (#96), and the driver's side of My trips: see drive.ts
@@ -75,6 +78,7 @@ export const handlers = [
   ...paymentHandlers, // saving a payment card (#152): see payments.ts
   ...placeHandlers, // typing an address to choose your area (#257): see places.ts
   ...ratingHandlers, // rating the other people on a trip (#169): see ratings.ts
+  ...safetyHandlers, // reporting and blocking someone (#77): see safety.ts
   ...sessionHandlers, // staying logged in and logging out (#225): see session.ts
   ...riderRequestHandlers, // a rider asking for a seat (#141): see riderRequests.ts
   ...tripDayHandlers, // the trip day: start, picked up, no-show, complete (#156, #157): see tripDay.ts

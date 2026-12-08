@@ -9,6 +9,7 @@ import pytest
 from trips.application.search_trips import SearchTrips
 from trips.domain.entities import Trip
 from trips.domain.errors import PricingUnavailableError, RoutingUnavailableError
+from trips.domain.request_errors import AccountsUnavailableError
 from trips.domain.values import (
     Direction,
     Location,
@@ -76,22 +77,48 @@ class FakeRouting:
 
 
 class FakePricing:
-    def __init__(self, fail_for: set[int] | None = None) -> None:
-        self.fail_for = fail_for or set()
+    def __init__(self, down: bool = False) -> None:
+        self.down = down
         self.asked: list[int] = []
+        self.calls = 0
 
     async def quote(self, distance_meters: int) -> Quote:
-        self.asked.append(distance_meters)
-        if distance_meters in self.fail_for:
+        raise AssertionError("search prices every trip in one call (#192)")
+
+    async def quote_many(self, distances_meters: Sequence[int]) -> list[Quote]:
+        self.calls += 1
+        self.asked.extend(distances_meters)
+        if self.down:
             raise PricingUnavailableError()
-        cents = distance_meters * 45 // 1000
-        return Quote(cents, "CAD", f"{distance_meters / 1000:.1f} km at $0.45/km")
+        return [
+            Quote(d * 45 // 1000, "CAD", f"{d / 1000:.1f} km at $0.45/km") for d in distances_meters
+        ]
+
+
+class FakeBlocks:
+    def __init__(
+        self, pairs: set[tuple[UUID, UUID]] | None = None, error: Exception | None = None
+    ) -> None:
+        self.pairs = pairs or set()
+        self.error = error
+        self.asked: list[UUID] = []
+
+    async def get_blocked_user_ids(self, user_id: UUID) -> set[UUID]:
+        self.asked.append(user_id)
+        if self.error:
+            raise self.error
+        return {b if a == user_id else a for a, b in self.pairs if user_id in (a, b)}
 
 
 def search(
-    repository: FakeRepository, routing: FakeRouting, pricing: FakePricing | None = None
+    repository: FakeRepository,
+    routing: FakeRouting,
+    pricing: FakePricing | None = None,
+    blocks: FakeBlocks | None = None,
 ) -> SearchTrips:
-    return SearchTrips(repository, routing, pricing or FakePricing(), clock=lambda: NOW)
+    return SearchTrips(
+        repository, routing, pricing or FakePricing(), blocks or FakeBlocks(), clock=lambda: NOW
+    )
 
 
 # ---------------------------------------------------------------- the time window
@@ -228,16 +255,33 @@ async def test_no_matches_is_an_empty_result() -> None:
     assert results == []
 
 
-async def test_a_trip_without_a_price_is_still_shown() -> None:
+async def test_trips_without_a_price_are_still_shown() -> None:
     """Payments being down (or not built yet) must never hide a trip."""
-    priced, unpriced = trip(TIME - timedelta(minutes=50)), trip(TIME - timedelta(minutes=30))
-    routing = FakeRouting([match(priced, to_end=4000), match(unpriced, to_end=5000)])
+    first, second = trip(TIME - timedelta(minutes=50)), trip(TIME - timedelta(minutes=30))
+    routing = FakeRouting([match(first, to_end=4000), match(second, to_end=5000)])
 
-    results = await search(
-        FakeRepository(priced, unpriced), routing, FakePricing(fail_for={5000})
-    ).execute(RIDER_ID, RIDER, Direction.TO_CAMPUS, TIME)
+    results = await search(FakeRepository(first, second), routing, FakePricing(down=True)).execute(
+        RIDER_ID, RIDER, Direction.TO_CAMPUS, TIME
+    )
 
-    assert [(r.trip, r.cost is not None) for r in results] == [(priced, True), (unpriced, False)]
+    assert [(r.trip, r.cost) for r in results] == [(first, None), (second, None)]
+
+
+async def test_every_trip_is_priced_in_one_call() -> None:
+    """One call to Payments however many trips match: one call per trip was the slowest
+    part of a busy search (#192)."""
+    trips = [trip(TIME - timedelta(minutes=m)) for m in (50, 40, 30)]
+    routing = FakeRouting([match(t, to_end=1000 * (i + 2)) for i, t in enumerate(trips)])
+    pricing = FakePricing()
+
+    results = await search(FakeRepository(*trips), routing, pricing).execute(
+        RIDER_ID, RIDER, Direction.TO_CAMPUS, TIME
+    )
+
+    assert pricing.calls == 1
+    assert [r.cost.amount_cents for r in results if r.cost] == [
+        d * 45 // 1000 for d in pricing.asked
+    ]
 
 
 async def test_matches_for_trips_that_werent_candidates_are_ignored() -> None:
@@ -258,3 +302,55 @@ async def test_routing_down_is_an_error() -> None:
         await search(FakeRepository(trip(TIME)), routing).execute(
             RIDER_ID, RIDER, Direction.TO_CAMPUS, TIME
         )
+
+
+@pytest.mark.parametrize("blocker", ["rider", "driver"])
+@pytest.mark.parametrize("direction", [Direction.TO_CAMPUS, Direction.FROM_CAMPUS])
+async def test_blocked_drivers_are_removed_before_routing_and_pricing(
+    blocker: str, direction: Direction
+) -> None:
+    hidden, visible = trip(TIME, direction), trip(TIME, direction)
+    another_hidden = trip(TIME, direction)
+    another_hidden.driver_id = hidden.driver_id
+    pair = (RIDER_ID, hidden.driver_id) if blocker == "rider" else (hidden.driver_id, RIDER_ID)
+    blocks = FakeBlocks({pair})
+    # Ignore even a stray Routing match for an excluded trip.
+    routing = FakeRouting([match(hidden), match(another_hidden), match(visible)])
+    pricing = FakePricing()
+
+    results = await search(
+        FakeRepository(hidden, another_hidden, visible), routing, pricing, blocks
+    ).execute(RIDER_ID, RIDER, direction, TIME)
+
+    assert [r.trip for r in results] == [visible]
+    assert blocks.asked == [RIDER_ID]
+    assert routing.calls == [(RIDER, [visible.id])]
+    assert len(pricing.asked) == 1
+
+
+async def test_all_candidates_blocked_skips_routing_and_pricing() -> None:
+    hidden = trip(TIME)
+    routing, pricing = FakeRouting([match(hidden)]), FakePricing()
+    blocks = FakeBlocks({(hidden.driver_id, RIDER_ID)})
+
+    results = await search(FakeRepository(hidden), routing, pricing, blocks).execute(
+        RIDER_ID, RIDER, Direction.TO_CAMPUS, TIME
+    )
+
+    assert results == []
+    assert routing.calls == pricing.asked == []
+
+
+@pytest.mark.parametrize("has_candidates", [True, False])
+async def test_unknown_block_status_fails_even_an_empty_search(has_candidates: bool) -> None:
+    repository = FakeRepository(*([trip(TIME)] if has_candidates else []))
+    blocks = FakeBlocks(error=AccountsUnavailableError())
+    routing, pricing = FakeRouting([]), FakePricing()
+
+    with pytest.raises(AccountsUnavailableError):
+        await search(repository, routing, pricing, blocks).execute(
+            RIDER_ID, RIDER, Direction.TO_CAMPUS, TIME
+        )
+
+    assert blocks.asked == [RIDER_ID]
+    assert routing.calls == pricing.asked == []

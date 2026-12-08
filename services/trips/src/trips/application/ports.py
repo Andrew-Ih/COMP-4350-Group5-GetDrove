@@ -176,6 +176,16 @@ class DriverVehicleLookup(Protocol):
         ...
 
 
+class BlockLookup(Protocol):
+    async def get_blocked_user_ids(self, user_id: UUID) -> set[UUID]:
+        """Everyone this user blocked or was blocked by, from Accounts (#174).
+
+        Raise AccountsUnavailableError if block status cannot be established. Only a
+        valid response with no block partners may return an empty set.
+        """
+        ...
+
+
 class RiderProfileService(Protocol):
     async def get_many(self, rider_ids: Sequence[UUID]) -> dict[UUID, RiderProfile]:
         """Names, ratings and no-shows for these riders in as few calls as possible.
@@ -216,6 +226,11 @@ class PricingService(Protocol):
     async def quote(self, distance_meters: int) -> Quote:
         """The rider's share for riding this far. Raise PricingUnavailableError if Payments
         can't answer."""
+        ...
+
+    async def quote_many(self, distances_meters: Sequence[int]) -> list[Quote]:
+        """``quote`` for each distance, in the same order, in as few calls as possible
+        (#192). Raise PricingUnavailableError if Payments can't answer."""
         ...
 
 
@@ -305,3 +320,27 @@ class AutoAcceptRulesRepository(Protocol):
     async def save(self, driver_id: UUID, rules: AutoAcceptRules) -> None:
         """Saves the rules, replacing any the driver had."""
         ...
+
+
+@dataclass(frozen=True)
+class ShareClaims:
+    trip_id: UUID
+    request_id: UUID
+    expires_at: datetime
+
+
+class ShareTokens(Protocol):
+    def issue(self, claims: ShareClaims) -> str: ...
+
+    def read(self, token: str) -> ShareClaims | None:
+        """None if the token is malformed or its signature is wrong. Expiry is checked by
+        the use case, not here."""
+        ...
+
+
+class ShareRequestLookup(Protocol):
+    """The two seat-request reads sharing needs."""
+
+    async def get(self, request_id: UUID) -> SeatRequest | None: ...
+
+    async def get_active_for_trip(self, trip_id: UUID, rider_id: UUID) -> SeatRequest | None: ...

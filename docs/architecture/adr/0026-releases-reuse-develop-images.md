@@ -1,6 +1,6 @@
 # ADR 0026: Releases deploy the images already built and tested on develop
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-11-18
 - **Amends:** [ADR 0016](0016-google-cloud-hosting-and-deploy-from-main.md) (how a release gets its images)
 

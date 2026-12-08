@@ -86,4 +86,4 @@ auth.token(aud="someone-else")                      # any claim can be overridde
 
 ## Service-to-service calls
 
-`/internal/...` endpoints don't take tokens in Sprint 1: the gateway never exposes them, so they're only reachable from inside Docker. This can be tightened in Sprint 3's security work.
+`/internal/...` endpoints don't take tokens: the gateway never exposes them (the edge case sweep checks this, including `//internal`, `/./internal`, `%69nternal` and `INTERNAL`), so they're only reachable from inside the private Docker network. Adding service tokens would protect against an attacker already inside that network; we judged it not worth the extra moving parts for this project, and it's listed as a known limitation.

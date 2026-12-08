@@ -289,8 +289,10 @@ async def reject_driver(
         404: _problem("No user with this ID", "user_not_found"),
     },
 )
-async def public_profile(user_id: UUID, user: AuthenticatedUser, uow: Uow) -> PublicProfile:
-    summary = await GetPublicProfile(uow)(user_id)
+async def public_profile(
+    user_id: UUID, user: AuthenticatedUser, uow: Uow, clock: AppClock
+) -> PublicProfile:
+    summary = await GetPublicProfile(uow, clock)(user_id)
     vehicle = summary.vehicle
     return PublicProfile(
         id=summary.user.id,
@@ -298,6 +300,8 @@ async def public_profile(user_id: UUID, user: AuthenticatedUser, uow: Uow) -> Pu
         rating=summary.reputation.rating,
         rating_count=summary.reputation.rating_count,
         trip_count=summary.reputation.trip_count,
+        no_show_count=summary.reputation.no_show_count,
+        late_cancellation_count=summary.reputation.late_cancellation_count,
         is_driver=summary.is_driver,
         # PublicVehicle has no plate field, so the plate can't reach the public profile.
         vehicle=PublicVehicle(make=vehicle.make, model=vehicle.model, colour=vehicle.colour)
@@ -315,9 +319,9 @@ async def public_profile(user_id: UUID, user: AuthenticatedUser, uow: Uow) -> Pu
     description="For Trips (the driver's list of requests, auto-accept). No email.",
     responses=INVALID,
 )
-async def internal_users(ids: UserIds, uow: Uow) -> InternalUsers:
+async def internal_users(ids: UserIds, uow: Uow, clock: AppClock) -> InternalUsers:
     return InternalUsers(
-        users=[_internal_user_out(summary) for summary in await LookUpUsers(uow)(ids)]
+        users=[_internal_user_out(summary) for summary in await LookUpUsers(uow, clock)(ids)]
     )
 
 

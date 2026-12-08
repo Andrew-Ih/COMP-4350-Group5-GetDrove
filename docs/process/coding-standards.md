@@ -10,10 +10,10 @@ See the [technology stack](../architecture/tech-stack.md): Python 3.13 + FastAPI
 
 | Area | Formatter | Linter |
 |---|---|---|
-| Frontend (Next.js + TypeScript) | Prettier | ESLint |
+| Frontend (Next.js + TypeScript) | Editor formatting (Prettier was planned in Sprint 0 but never added) | ESLint, with folder rules between features, and `tsc` |
 | Backend (Python 3.13 + FastAPI) | Ruff (`ruff format`) | Ruff (`ruff check`) and mypy --strict |
 
-- Run the formatter before every commit (`uv run ruff format` and `uv run ruff check --fix` for Python, `npm run format` for the frontend). Pull requests with lint or type errors are not merged; CI runs Ruff, mypy, and ESLint on every pull request.
+- Run the formatter before every commit (`uv run ruff format` and `uv run ruff check --fix` for Python; `npm run lint` in `web/` for the frontend). Pull requests with lint or type errors are not merged; CI runs Ruff, mypy, ESLint and TypeScript on every pull request.
 - Type hints are required on all Python functions and class attributes (mypy strict). Don't silence mypy with `# type: ignore` or `Any` without a comment explaining why.
 
 ## Naming
@@ -21,7 +21,7 @@ See the [technology stack](../architecture/tech-stack.md): Python 3.13 + FastAPI
 - TypeScript: `camelCase` for variables and functions, `PascalCase` for components, types, and classes, `UPPER_SNAKE_CASE` for constants.
 - Python ([PEP 8](https://peps.python.org/pep-0008/)): `snake_case` for variables, functions, and modules; `PascalCase` for classes; `UPPER_SNAKE_CASE` for constants; package names lowercase (`trips.domain`).
 - JSON fields in APIs and events use `camelCase` (Pydantic aliases), so the frontend's generated TypeScript types read naturally.
-- REST endpoints use plural nouns and kebab-case, e.g. `/trips/{id}/seat-requests`.
+- REST endpoints use plural nouns and kebab-case, e.g. `/trips/{id}/requests`, `/me/driver/documents`.
 
 ## Code quality
 

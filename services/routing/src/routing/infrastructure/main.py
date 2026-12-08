@@ -26,7 +26,7 @@ from routing.adapters.nominatim import (
     Throttle,
     purge_periodically,
 )
-from routing.adapters.osrm import OSRMRoutingEngine
+from routing.adapters.osrm import OSRMRoutingEngine, RoadNameCache
 from routing.adapters.persistence.tables import consumer as consumer_tables
 from routing.adapters.redis_plans import RedisDetourPlans
 from routing.domain.values import Corridor
@@ -61,6 +61,11 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.corridor = Corridor(radius_meters=settings.corridor_meters)
     app.state.max_walk_seconds = settings.max_walk_seconds
     app.state.detour_timeout_seconds = settings.detour_timeout_seconds
+    app.state.road_names = RoadNameCache(settings.road_name_cache_points)
+    osrm_limits = httpx.Limits(
+        max_connections=settings.osrm_max_connections,
+        max_keepalive_connections=settings.osrm_max_connections,
+    )
 
     # Two connections: the cache must answer fast or be skipped, while the consumer's reads
     # wait for new events.
@@ -84,10 +89,14 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
     async with (
         httpx.AsyncClient(
-            base_url=settings.osrm_car_url, timeout=settings.osrm_timeout_seconds
+            base_url=settings.osrm_car_url,
+            timeout=settings.osrm_timeout_seconds,
+            limits=osrm_limits,
         ) as osrm_car_client,
         httpx.AsyncClient(
-            base_url=settings.osrm_foot_url, timeout=settings.osrm_timeout_seconds
+            base_url=settings.osrm_foot_url,
+            timeout=settings.osrm_timeout_seconds,
+            limits=osrm_limits,
         ) as osrm_foot_client,
         httpx.AsyncClient(
             base_url=settings.geocoder_url,
@@ -119,13 +128,18 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             stop.set()
             consumer_task.cancel()
             purge_task.cancel()
-            with contextlib.suppress(asyncio.CancelledError):
-                await consumer_task
-            with contextlib.suppress(asyncio.CancelledError):
-                await purge_task
-            await cache_redis.aclose()
-            await events_redis.aclose()
-            await engine.dispose()
+            try:
+                # A consumer that stopped with an error was logged when it stopped
+                # (_log_if_consumer_stopped); raising it again here would skip the closing
+                # below and leave the connections open.
+                with contextlib.suppress(asyncio.CancelledError, Exception):
+                    await consumer_task
+                with contextlib.suppress(asyncio.CancelledError):
+                    await purge_task
+            finally:
+                await cache_redis.aclose()
+                await events_redis.aclose()
+                await engine.dispose()
 
 
 def create_app() -> FastAPI:

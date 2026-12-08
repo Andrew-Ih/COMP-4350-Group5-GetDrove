@@ -82,3 +82,5 @@ logger.info("Trip posted", extra={"trip_id": str(trip.id), "seats": 3})
 Every line includes the service name and request ID, and the user ID once `common_web.set_user_id()` has been called (common-security does this after checking the token). Each request is logged once with method, path, status and duration in milliseconds; `/health` is skipped.
 
 **Never log personal data:** no emails, names, addresses, locations or tokens. Log IDs instead.
+
+**Known gap:** the request line logs the raw path, so the token in a share link's path (`/api/trips/shared/{token}`) ends up in Trips' logs. A shared link only works until its trip ends, but redacting it here is a follow-up we didn't get to ([known limitations](../../sprint3.md#known-limitations)). Query strings are never logged, which is why riders' locations are sent as query parameters or in bodies, never in paths.

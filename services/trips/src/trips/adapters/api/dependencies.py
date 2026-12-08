@@ -1,6 +1,7 @@
 """Dependencies for Trips API handlers."""
 
 from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Annotated
 from uuid import UUID
@@ -11,7 +12,11 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from common_web import current_request_id
 from events.outbox import OutboxPublisher
-from trips.adapters.accounts import HTTPDriverVehicleService, HTTPRiderProfileService
+from trips.adapters.accounts import (
+    HTTPBlockLookup,
+    HTTPDriverVehicleService,
+    HTTPRiderProfileService,
+)
 from trips.adapters.events import OutboxTripEvents
 from trips.adapters.payments import HTTPPricingService, HTTPRiderCardService
 from trips.adapters.persistence.approved_drivers import SQLAlchemyApprovedDrivers
@@ -30,6 +35,7 @@ from trips.adapters.persistence.trip_execution_repository import SQLAlchemyTripE
 from trips.adapters.pickup_plan import HTTPPickupPlanService
 from trips.adapters.request_routing import HTTPRequestRoutingService
 from trips.adapters.routing import HTTPRoutingService
+from trips.adapters.share_tokens import HMACShareTokens
 from trips.application.auto_accept import GetAutoAcceptRules, SetAutoAcceptRules
 from trips.application.cancel_trip import CancelSeries, CancelTrip
 from trips.application.decide_request import (
@@ -52,10 +58,17 @@ from trips.application.post_trip import PostTrip
 from trips.application.request_seat import RequestSeat, RequestSeatCommand
 from trips.application.rider_trips import ListRiderTrips
 from trips.application.search_trips import SearchResult, SearchTrips
+from trips.application.share_trip import (
+    IssuedShare,
+    SharedTripResult,
+    ShareTrip,
+    ViewSharedTrip,
+    enrich_shared_trip,
+)
 from trips.application.trip_day import TripAction, TripDay, TripDayResult, enrich_trip_day
 from trips.application.trip_detail import GetTripDetail, TripDetailResult
 from trips.application.upcoming_trips import ListUpcomingTrips
-from trips.domain.auto_accept import AutoAcceptRules
+from trips.domain.auto_accept import DEFAULT_MAX_NO_SHOWS, AutoAcceptRules
 from trips.domain.entities import Trip, TripSeries
 from trips.domain.errors import PricingUnavailableError
 from trips.domain.request_errors import (
@@ -242,16 +255,20 @@ class SearchTripsQuery:
         session_factory: async_sessionmaker[AsyncSession],
         routing: HTTPRoutingService,
         pricing: HTTPPricingService,
+        blocks: HTTPBlockLookup,
     ) -> None:
         self.session_factory = session_factory
         self.routing = routing
         self.pricing = pricing
+        self.blocks = blocks
 
     async def execute(
         self, *, rider_id: UUID, rider: Point, direction: Direction, time: datetime
     ) -> list[SearchResult]:
         async with self.session_factory() as session:
-            use_case = SearchTrips(SQLAlchemyTripRepository(session), self.routing, self.pricing)
+            use_case = SearchTrips(
+                SQLAlchemyTripRepository(session), self.routing, self.pricing, self.blocks
+            )
             return await use_case.execute(rider_id, rider, direction, time)
 
 
@@ -260,6 +277,7 @@ def get_search_trips(request: Request) -> SearchTripsQuery:
         session_factory=request.app.state.session_factory,
         routing=HTTPRoutingService(request.app.state.routing_client),
         pricing=HTTPPricingService(request.app.state.payments_client),
+        blocks=HTTPBlockLookup(request.app.state.accounts_client),
     )
 
 
@@ -366,12 +384,16 @@ class RequestSeatRunner:
         pricing: HTTPPricingService,
         cards: HTTPRiderCardService,
         riders: HTTPRiderProfileService,
+        blocks: HTTPBlockLookup,
+        max_no_shows: int = DEFAULT_MAX_NO_SHOWS,
     ) -> None:
         self.session_factory = session_factory
         self.routing = routing
         self.pricing = pricing
         self.cards = cards
         self.riders = riders
+        self.blocks = blocks
+        self.max_no_shows = max_no_shows
 
     async def execute(self, command: RequestSeatCommand) -> SeatRequest:
         try:
@@ -393,6 +415,8 @@ class RequestSeatRunner:
                     events=events,
                     auto_accept=SQLAlchemyAutoAcceptRulesRepository(session),
                     riders=self.riders,
+                    blocks=self.blocks,
+                    max_no_shows=self.max_no_shows,
                 )
                 async with session.begin():
                     return await use_case.execute(command)
@@ -411,6 +435,9 @@ def get_request_seat(request: Request) -> RequestSeatRunner:
         pricing=HTTPPricingService(request.app.state.payments_client),
         cards=HTTPRiderCardService(request.app.state.payments_client),
         riders=HTTPRiderProfileService(request.app.state.accounts_client),
+        blocks=HTTPBlockLookup(request.app.state.accounts_client),
+        # Set from TRIPS_AUTO_ACCEPT_MAX_NO_SHOWS at startup (#171).
+        max_no_shows=request.app.state.auto_accept_max_no_shows,
     )
 
 
@@ -590,3 +617,73 @@ def get_trip_day(request: Request) -> TripDayRunner:
 
 
 TripDayService = Annotated[TripDayRunner, Depends(get_trip_day)]
+
+
+@dataclass(frozen=True)
+class IssuedLink:
+    url: str
+    token: str
+    expires_at: datetime
+
+
+def share_url(public_url: str, token: str) -> str:
+    return f"{public_url.rstrip('/')}/shared/{token}"
+
+
+class ShareRunner:
+    """Share links: database reads in one session, Accounts and Routing calls after it."""
+
+    def __init__(
+        self,
+        session_factory: async_sessionmaker[AsyncSession],
+        tokens: HMACShareTokens,
+        public_url: str,
+        profiles: HTTPRiderProfileService,
+        vehicles: HTTPDriverVehicleService,
+        plans: HTTPPickupPlanService,
+        clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+    ) -> None:
+        self.session_factory = session_factory
+        self.tokens = tokens
+        self.public_url = public_url
+        self.profiles = profiles
+        self.vehicles = vehicles
+        self.plans = plans
+        self.clock = clock
+
+    async def create(self, trip_id: UUID, rider_id: UUID) -> IssuedLink:
+        async with self.session_factory() as session:
+            use_case = ShareTrip(
+                SQLAlchemyTripRepository(session),
+                SQLAlchemySeatRequestRepository(session),
+                SQLAlchemyTripExecutionRepository(session),
+                self.tokens,
+            )
+            target = await use_case.authorize(trip_id, rider_id)
+        issued: IssuedShare = use_case.issue(target, await self.plans.get_plan(trip_id))
+        return IssuedLink(share_url(self.public_url, issued.token), issued.token, issued.expires_at)
+
+    async def view(self, token: str) -> SharedTripResult:
+        async with self.session_factory() as session:
+            loaded = await ViewSharedTrip(
+                SQLAlchemyTripRepository(session),
+                SQLAlchemySeatRequestRepository(session),
+                SQLAlchemyTripExecutionRepository(session),
+                self.tokens,
+                self.clock,
+            ).load(token)
+        return await enrich_shared_trip(loaded, self.profiles, self.vehicles, self.plans)
+
+
+def get_share(request: Request) -> ShareRunner:
+    return ShareRunner(
+        request.app.state.session_factory,
+        request.app.state.share_tokens,
+        request.app.state.public_url,
+        HTTPRiderProfileService(request.app.state.accounts_client),
+        HTTPDriverVehicleService(request.app.state.accounts_client),
+        HTTPPickupPlanService(request.app.state.routing_client),
+    )
+
+
+ShareService = Annotated[ShareRunner, Depends(get_share)]

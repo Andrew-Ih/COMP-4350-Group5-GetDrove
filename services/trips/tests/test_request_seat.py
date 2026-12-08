@@ -1,6 +1,7 @@
 """Request-seat orchestration tests."""
 
 import json
+from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from unittest.mock import AsyncMock
@@ -13,10 +14,13 @@ from trips.adapters.payments import HTTPPricingService
 from trips.application.request_routing import DetourEstimate, SelectedPickup
 from trips.application.request_seat import RequestSeat, RequestSeatCommand
 from trips.application.trip_detail import GetTripDetail
+from trips.domain.auto_accept import AutoAcceptRules
 from trips.domain.entities import Trip
 from trips.domain.errors import PricingUnavailableError, RoutingUnavailableError
 from trips.domain.request_errors import (
+    AccountsUnavailableError,
     AlreadyRequestedError,
+    BlockedError,
     CardRequiredError,
     CardStatusUnavailableError,
     OverlappingRequestError,
@@ -149,6 +153,9 @@ class FakePricing:
             raise self.error
         return Quote(450, "CAD", "$4.50 for 10 km")
 
+    async def quote_many(self, distances_meters: Sequence[int]) -> list[Quote]:
+        return [await self.quote(d) for d in distances_meters]
+
 
 class FakeCards:
     def __init__(self, *, has_card: bool, error: Exception | None) -> None:
@@ -217,6 +224,7 @@ def build(
         events=events,
         auto_accept=NoAutoAcceptRules(),
         riders=AccountsNeverAsked(),  # type: ignore[arg-type]
+        blocks=AsyncMock(get_blocked_user_ids=AsyncMock(return_value=set())),
     )
     return Harness(use_case, requests, cards, events)
 
@@ -460,3 +468,61 @@ async def test_choosing_another_suggested_pickup_saves_its_displayed_quote(
         pickup_id="s50",
         exclude=(),
     )
+
+
+@pytest.mark.parametrize("auto_accept", [False, True])
+@pytest.mark.parametrize("failure", ["blocked", "unavailable"])
+async def test_block_refusals_have_no_external_work_or_saved_request(
+    auto_accept: bool, failure: str
+) -> None:
+    trip = make_trip()
+    command = make_command(trip.id)
+    harness = build(trip)
+    lookup = AsyncMock(return_value={trip.driver_id})
+    if failure == "unavailable":
+        lookup.side_effect = AccountsUnavailableError()
+    harness.use_case.blocks = AsyncMock(get_blocked_user_ids=lookup)
+    routing, pricing, rules = AsyncMock(), AsyncMock(), AsyncMock()
+    rules.get.return_value = AutoAcceptRules(enabled=auto_accept)
+    harness.use_case.routing = routing
+    harness.use_case.pricing = pricing
+    harness.use_case.auto_accept = rules
+
+    error = BlockedError if failure == "blocked" else AccountsUnavailableError
+    with pytest.raises(error):
+        await harness.use_case.execute(command)
+
+    lookup.assert_awaited_once_with(command.rider_id)
+    assert harness.cards.calls == 0
+    routing.select_pickup.assert_not_awaited()
+    routing.estimate_detour.assert_not_awaited()
+    pricing.quote.assert_not_awaited()
+    rules.get.assert_not_awaited()
+    assert harness.requests.saved == harness.events.published == []
+    assert "lock_trip" not in harness.requests.calls
+    assert trip.seats_available == 2
+
+
+async def test_blocking_an_unrelated_user_still_allows_a_request() -> None:
+    trip = make_trip()
+    command = make_command(trip.id)
+    harness = build(trip)
+    lookup = AsyncMock(return_value={uuid4()})
+    harness.use_case.blocks = AsyncMock(get_blocked_user_ids=lookup)
+
+    result = await harness.use_case.execute(command)
+
+    lookup.assert_awaited_once_with(command.rider_id)
+    assert result.status.value == "pending"
+    assert harness.requests.saved == harness.events.published == [result]
+
+
+async def test_unknown_trip_is_rejected_before_block_lookup() -> None:
+    harness = build(None)
+    lookup = AsyncMock(side_effect=AssertionError("No trip to check"))
+    harness.use_case.blocks = AsyncMock(get_blocked_user_ids=lookup)
+
+    with pytest.raises(TripNotFoundError):
+        await harness.use_case.execute(make_command())
+
+    lookup.assert_not_awaited()

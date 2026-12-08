@@ -24,7 +24,9 @@ Card reads use a plain SELECT without creating or locking a customer row. The re
 transaction ends before Stripe is called. A separate short transaction updates only a
 changed default, without overwriting a concurrent refresh.
 
-There is no card deletion or default-selection endpoint in Sprint 2. The internal card
+Sprint 2 had no card deletion; Sprint 3 added `DELETE /methods/{id}` (#464, see the
+[Payments README](../../services/payments/README.md#removing-and-replacing-a-card-464)). There's no
+default-selection endpoint: the newest card is the default. The internal card
 check refreshes that same default, for later holds to use. Provider failures return
 `503` with code `payments_unavailable` rather than an empty card list.
 

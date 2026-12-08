@@ -12,16 +12,17 @@ expires (up to 15 minutes). There's no endpoint for this on purpose, as for make
 import asyncio
 import sys
 
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from accounts.adapters.persistence.unit_of_work import SqlUnitOfWork
 from accounts.application.admin import RemoveAdmin, RemovedAdmin
+from accounts.infrastructure.database import create_database_engine
 from accounts.infrastructure.settings import get_settings
 from common_web import DomainError
 
 
 async def remove_admin(email: str) -> RemovedAdmin:
-    engine = create_async_engine(get_settings().database_url)
+    engine = create_database_engine(get_settings().database_url)
     try:
         uow = SqlUnitOfWork(async_sessionmaker(engine, expire_on_commit=False))
         return await RemoveAdmin(uow)(email)

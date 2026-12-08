@@ -174,6 +174,12 @@ async def test_post_series_creates_searchable_trips_and_events(
             },
         )
 
+    def accounts_no_blocks(request: httpx.Request) -> httpx.Response:
+        assert request.url.path == "/internal/blocks"
+        return httpx.Response(
+            200, json={"userId": request.url.params["userId"], "blockedUserIds": []}
+        )
+
     body = series_payload()
 
     async with (
@@ -185,9 +191,14 @@ async def test_post_series_creates_searchable_trips_and_events(
             transport=httpx.MockTransport(lambda request: httpx.Response(503)),
             base_url="http://payments:8000",
         ) as payments_client,
+        httpx.AsyncClient(
+            transport=httpx.MockTransport(accounts_no_blocks),
+            base_url="http://accounts:8000",
+        ) as accounts_client,
     ):
         app.state.routing_client = routing_client
         app.state.payments_client = payments_client
+        app.state.accounts_client = accounts_client
 
         async with httpx.AsyncClient(
             transport=httpx.ASGITransport(

@@ -73,15 +73,29 @@ type Offer = (typeof OFFERS)[number];
 const DRIVERS: Record<string, Omit<Accounts["schemas"]["PublicProfile"], "id">> = {
   [OFFERS[0].id]: { firstName: "Amira", rating: 4.8, ratingCount: 31, tripCount: 40, isDriver: true, vehicle: { make: "Toyota", model: "Corolla", colour: "White" }, noShowCount: 0, lateCancellationCount: 0 },
   [OFFERS[1].id]: { firstName: "Priya", rating: 4.9, ratingCount: 52, tripCount: 61, isDriver: true, vehicle: { make: "Honda", model: "Civic", colour: "Grey" }, noShowCount: 0, lateCancellationCount: 0 },
-  [OFFERS[2].id]: { firstName: "Daniel", rating: 5.0, ratingCount: 12, tripCount: 15, isDriver: true, vehicle: { make: "Mazda", model: "3", colour: "Red" }, noShowCount: 0, lateCancellationCount: 0 },
+  [OFFERS[2].id]: { firstName: "Daniel", rating: 5.0, ratingCount: 12, tripCount: 15, isDriver: true, vehicle: { make: "Mazda", model: "3", colour: "Red" }, noShowCount: 0, lateCancellationCount: 1 },
   [OFFERS[3].id]: { firstName: "Jordan", rating: null, ratingCount: 0, tripCount: 0, isDriver: true, vehicle: { make: "Kia", model: "Soul", colour: "Blue" }, noShowCount: 0, lateCancellationCount: 0 },
 };
 
 /** A trip's driver ID in the mocks. */
 const driverIdOf = (tripId: string) => `driver-${tripId}`;
 
-/** The public profile of a mock driver, or undefined for anyone else. */
+/** Maya's own public profile (#172): she drives too, and missed one pickup as a rider. */
+const MAYA_PROFILE: Accounts["schemas"]["PublicProfile"] = {
+  id: maya.id,
+  firstName: maya.firstName,
+  rating: 4.7,
+  ratingCount: 9,
+  tripCount: 14,
+  isDriver: true,
+  vehicle: { make: "Toyota", model: "Corolla", colour: "Blue" },
+  noShowCount: 1,
+  lateCancellationCount: 0,
+};
+
+/** The public profile of a mock driver or of Maya, or undefined for anyone else. */
 export function driverProfile(userId: string): Accounts["schemas"]["PublicProfile"] | undefined {
+  if (userId === maya.id) return MAYA_PROFILE;
   const tripId = userId.replace(/^driver-/, "");
   const driver = DRIVERS[tripId];
   return driver && { id: userId, ...driver };

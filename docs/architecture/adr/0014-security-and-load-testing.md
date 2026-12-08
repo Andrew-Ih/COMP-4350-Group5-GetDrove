@@ -26,3 +26,7 @@ Use **CodeQL** (code scanning), **Trivy** (image and dependency scanning), and *
 **Negative / trade-offs**
 
 - JMeter test plans are XML and clunky to edit by hand.
+
+## Outcome (Sprint 3)
+
+All four were adopted as planned. CodeQL and Trivy run on every pull request and are required checks (a new High or Critical finding blocks the merge); Trivy runs on the eight images we publish. Dependabot opens weekly updates. JMeter tested 20 and 50 users. Results and how each finding was handled: [security](../../security/README.md), [load test](../../performance/load-test-sprint3.md).

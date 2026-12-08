@@ -30,7 +30,7 @@ committed. Emails are `getdrove.demo.<first name>@myumanitoba.ca`, for example
 
 | Admin       | For showing                                        |
 | ----------- | -------------------------------------------------- |
-| Alex Morgan | reviewing Sam's application (admin role: locally only, see below) |
+| Alex Morgan | reviewing Sam's application (admin role: locally, and on the live site with its own password; see below) |
 
 Times are Winnipeg time. "A series" is posted as one recurring series (#15) running four
 weeks, so cancelling one occurrence or the whole series can be shown. The test card is
@@ -66,7 +66,9 @@ Two parts, because accounts and the rest are created differently:
    With `SEED_DEMO_ADMIN=true` it also gives the demo admin the admin role. **Only
    locally**: an admin can open every applicant's documents, and the demo password is
    shared with testers. On the live site, give a team member's own account the role with
-   the `make_admin` command (see [infra/README.md](../README.md)).
+   the `make_admin` command (see [infra/README.md](../README.md)). For grading, the live
+   demo admin was given the role by hand **and its own password** (not the demo one), shared
+   only in our UM Learn submission ([sprint3.md](../../sprint3.md#for-the-evaluator)).
 2. **Cards, trips and requests**: [`seed_trips.py`](seed_trips.py) logs in as each person
    and does what they'd do in the app, through the API:
    - riders with `"card": true` save Stripe's test card, as the card form does (Payments
@@ -126,6 +128,10 @@ image is built with. Whoever sets the password shares it with the team for demos
 
 ## Common problems
 
+- **`couldn't log in: the site's login rate limit ...`**: the live site lets each IP log in
+  10 times a minute (#190). The script waits and tries again for about half a minute per
+  account, so this only happens if something else is logging in from the same IP at the
+  same time. Wait a minute and run it again.
 - **`couldn't log in (401 ...)`** from the second part: the accounts part hasn't run, or it
   ran with a different password. An account keeps the password it was created with.
 - **`a trip was refused (403 driver_not_approved)`**: Trips never heard that the driver

@@ -1,12 +1,26 @@
 """The share-link contract (#79, #80, #81) and the `blocked` refusal (#174)."""
 
+from typing import NoReturn
 from uuid import uuid4
 
 import pytest
 from httpx import ASGITransport, AsyncClient
 
 from common_security.testing import TestAuth
+from trips.adapters.api.dependencies import get_share
+from trips.domain.sharing import ShareLinkNotFoundError
 from trips.infrastructure.main import create_app
+
+
+class _NoTrips:
+    """Stands in for the real runner, which needs the database and the app's lifespan that
+    the contract tests don't start. Every call answers "no such link"."""
+
+    async def view(self, token: str) -> NoReturn:
+        raise ShareLinkNotFoundError()
+
+    async def create(self, trip_id: object, rider_id: object) -> NoReturn:
+        raise ShareLinkNotFoundError()
 
 
 @pytest.fixture
@@ -18,6 +32,7 @@ def auth() -> TestAuth:
 async def client(auth: TestAuth) -> AsyncClient:
     app = create_app()
     auth.install(app)
+    app.dependency_overrides[get_share] = lambda: _NoTrips()
     return AsyncClient(transport=ASGITransport(app=app), base_url="http://test")
 
 
@@ -36,17 +51,11 @@ async def test_sharing_needs_a_login(client: AsyncClient) -> None:
     assert (await client.post(f"/{uuid4()}/share")).status_code == 401
 
 
-async def test_sharing_is_not_implemented_yet(client: AsyncClient, auth: TestAuth) -> None:
-    response = await client.post(f"/{uuid4()}/share", headers=auth.headers())
-
-    assert response.status_code == 501
-
-
 async def test_a_shared_trip_opens_without_a_login(client: AsyncClient) -> None:
-    """501 for now, but not 401: the person it's sent to has no account."""
+    """404 from the stand-in runner, but not 401: the person it's sent to has no account."""
     response = await client.get("/shared/abcdefghijklmnop")
 
-    assert response.status_code == 501
+    assert response.status_code == 404
 
 
 @pytest.mark.parametrize("token", ["short", "x" * 513])
