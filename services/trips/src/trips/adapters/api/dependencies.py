@@ -68,7 +68,7 @@ from trips.application.share_trip import (
 from trips.application.trip_day import TripAction, TripDay, TripDayResult, enrich_trip_day
 from trips.application.trip_detail import GetTripDetail, TripDetailResult
 from trips.application.upcoming_trips import ListUpcomingTrips
-from trips.domain.auto_accept import AutoAcceptRules
+from trips.domain.auto_accept import DEFAULT_MAX_NO_SHOWS, AutoAcceptRules
 from trips.domain.entities import Trip, TripSeries
 from trips.domain.errors import PricingUnavailableError
 from trips.domain.request_errors import (
@@ -385,6 +385,7 @@ class RequestSeatRunner:
         cards: HTTPRiderCardService,
         riders: HTTPRiderProfileService,
         blocks: HTTPBlockLookup,
+        max_no_shows: int = DEFAULT_MAX_NO_SHOWS,
     ) -> None:
         self.session_factory = session_factory
         self.routing = routing
@@ -392,6 +393,7 @@ class RequestSeatRunner:
         self.cards = cards
         self.riders = riders
         self.blocks = blocks
+        self.max_no_shows = max_no_shows
 
     async def execute(self, command: RequestSeatCommand) -> SeatRequest:
         try:
@@ -414,6 +416,7 @@ class RequestSeatRunner:
                     auto_accept=SQLAlchemyAutoAcceptRulesRepository(session),
                     riders=self.riders,
                     blocks=self.blocks,
+                    max_no_shows=self.max_no_shows,
                 )
                 async with session.begin():
                     return await use_case.execute(command)
@@ -433,6 +436,8 @@ def get_request_seat(request: Request) -> RequestSeatRunner:
         cards=HTTPRiderCardService(request.app.state.payments_client),
         riders=HTTPRiderProfileService(request.app.state.accounts_client),
         blocks=HTTPBlockLookup(request.app.state.accounts_client),
+        # Set from TRIPS_AUTO_ACCEPT_MAX_NO_SHOWS at startup (#171).
+        max_no_shows=request.app.state.auto_accept_max_no_shows,
     )
 
 
