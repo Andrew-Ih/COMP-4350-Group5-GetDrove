@@ -245,9 +245,10 @@ async def get_auto_accept(
     summary="Set my auto-accept rules",
     description="A request is accepted automatically when auto-accept is on, its pickup adds "
     "at most `maxDetourMinutes` (`detourSeconds <= maxDetourMinutes * 60`), the rider is "
-    "rated at least `minRating` (riders with no "
-    "ratings yet pass), and a seat is free. Otherwise it waits for the driver. Changes apply "
-    "to new requests only.",
+    "rated at least `minRating` (riders with no ratings yet pass), the rider has no more "
+    "than the service's no-show limit (2 by default, the same for every driver), and a seat "
+    "is free. Otherwise it waits for the driver, who can still accept it. Changes apply to "
+    "new requests only.",
     responses={**UNAUTHORIZED, **INVALID},
 )
 async def put_auto_accept(

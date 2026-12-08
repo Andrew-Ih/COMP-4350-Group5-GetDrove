@@ -437,7 +437,7 @@ def get_request_seat(request: Request) -> RequestSeatRunner:
         riders=HTTPRiderProfileService(request.app.state.accounts_client),
         blocks=HTTPBlockLookup(request.app.state.accounts_client),
         # Set from TRIPS_AUTO_ACCEPT_MAX_NO_SHOWS at startup (#171).
-        max_no_shows=getattr(request.app.state, "auto_accept_max_no_shows", DEFAULT_MAX_NO_SHOWS),
+        max_no_shows=request.app.state.auto_accept_max_no_shows,
     )
 
 
