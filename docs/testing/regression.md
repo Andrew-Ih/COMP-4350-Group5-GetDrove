@@ -7,9 +7,9 @@ the merge, or (after a deploy) posts to Discord.
 
 The kinds of tests and how to run them locally are in the
 [testing strategy](testing-strategy.md); this page is about the regression process around
-them. Numbers below are from the Delivery run for `develop` at the end of Sprint 2
-([run #33](https://github.com/Andrew-Ih/COMP-4350-Group5-GetDrove/actions/runs/44354061351),
-18 November 2026) unless a different source is given.
+them. Numbers below are from the Delivery run for `develop` at the final release
+([run](https://github.com/Andrew-Ih/COMP-4350-Group5-GetDrove/actions/runs/47973053017),
+`080950a`, 7 December 2026) unless a different source is given.
 
 ## 1. Which tests are in the regression suite
 
@@ -17,8 +17,8 @@ All of them. There's no separate, smaller regression suite:
 
 | Suite | Tests | What's in it |
 |---|---|---|
-| Backend (pytest) | **1,838 passed**, 4 skipped | Domain and use-case unit tests, adapter tests, API and contract tests for all five services and the shared libraries, and integration tests against real PostgreSQL + PostGIS, Redis and Mailpit (testcontainers). Includes the workspace test that runs Trips, Payments and Notifications together for a failed payment (`tests/integration/`) and the seat concurrency tests (`services/trips/tests/concurrency/`). |
-| Frontend (Vitest) | **482 passed** in 53 files | Model, hook, component, API-layer and mock-API tests |
+| Backend (pytest) | **2,666 passed**, 7 skipped | Domain and use-case unit tests, adapter tests, API and contract tests for all five services and the shared libraries, and integration tests against real PostgreSQL + PostGIS, Redis and Mailpit (testcontainers). Includes the workspace test that runs Trips, Payments and Notifications together for a failed payment (`tests/integration/`) and the seat concurrency tests (`services/trips/tests/concurrency/`). |
+| Frontend (Vitest) | **669 passed** in 80 files | Model, hook, component, API-layer and mock-API tests |
 | Smoke test helpers (Playwright project `unit`) | 5 passed | The Winnipeg-time helper the browser smoke test uses |
 | Browser flows (Playwright, `e2e/*.flow.ts`) | 3 | In CI on every pull request, against the web app built in **mock mode** (#435): a rider asks for a seat until the driver accepts, sees it on the trip page and in the bell, and the map draws the trip's route; a rider without a card is sent to add one; a driver accepts a request for the last seat |
 | Browser smoke test (Playwright, `e2e/`) | 1 | Against the **live site after each deploy**: a demo rider logs in and searches for a ride |
@@ -28,8 +28,7 @@ strict, TypeScript), architecture rules (import-linter in every service), contra
 date with the code (`scripts/export_openapi.py --check`, `npm run api:check`), and a frontend
 production build that doesn't compile.
 
-The skipped backend tests are opt-in tests that use our real Stripe sandbox. There are 7
-today (the table's 4 were counted on 18 November, before the completion and no-show cases):
+The skipped backend tests are opt-in tests that use our real Stripe sandbox. There are 7:
 6 cases of `test_stripe_sandbox_hold.py`, where a hold is placed and then released (request
 cancelled, request declined, trip cancelled), captured (trip completed) or charged as a
 no-show (in full or half), and 1 declined card in `tests/integration/`. They need a Stripe
@@ -43,16 +42,16 @@ They also run once a week, on Mondays, in the **Stripe sandbox** workflow
 Actions tab ("Run workflow"). It reads the repository secret `STRIPE_TEST_SECRET_KEY` (an
 `sk_test_` key) and is skipped with a warning if that isn't set. A failed run posts to
 Discord, like the deploy alert. GitHub only schedules a workflow, and only shows its "Run
-workflow" button, once it's on the default branch (`main`), so neither works until the
-release that includes #436. Until then the sandbox tests are run locally with the commands
-above.
+workflow" button, once it's on the default branch (`main`), so the schedule starts with
+v1.0.0. Before that, the sandbox tests were run locally with the commands above (all 7
+passed on 6 December).
 
 ## 2. How we chose them
 
 We run the **whole suite every time**, and don't pick tests by what changed:
 
-- **It's fast enough.** The backend tests take about two minutes and the frontend about
-  45 seconds, in parallel (section 5). Choosing a subset would save a minute or two and risk
+- **It's fast enough.** The backend tests take under four minutes and the frontend under
+  one, in parallel (section 5). Choosing a subset would save a minute or two and risk
   missing a break across services.
 - **Our breaks cross service boundaries.** A change in one service's contract, event or
   shared library can break another. Example: a sync of `develop` into the auto-accept
@@ -80,6 +79,7 @@ section 7 for the seat concurrency test). Those rules are in the testing strateg
 | By hand | Actions tab, or `bash scripts/check.sh` locally | CI can be run on any branch with "Run workflow"; `scripts/check.sh` runs the same checks on a laptop before pushing |
 | Pull requests into `develop` and `main`, and every Monday | [CodeQL](../../.github/workflows/codeql.yml) | Security analysis of the Python and TypeScript code (#179) |
 | Pull requests into and pushes to `develop` and `main` | [Trivy](../../.github/workflows/trivy.yml) | Known vulnerabilities in the eight images' packages, HIGH and CRITICAL with a fix (#188) |
+| Every Monday, and by hand after changing the payment code | [Stripe sandbox](../../.github/workflows/stripe-sandbox.yml) | The 7 sandbox tests against our real Stripe test account (#436) |
 | By hand, against the local stack: before a release, and after changing an endpoint's errors, validation or login rules | [Edge case sweep](edge-case-sweep.md) (`uv run python scripts/edge_case_sweep.py --markdown docs/testing/edge-case-sweep-results.md`) | Every public endpoint with no token, forged tokens, bad IDs and broken bodies, plus wrong-user, wrong-state and `/internal` cases. Every error must be Problem Details, never a 500. It rewrites the [checklist](edge-case-sweep-results.md), so commit that too. Local only: it logs in past the live site's rate limit and posts trips (#193) |
 
 Running the suite again after the merge matters because a pull request is tested against
@@ -102,18 +102,18 @@ the result anyway.
 
 ## 5. How long it takes
 
-From GitHub Actions at the end of Sprint 2:
+From GitHub Actions in Sprint 3 (19 November to 7 December):
 
 | What | Time |
 |---|---|
-| CI on a pull request (both jobs run in parallel) | **2.5 minutes** median over the last 132 successful runs since 4 November; 90% finished within 3.2 minutes (shortest 1.6, longest 7.9) |
-| Backend job | about 3 minutes, of which the tests take **2 min 11 s** (1,838 tests, including starting the containers) |
-| Frontend job | about 2 to 2.5 minutes, of which the tests take **45 s** (482 tests); installing dependencies takes about a minute |
-| Delivery on `develop` (checks, then building and publishing the images) | **3.7 minutes** median over all 33 runs (2.8 to 6.1) |
-| Deploy, including the smoke test | about **7 minutes** for v0.2.2 ([run](https://github.com/Andrew-Ih/COMP-4350-Group5-GetDrove/actions/runs/44468394807)): 23 s to find `develop`'s images, 1 min 20 s to deploy, and 5 min for the smoke test, most of it installing the browser |
+| CI on a pull request (three jobs in parallel) | **3.9 minutes** median over 232 successful runs; 90% finished within 4.8 minutes (shortest 2.6, longest 6.7) |
+| Backend job | about 4 minutes, of which the tests take **3 min 39 s** (2,666 tests, including starting the containers) |
+| Frontend job | about 2 minutes, of which the tests take under a minute (669 tests); installing dependencies takes about a minute |
+| Browser flows job | about 2 minutes, most of it building the mock-mode app and installing Chromium; the 3 flows take 37 s |
+| Delivery on `develop` (checks, then building and publishing the images) | **5.2 minutes** median over 74 successful runs (3.4 to 6.3 for 90% of them) |
+| Deploy, including the smoke test | **3.2 minutes** for v0.3.0 ([run](https://github.com/Andrew-Ih/COMP-4350-Group5-GetDrove/actions/runs/47229303297)); 7 minutes for v0.2.2 in Sprint 2, before the browser was cached |
 
-The longest single step is building the web image (about 3 minutes in Delivery). It runs
-after the tests, so it doesn't slow down finding a failure.
+CI grew from 2.5 to 3.9 minutes since Sprint 2 because the backend suite grew by 45% and the browser flows were added. It's still short enough to run everything on every pull request.
 
 ## 6. What happens when it fails
 
@@ -124,13 +124,15 @@ won't let the pull request be merged. Both are required status checks in our rul
 the sync above), the author of the branch being synced fixes it, and asks the owner of the
 other change if the fix touches their code. Failed runs keep their test report and coverage as downloadable artifacts for 14 days.
 
-Since 4 November, 5 of the last 150 CI runs failed and 12 were cancelled by a newer push.
-Each failure was fixed with another push to the same branch, and the required checks mean
-only a green run can be merged.
+In Sprint 3, 18 of 276 CI runs failed and 26 were cancelled by a newer push. Each failure
+was fixed with another push to the same branch, and the required checks mean only a green
+run can be merged. One failure was a regression the suite caught across pull requests: the
+shared-trip page's tests failed once the contracts narrowed a shared trip's status (#517),
+and were fixed before merging.
 
 **On `develop` (Delivery):** no images are published for that commit, so it can't be
-released. Whoever merged it fixes it straight away or reverts it. This hasn't happened: all
-33 Delivery runs passed.
+released. Whoever merged it fixes it straight away or reverts it. This hasn't happened: every
+Delivery run that finished passed (33 in Sprint 2, 74 in Sprint 3; one was cancelled).
 
 **After a deploy:** if the deploy, the health checks or the browser smoke test fails, the
 run goes red and the **Alert on Discord** job posts the failed run's link to the team
@@ -171,5 +173,6 @@ If anyone removes the lock or changes how seats are counted, these fail on that 
 
 - CI on a pull request: [run for #432 (payment card)](https://github.com/Andrew-Ih/COMP-4350-Group5-GetDrove/actions/runs/44353361571), both jobs green in 3.1 minutes
 - Delivery on `develop`: [run #33](https://github.com/Andrew-Ih/COMP-4350-Group5-GetDrove/actions/runs/44354061351), checks then the eight images, 6.1 minutes
+- Delivery for the final release: [run](https://github.com/Andrew-Ih/COMP-4350-Group5-GetDrove/actions/runs/47973053017), all three check jobs then the eight images, 6.1 minutes
 - A regression caught before merging: [failed run on the sync for #41](https://github.com/Andrew-Ih/COMP-4350-Group5-GetDrove/actions/runs/44203058951), fixed in [#418](https://github.com/Andrew-Ih/COMP-4350-Group5-GetDrove/pull/418)
 - All runs: [Actions](https://github.com/Andrew-Ih/COMP-4350-Group5-GetDrove/actions)
