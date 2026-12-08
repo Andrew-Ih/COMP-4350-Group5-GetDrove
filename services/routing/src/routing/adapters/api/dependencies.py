@@ -118,7 +118,7 @@ def get_match_rider(request: Request) -> MatchRiderQuery:
     return MatchRiderQuery(
         session_factory=state.session_factory,
         walking=OSRMWalkingEngine(state.osrm_foot_client),
-        driving=OSRMRoutingEngine(state.osrm_car_client),
+        driving=OSRMRoutingEngine(state.osrm_car_client, road_names=state.road_names),
         corridor=state.corridor,
         max_walk_seconds=state.max_walk_seconds,
     )
@@ -163,7 +163,7 @@ def get_suggest_pickups(request: Request) -> SuggestPickupsQuery:
     return SuggestPickupsQuery(
         session_factory=state.session_factory,
         walking=OSRMWalkingEngine(state.osrm_foot_client),
-        driving=OSRMRoutingEngine(state.osrm_car_client),
+        driving=OSRMRoutingEngine(state.osrm_car_client, road_names=state.road_names),
         corridor=state.corridor,
         max_walk_seconds=state.max_walk_seconds,
     )

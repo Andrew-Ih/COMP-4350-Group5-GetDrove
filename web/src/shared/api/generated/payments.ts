@@ -98,6 +98,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/internal/quotes/batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Price a rider's share of several trips
+         * @description The same as `POST /internal/quotes`, for up to 100 distances in one call: one quote per distance, in the same order. Search uses it to price every matching trip at once instead of one call per trip (#192).
+         */
+        post: operations["quote_batch_internal_quotes_batch_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/internal/customers/{user_id}/card": {
         parameters: {
             query?: never;
@@ -407,6 +427,26 @@ export interface components {
              * @example 9.3 km at $0.45/km
              */
             explanation: string;
+        };
+        /** QuoteBatch */
+        QuoteBatch: {
+            /**
+             * Quotes
+             * @description One quote per distance, in the same order.
+             */
+            quotes: components["schemas"]["Quote"][];
+        };
+        /** QuoteBatchRequest */
+        QuoteBatchRequest: {
+            /**
+             * Distancesmeters
+             * @description How far the rider would travel in each car, one per trip.
+             * @example [
+             *       9300,
+             *       4100
+             *     ]
+             */
+            distancesMeters: number[];
         };
         /** QuoteRequest */
         QuoteRequest: {
@@ -756,6 +796,56 @@ export interface operations {
                      *       "status": 422,
                      *       "detail": "Invalid input",
                      *       "instance": "/internal/quotes",
+                     *       "code": "invalid_input",
+                     *       "requestId": "b1e2c3d4e5f6",
+                     *       "errors": [
+                     *         {
+                     *           "field": "fieldName",
+                     *           "message": "Field required"
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    quote_batch_internal_quotes_batch_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuoteBatchRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteBatch"];
+                };
+            };
+            /** @description Invalid input; `errors` lists the fields (code `invalid_input`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "Unprocessable Content",
+                     *       "status": 422,
+                     *       "detail": "Invalid input",
+                     *       "instance": "/internal/quotes/batch",
                      *       "code": "invalid_input",
                      *       "requestId": "b1e2c3d4e5f6",
                      *       "errors": [

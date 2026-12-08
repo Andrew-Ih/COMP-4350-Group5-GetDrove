@@ -51,6 +51,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Initialize and close infrastructure resources."""
 
     settings = get_settings()
+    app.state.auto_accept_max_no_shows = settings.auto_accept_max_no_shows
 
     engine = create_database_engine(settings.database_url)
 

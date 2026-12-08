@@ -77,16 +77,22 @@ class FakeRouting:
 
 
 class FakePricing:
-    def __init__(self, fail_for: set[int] | None = None) -> None:
-        self.fail_for = fail_for or set()
+    def __init__(self, down: bool = False) -> None:
+        self.down = down
         self.asked: list[int] = []
+        self.calls = 0
 
     async def quote(self, distance_meters: int) -> Quote:
-        self.asked.append(distance_meters)
-        if distance_meters in self.fail_for:
+        raise AssertionError("search prices every trip in one call (#192)")
+
+    async def quote_many(self, distances_meters: Sequence[int]) -> list[Quote]:
+        self.calls += 1
+        self.asked.extend(distances_meters)
+        if self.down:
             raise PricingUnavailableError()
-        cents = distance_meters * 45 // 1000
-        return Quote(cents, "CAD", f"{distance_meters / 1000:.1f} km at $0.45/km")
+        return [
+            Quote(d * 45 // 1000, "CAD", f"{d / 1000:.1f} km at $0.45/km") for d in distances_meters
+        ]
 
 
 class FakeBlocks:
@@ -249,16 +255,33 @@ async def test_no_matches_is_an_empty_result() -> None:
     assert results == []
 
 
-async def test_a_trip_without_a_price_is_still_shown() -> None:
+async def test_trips_without_a_price_are_still_shown() -> None:
     """Payments being down (or not built yet) must never hide a trip."""
-    priced, unpriced = trip(TIME - timedelta(minutes=50)), trip(TIME - timedelta(minutes=30))
-    routing = FakeRouting([match(priced, to_end=4000), match(unpriced, to_end=5000)])
+    first, second = trip(TIME - timedelta(minutes=50)), trip(TIME - timedelta(minutes=30))
+    routing = FakeRouting([match(first, to_end=4000), match(second, to_end=5000)])
 
-    results = await search(
-        FakeRepository(priced, unpriced), routing, FakePricing(fail_for={5000})
-    ).execute(RIDER_ID, RIDER, Direction.TO_CAMPUS, TIME)
+    results = await search(FakeRepository(first, second), routing, FakePricing(down=True)).execute(
+        RIDER_ID, RIDER, Direction.TO_CAMPUS, TIME
+    )
 
-    assert [(r.trip, r.cost is not None) for r in results] == [(priced, True), (unpriced, False)]
+    assert [(r.trip, r.cost) for r in results] == [(first, None), (second, None)]
+
+
+async def test_every_trip_is_priced_in_one_call() -> None:
+    """One call to Payments however many trips match: one call per trip was the slowest
+    part of a busy search (#192)."""
+    trips = [trip(TIME - timedelta(minutes=m)) for m in (50, 40, 30)]
+    routing = FakeRouting([match(t, to_end=1000 * (i + 2)) for i, t in enumerate(trips)])
+    pricing = FakePricing()
+
+    results = await search(FakeRepository(*trips), routing, pricing).execute(
+        RIDER_ID, RIDER, Direction.TO_CAMPUS, TIME
+    )
+
+    assert pricing.calls == 1
+    assert [r.cost.amount_cents for r in results if r.cost] == [
+        d * 45 // 1000 for d in pricing.asked
+    ]
 
 
 async def test_matches_for_trips_that_werent_candidates_are_ignored() -> None:

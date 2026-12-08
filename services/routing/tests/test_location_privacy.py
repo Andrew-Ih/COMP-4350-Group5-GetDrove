@@ -17,6 +17,7 @@ from sqlalchemy import delete, text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker, create_async_engine
 
+from routing.adapters.osrm import RoadNameCache
 from routing.adapters.persistence.repository import SQLAlchemyRouteRepository
 from routing.adapters.persistence.tables import routes
 from routing.domain.corridor import distance_meters, sample_route
@@ -55,6 +56,7 @@ async def api() -> AsyncIterator[API]:
     app.state.session_factory = async_sessionmaker(engine, expire_on_commit=False)
     app.state.corridor = Corridor(radius_meters=800)
     app.state.max_walk_seconds = 600
+    app.state.road_names = RoadNameCache(max_points=1000)
     route = Route(
         trip_id=uuid4(),
         path=(WEST, EAST),
