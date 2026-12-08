@@ -2,7 +2,7 @@
 
 > Back to [README](README.md) · Previous: [Sprint 2](sprint2.md) · Milestone: [Sprint 3](https://github.com/Andrew-Ih/COMP-4350-Group5-GetDrove/milestone/3) · Board: [GetDrove project](https://github.com/users/Andrew-Ih/projects/3)
 
-**Live site:** https://getdrove.duckdns.org · **Release:** `v1.0.0`, tag `sprint-3` · **Images:** [DockerHub](#docker-and-dockerhub)
+**Live site:** https://getdrove.duckdns.org · **Release:** `v1.0.1`, tag `sprint-3` · **Images:** [DockerHub](#docker-and-dockerhub)
 
 | | |
 |---|---|
