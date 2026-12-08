@@ -51,13 +51,13 @@ jobs:
           - { image: osrm-foot, context: infra/osrm, dockerfile: infra/osrm/Dockerfile, build_args: "PROFILE=foot\nMAP_REFRESH=cached" }
     steps:
       - name: Check out the code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+        uses: docker/setup-buildx-action@v4
 
       - name: Build getdrove-${{ matrix.image }}
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: ${{ matrix.context }}
           file: ${{ matrix.dockerfile }}
