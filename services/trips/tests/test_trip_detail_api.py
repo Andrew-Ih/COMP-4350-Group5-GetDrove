@@ -212,16 +212,19 @@ def routing_service(request: httpx.Request) -> httpx.Response:
     return httpx.Response(200, json={"matches": matches})
 
 
+def price(distance: int) -> dict[str, Any]:
+    return {
+        "amountCents": max(200, round(distance * 0.045 / 5) * 5),
+        "currency": "CAD",
+        "explanation": f"{distance / 1000:.1f} km at $0.45/km",
+    }
+
+
 def payments_service(request: httpx.Request) -> httpx.Response:
-    distance = json.loads(request.content)["distanceMeters"]
-    return httpx.Response(
-        200,
-        json={
-            "amountCents": max(200, round(distance * 0.045 / 5) * 5),
-            "currency": "CAD",
-            "explanation": f"{distance / 1000:.1f} km at $0.45/km",
-        },
-    )
+    body = json.loads(request.content)
+    if request.url.path == "/internal/quotes/batch":  # search prices all trips at once (#192)
+        return httpx.Response(200, json={"quotes": [price(d) for d in body["distancesMeters"]]})
+    return httpx.Response(200, json=price(body["distanceMeters"]))
 
 
 def pickup_requests(api: API) -> list[dict[str, Any]]:

@@ -10,7 +10,6 @@
 Soonest departure first. The rider's location is passed to Routing and never stored.
 """
 
-import asyncio
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -66,13 +65,11 @@ class SearchTrips:
         if not trips:
             return []
         matches = [m for m in await self.routing.match(rider, list(trips)) if m.trip_id in trips]
-        costs = await asyncio.gather(
-            *(
-                self._cost(
-                    ride_meters(direction, trips[m.trip_id].distance_meters, m.meters_to_trip_end)
-                )
+        costs = await self._costs(
+            [
+                ride_meters(direction, trips[m.trip_id].distance_meters, m.meters_to_trip_end)
                 for m in matches
-            )
+            ]
         )
 
         results = [
@@ -81,8 +78,12 @@ class SearchTrips:
         ]
         return sorted(results, key=lambda r: (r.trip.departure_at, str(r.trip.id)))
 
-    async def _cost(self, distance_meters: int) -> Quote | None:
+    async def _costs(self, distances_meters: list[int]) -> list[Quote | None]:
+        """Every trip's price in one call to Payments (#192): it used to be one call per
+        trip, the slowest part of a busy search."""
+        if not distances_meters:
+            return []
         try:
-            return await self.pricing.quote(distance_meters)
+            return list(await self.pricing.quote_many(distances_meters))
         except PricingUnavailableError:
-            return None
+            return [None] * len(distances_meters)

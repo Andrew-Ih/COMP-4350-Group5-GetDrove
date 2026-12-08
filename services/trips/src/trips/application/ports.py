@@ -228,6 +228,11 @@ class PricingService(Protocol):
         can't answer."""
         ...
 
+    async def quote_many(self, distances_meters: Sequence[int]) -> list[Quote]:
+        """``quote`` for each distance, in the same order, in as few calls as possible
+        (#192). Raise PricingUnavailableError if Payments can't answer."""
+        ...
+
 
 class RiderCardService(Protocol):
     async def has_card(self, rider_id: UUID) -> bool:

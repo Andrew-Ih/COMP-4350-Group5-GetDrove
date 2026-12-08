@@ -18,6 +18,8 @@ from payments.adapters.api.schemas import (
     PaymentMethod,
     Problem,
     Quote,
+    QuoteBatch,
+    QuoteBatchRequest,
     QuoteRequest,
     SetupIntent,
 )
@@ -58,13 +60,32 @@ async def quote(
     body: QuoteRequest,
     config: Annotated[PricingConfig, Depends(get_pricing_config)],
 ) -> Quote:
+    return _quote(body.distance_meters, config)
+
+
+@internal_router.post(
+    "/quotes/batch",
+    summary="Price a rider's share of several trips",
+    description="The same as `POST /internal/quotes`, for up to 100 distances in one call: "
+    "one quote per distance, in the same order. Search uses it to price every matching "
+    "trip at once instead of one call per trip (#192).",
+    responses=INVALID,
+)
+async def quote_batch(
+    body: QuoteBatchRequest,
+    config: Annotated[PricingConfig, Depends(get_pricing_config)],
+) -> QuoteBatch:
+    return QuoteBatch(quotes=[_quote(meters, config) for meters in body.distances_meters])
+
+
+def _quote(distance_meters: int, config: PricingConfig) -> Quote:
     amount_cents = calculate_quote(
-        distance_meters=body.distance_meters,
+        distance_meters=distance_meters,
         rate_cents_per_km=config.rate_cents_per_km,
         minimum_fare_cents=config.minimum_fare_cents,
     )
 
-    distance_km = round(body.distance_meters / 1000, 1)
+    distance_km = round(distance_meters / 1000, 1)
     rate_dollars = config.rate_cents_per_km / 100
     minimum_dollars = config.minimum_fare_cents / 100
 

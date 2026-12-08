@@ -1,6 +1,7 @@
 """Request-seat orchestration tests."""
 
 import json
+from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from unittest.mock import AsyncMock
@@ -151,6 +152,9 @@ class FakePricing:
         if self.error is not None:
             raise self.error
         return Quote(450, "CAD", "$4.50 for 10 km")
+
+    async def quote_many(self, distances_meters: Sequence[int]) -> list[Quote]:
+        return [await self.quote(d) for d in distances_meters]
 
 
 class FakeCards:
