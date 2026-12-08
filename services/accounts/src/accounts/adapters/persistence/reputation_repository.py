@@ -31,6 +31,7 @@ class SqlReputationRepository:
                 rating_count=row.rating_count,
                 trip_count=row.trip_count,
                 no_show_count=row.no_show_count,
+                late_cancellation_count=row.late_cancellation_count,
             )
             for row in rows
         }
@@ -103,6 +104,19 @@ class SqlReputationRepository:
                 index_elements=[reputation.c.user_id],
                 set_={
                     "no_show_count": reputation.c.no_show_count + 1,
+                    "updated_at": func.now(),
+                },
+            )
+        )
+
+    async def increment_late_cancellations(self, user_id: UUID) -> None:
+        await self._session.execute(
+            pg_insert(reputation)
+            .values(user_id=user_id, late_cancellation_count=1)
+            .on_conflict_do_update(
+                index_elements=[reputation.c.user_id],
+                set_={
+                    "late_cancellation_count": reputation.c.late_cancellation_count + 1,
                     "updated_at": func.now(),
                 },
             )

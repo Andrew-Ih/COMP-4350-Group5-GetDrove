@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker, create_async
 from common_security.testing import TestAuth
 from trips.adapters.persistence.repository import SQLAlchemyTripRepository
 from trips.adapters.persistence.tables import auto_accept_rules, outbox, seat_requests, trips
+from trips.domain.auto_accept import DEFAULT_MAX_NO_SHOWS
 from trips.domain.entities import Trip
 from trips.domain.values import Direction, Location, TripStatus
 from trips.infrastructure.main import create_app
@@ -39,10 +40,30 @@ PICKUP = {
 }
 
 
-def accounts_no_blocks(request: httpx.Request) -> httpx.Response:
-    """Block status is required; these tests need no Accounts rating lookup (#43)."""
-    assert request.url.path == "/internal/blocks"
-    return httpx.Response(200, json={"userId": request.url.params["userId"], "blockedUserIds": []})
+def accounts(no_shows: int = 0) -> Handler:
+    """Accounts: nobody is blocked (#174, asked for every new request), and every asked-for
+    rider is known, with no ratings yet and ``no_shows`` no-shows (asked only when the driver
+    has auto-accept rules, #43, #171)."""
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/internal/blocks":
+            return httpx.Response(
+                200, json={"userId": request.url.params["userId"], "blockedUserIds": []}
+            )
+        assert request.url.path == "/internal/users", request.url
+        users = [
+            {
+                "id": rider_id,
+                "firstName": "Priya",
+                "rating": None,
+                "ratingCount": 0,
+                "noShowCount": no_shows,
+            }
+            for rider_id in request.url.params.get_list("ids")
+        ]
+        return httpx.Response(200, json={"users": users})
+
+    return handler
 
 
 @pytest.fixture
@@ -52,6 +73,7 @@ async def api() -> AsyncIterator[API]:
     auth.install(app)
     engine = create_async_engine(get_settings().database_url)
     app.state.session_factory = async_sessionmaker(engine, expire_on_commit=False)
+    app.state.auto_accept_max_no_shows = DEFAULT_MAX_NO_SHOWS  # the lifespan sets it (#171)
     try:
         yield app, auth, engine
     finally:
@@ -161,7 +183,7 @@ async def request_seat(
             base_url="http://payments:8000",
         ) as payments_client,
         httpx.AsyncClient(
-            transport=httpx.MockTransport(accounts_handler or accounts_no_blocks),
+            transport=httpx.MockTransport(accounts_handler or accounts()),
             base_url="http://accounts:8000",
         ) as accounts_client,
     ):
@@ -420,7 +442,7 @@ async def request_together(
             transport=httpx.MockTransport(payments()), base_url="http://payments:8000"
         ) as payments_client,
         httpx.AsyncClient(
-            transport=httpx.MockTransport(accounts_no_blocks), base_url="http://accounts:8000"
+            transport=httpx.MockTransport(accounts()), base_url="http://accounts:8000"
         ) as accounts_client,
     ):
         app.state.routing_client = routing_client
@@ -517,6 +539,18 @@ async def test_a_request_meeting_the_drivers_rules_is_auto_accepted(api: API) ->
             select(trips.c.seats_available).where(trips.c.id == trip.id)
         )
         assert seats.scalar_one() == 2
+
+
+async def test_a_rider_over_the_no_show_limit_stays_pending_for_the_driver(api: API) -> None:
+    """#171: 3 no-shows is over the default limit of 2, so the driver decides."""
+    trip = await add_trip(api)
+    await set_rules(api, max_detour_minutes=5)
+
+    response = await request_seat(api, trip.id, accounts_handler=accounts(no_shows=3))
+
+    assert response.status_code == 201, response.text
+    assert (response.json()["status"], response.json()["autoAccepted"]) == ("pending", False)
+    assert [event["type"] for event in await saved_events(api)] == ["SeatRequested"]
 
 
 async def test_a_request_over_the_drivers_detour_limit_stays_pending(api: API) -> None:

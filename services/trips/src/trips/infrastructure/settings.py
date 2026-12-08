@@ -3,6 +3,8 @@
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from trips.domain.auto_accept import DEFAULT_MAX_NO_SHOWS
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="TRIPS_", env_file=".env", extra="ignore")
@@ -19,6 +21,8 @@ class Settings(BaseSettings):
         min_length=32,
     )
     public_url: str = "http://localhost"
+    # Riders with more no-shows than this aren't auto-accepted by any driver (#171).
+    auto_accept_max_no_shows: int = Field(default=DEFAULT_MAX_NO_SHOWS, ge=0)
 
 
 def get_settings() -> Settings:
