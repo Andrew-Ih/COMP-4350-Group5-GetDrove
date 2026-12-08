@@ -13,7 +13,8 @@
 #   3. deploy — copies the production Compose file to the server, writes its .env from
 #               GitHub Secrets, pulls the images and restarts what changed
 #   4. smoke  — checks the home page and every service's /health through the gateway, then
-#               a browser test logs in as a demo rider and searches (e2e/, Playwright)
+#               a browser test logs in as a demo rider and searches (e2e/, Playwright),
+#               then checks that repeated wrong logins get 429 (#190)
 #   5. alert  — posts to Discord if any of the above failed
 # Roll back by running it by hand with "image_tag" set to an earlier deploy's commit SHA.
 # Get newer map data by running it by hand with "refresh_map" ticked (otherwise the OSRM
@@ -329,6 +330,23 @@ jobs:
             exit 1
           fi
           npm run smoke
+
+      # Last, because it uses up this runner's login budget for a minute (#190).
+      - name: Logging in is rate limited
+        env:
+          BASE_URL: ${{ env.SITE_URL }}
+        run: |
+          codes=""
+          for i in $(seq 1 15); do
+            codes="$codes $(curl -s -o /dev/null -w '%{http_code}' -X POST "$BASE_URL/api/accounts/auth/login" \
+              -H 'Content-Type: application/json' \
+              -d '{"email":"nobody@myumanitoba.ca","password":"not-a-real-password"}')"
+          done
+          echo "15 wrong logins answered:$codes"
+          case "$codes" in
+            *429*) echo "ok   login is rate limited" ;;
+            *) echo "::error::15 wrong logins in a row never got 429: the login rate limit isn't working"; exit 1 ;;
+          esac
 
       - name: Keep the screenshot and trace of a failed browser test
         if: failure()

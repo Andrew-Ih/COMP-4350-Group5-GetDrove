@@ -31,7 +31,8 @@ release/x.y.z ──PR──▶ main ──▶ Deploy workflow (.github/workflow
                                  2. build   only if there's nothing to reuse: eight images → GitHub Container Registry
                                  3. deploy  copy files to the server, write .env, pull, restart
                                  4. smoke   home page + every /health over HTTPS, http redirects,
-                                            then a browser test: a demo rider logs in and searches
+                                            then a browser test: a demo rider logs in and searches,
+                                            then 15 wrong logins must get a 429 (rate limit)
                                  5. alert   a message on Discord if any step failed
 ```
 
@@ -43,7 +44,7 @@ release/x.y.z ──PR──▶ main ──▶ Deploy workflow (.github/workflow
    - logs in to the registry for the pull only, then runs `docker compose pull` and `docker compose up -d --wait`, which restarts only the containers whose image changed and waits until every container is healthy
    - checks from inside the Routing container that both OSRM instances return a realistic Osborne Village → University Centre route
    - removes images older than a week, so the disk doesn't fill up
-4. **Smoke test.** Actions calls the live site from outside over HTTPS (which also checks the certificate is valid): the home page, every service's `/health`, and Accounts' public key (`/.well-known/jwks.json`). It checks that plain `http://` redirects to HTTPS and that `/api/<service>/internal/...` is **not** reachable. Then a browser test ([`e2e/`](../../e2e/README.md), Playwright in Chromium) does what a student does: logs in as the demo rider Priya and searches for a ride from Osborne Village to campus on the next weekday morning. It passes when the results heading shows ("3 trips tomorrow" or "No trips tomorrow"); whether trips come back depends on when the demo seed last ran. A failed browser test keeps a screenshot and trace as the run's `smoke-test-report` artifact.
+4. **Smoke test.** Actions calls the live site from outside over HTTPS (which also checks the certificate is valid): the home page, every service's `/health`, and Accounts' public key (`/.well-known/jwks.json`). It checks that plain `http://` redirects to HTTPS and that `/api/<service>/internal/...` is **not** reachable. Then a browser test ([`e2e/`](../../e2e/README.md), Playwright in Chromium) does what a student does: logs in as the demo rider Priya and searches for a ride from Osborne Village to campus on the next weekday morning. It passes when the results heading shows ("3 trips tomorrow" or "No trips tomorrow"); whether trips come back depends on when the demo seed last ran. A failed browser test keeps a screenshot and trace as the run's `smoke-test-report` artifact. Last, it sends 15 wrong logins and fails unless some get `429`, so a broken [rate limit](#rate-limiting-on-login-signup-and-resend-190) is caught; it's last because it uses up the runner's login budget for a minute.
 5. **Alert.** If the build, deploy or smoke test fails, a last job posts the commit and a link to the run in our Discord channel (`DISCORD_WEBHOOK_URL`), so a broken release is noticed without anyone watching Actions.
 
 Database migrations run automatically: each service container applies its migrations when it starts.
@@ -175,7 +176,9 @@ for i in $(seq 1 15); do
 done
 ```
 
-The first 10 answer `401`, then mostly `429`. After the burst of 10, Traefik frees one request every 6 seconds (10 a minute), so if the loop runs slowly an odd `401` can appear among the `429`s; within a minute logging in works normally again.
+The first 10 answer `401`, then mostly `429`. After the burst of 10, Traefik frees one request every 6 seconds (10 a minute), so if the loop runs slowly an odd `401` can appear among the `429`s; within a minute logging in works normally again. The smoke test runs the same check after every deploy.
+
+The `accounts-auth` router has priority 1000. Traefik's default priority is the length of a router's rule, and with our domain the general `accounts` rule is exactly 100 characters, so at priority 100 (v1.0.0) the two tied, the `accounts` router won and nothing was limited. v1.0.1 fixed it.
 
 ## 3. Secrets
 
