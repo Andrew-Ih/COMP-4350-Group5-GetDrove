@@ -71,10 +71,7 @@ class Outcome:
 
 # Endpoints in the contract that answer 501 until their issue is done. A 501 from one of these
 # is reported as "not built yet", not as a failure; from anything else it's a failure.
-NOT_BUILT = {
-    "POST /api/trips/{trip_id}/share": "#79",
-    "GET /api/trips/shared/{token}": "#79",
-}
+NOT_BUILT: dict[str, str] = {}
 
 
 @dataclass

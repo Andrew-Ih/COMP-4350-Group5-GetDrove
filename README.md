@@ -86,6 +86,8 @@ Everyone is a developer; these roles are additional responsibilities. See the [w
 - [Sprint 2: The core loop](sprint2.md)
 - [Sprint 3: The finished product](sprint3.md)
 
+The original [implementation plan](docs/archive/implementation-plan.md) from Sprint 0 is archived.
+
 Retros: [Sprint 1](docs/retros/sprint1.md) · [Sprint 2](docs/retros/sprint2.md) · [Sprint 3](docs/retros/sprint3.md) · [Feedback close-out](docs/retros/feedback.md)
 
 ## Getting started

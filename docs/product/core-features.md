@@ -6,6 +6,8 @@ Each core feature is a GitHub issue labelled `feature`. Its user stories, with a
 
 **Totals:** 7 core features · 21 core user stories · 47 core development tasks · 6 stretch goals (live driver tracking keeps its story and 5 tasks under its stretch goal)
 
+**Status at the final release (v1.0.0):** all 7 core features are built and live; what each sprint delivered is in [Sprint 1](../../sprint1.md), [Sprint 2](../../sprint2.md) and [Sprint 3](../../sprint3.md#final-project-summary). None of the stretch goals were built. Typing an address to choose your area (#257) was added along the way.
+
 ## Core features
 
 ### Accounts and verification

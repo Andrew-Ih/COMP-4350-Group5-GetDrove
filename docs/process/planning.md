@@ -16,7 +16,7 @@
 - We aim for everyone to contribute equally, so the team checks at planning that the work is balanced across members.
 - Each backend service has an owner who is responsible for it end to end and chooses the tools used inside it. Other members still contribute to any service; the owner reviews changes to it.
 
-Provisional owners, based on each member's individual goals. The team will confirm or change these before Sprint 1 development begins.
+Owners, chosen in Sprint 0 from each member's individual goals and kept for the whole project:
 
 | Service | Owner |
 |---|---|

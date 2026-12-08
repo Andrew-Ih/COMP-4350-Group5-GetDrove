@@ -8,7 +8,7 @@ cases in [`scripts/edge_case_sweep_cases.py`](../../scripts/edge_case_sweep_case
 
 **Result (6 December 2026, local stack with Accounts and Routing rebuilt from
 `task/173-blocks-and-reports`, reusing the other running local services):**
-524 checks on 77 endpoints, zero failures. Two share-link checks remain exempted as not built yet (#79).
+524 checks on 77 endpoints, zero failures. Two share-link checks were exempted as not built yet (#79); share links were built afterwards (#551), so the exemption is removed and the sweep checks them like every other endpoint on its next run, before the release.
 There were no 500s, no internal details in any response, and every error was Problem Details. We found one bug,
 which is fixed (Payments crashed when no Stripe key was set). One finding is accepted (the API
 docs are public, which the team chose), and share links answer 501 because they aren't built
@@ -60,7 +60,7 @@ automatically. It goes through the gateway, like the app does.
 |---|---|---|---|
 | 1 | **Payments crash-looped on a local stack without a Stripe key.** `docker-compose.yml` passes an unset `PAYMENTS_STRIPE_SECRET_KEY` as `""`, and the settings check refused it because it doesn't start with `sk_test_`. Payments is meant to run without Stripe (card endpoints answer `503 payments_unavailable`), so anyone without a key couldn't use the local stack. The live site has a key, so it wasn't affected. | Medium | **Fixed in #193**: an empty key now means "no Stripe". `test_an_empty_key_means_no_stripe_instead_of_a_crash` sets the variable to `""` the way Compose does; it failed before the fix. |
 | 2 | **The API docs are public.** Each service's Swagger UI (`/docs`), ReDoc (`/redoc`) and `openapi.json` are reachable through the gateway, locally and on the live site, for example `https://getdrove.duckdns.org/api/accounts/docs`. They list the `/internal` routes. Those routes still aren't reachable from outside (every attempt above failed), and the same contracts are in the repository, so this shows the API's shape but no data. | Low | **Accepted.** They're public on purpose: [docs/api/README.md](../api/README.md) points readers to them, and says the internal endpoints show up there but the gateway never exposes them. The same information is in `contracts/` in the repository, so hiding the pages wouldn't make it private. Hiding them would mean changing the live gateway's config before the final release for close to no gain. The sweep now checks that the pages *are* served, and that their `/internal` routes stay unreachable. |
-| 3 | **Endpoints that aren't built yet answer `501`:** share links (`POST /trips/{id}/share`, `GET /trips/shared/{token}`, #79). `501` isn't in their contracts. | n/a | **Not built yet.** These endpoints still refuse missing and forged tokens. The sweep reports them as "not built yet" until their issues are done, and then checks them like any other endpoint. |
+| 3 | **Endpoints that weren't built yet answered `501`:** share links (`POST /trips/{id}/share`, `GET /trips/shared/{token}`, #79). `501` isn't in their contracts. | n/a | **Built since** (#551). They already refused missing and forged tokens; the exemption is removed (`NOT_BUILT` is empty), so the next run checks them in full. |
 
 Nothing else failed. In particular:
 - no request produced a 500;

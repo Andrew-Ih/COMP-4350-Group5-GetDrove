@@ -37,7 +37,9 @@ Tables live in the `accounts` Postgres schema:
 | `verification_tokens` | Email verification links (SHA-256 hashes only). Used ones are kept so a used link (400) can be told apart from an expired one (410). |
 | `refresh_tokens` | "Stay logged in" tokens (SHA-256 hashes only), with `replaced_by_id` to detect a stolen token being reused. |
 | `driver_profiles` | One row per student who has applied to drive or saved a vehicle (#8): status (`pending`, `approved`, `rejected`), vehicle, who decided and why. No row means status `none`. The documents themselves are in document storage; only their keys are here. |
-| `reputation` | Ratings (as a sum and a count), completed trips and no-shows, for public profiles and Trips' lookup (#143). No row means all zeros. Recorded from Sprint 3. |
+| `reputation` | Ratings (as a sum and a count), completed trips, no-shows and late cancellations, for public profiles and Trips' lookup (#143, #168, #170, #134). No row means all zeros. |
+| `rating_completions`, `rating_windows`, `ratings` | Completed trips as Accounts saw them, each driver and rider pair's 7-day rating window, and the ratings themselves (#167, [ADR 0031](../../docs/architecture/adr/0031-double-blind-ratings.md)) |
+| `blocks`, `reports` | Who blocked whom, and reports, never shown to the reported user (#173) |
 | `outbox` | Events waiting to be sent to Redis ([libs/events](../../libs/events/README.md)). |
 
 After changing `adapters/persistence/tables.py`, with the database running and `ACCOUNTS_DATABASE_URL` set:
@@ -93,9 +95,9 @@ import-linter enforces that inner layers never import outer ones, and that `doma
 
 ## API
 
-The contract is [`contracts/openapi/accounts.json`](../../contracts/openapi/accounts.json): sign up, verify, resend verification, log in, refresh, log out, `GET /me` and the JWKS endpoint. Implementations must match it exactly, including error `code` values.
+The contract is [`contracts/openapi/accounts.json`](../../contracts/openapi/accounts.json): sign-up, verification, login and sessions, `GET /me` and the JWKS endpoint; driver status, documents and vehicle, and the admin review; public profiles; ratings; blocks and reports. Implementations must match it exactly, including error `code` values. The full list is in the [API documentation](../../docs/api/README.md#endpoints-at-a-glance).
 
-`GET /internal/contacts?ids=...` (1 to 50 IDs) gives first names and emails, for Notifications' emails ([#146](https://github.com/Andrew-Ih/COMP-4350-Group5-GetDrove/issues/146)). Unknown IDs are left out. `/internal` paths are only reachable inside Docker (`http://accounts:8000/internal/...`); the gateway doesn't expose them.
+`GET /internal/users?ids=...` gives names, ratings, no-shows and drivers' vehicles, for Trips (no emails). `GET /internal/blocks?userId=...` gives everyone a user blocked or was blocked by, for Trips' search and seat requests (#174). `GET /internal/contacts?ids=...` (1 to 50 IDs) gives first names and emails, for Notifications' emails ([#146](https://github.com/Andrew-Ih/COMP-4350-Group5-GetDrove/issues/146)). Unknown IDs are left out. `/internal` paths are only reachable inside Docker (`http://accounts:8000/internal/...`); the gateway doesn't expose them.
 
 ## Events
 
@@ -104,7 +106,18 @@ The contract is [`contracts/openapi/accounts.json`](../../contracts/openapi/acco
 | [`UserRegistered`](../../contracts/events/user-registered.v1.json) | A student signs up ([#4](https://github.com/Andrew-Ih/COMP-4350-Group5-GetDrove/issues/4)) | Notifications sends the verification email ([#93](https://github.com/Andrew-Ih/COMP-4350-Group5-GetDrove/issues/93)) |
 | [`VerificationEmailRequested`](../../contracts/events/verification-email-requested.v1.json) | A student asks for a new link ([#5](https://github.com/Andrew-Ih/COMP-4350-Group5-GetDrove/issues/5)); not for unknown or already-verified emails | Notifications sends the same email ([#93](https://github.com/Andrew-Ih/COMP-4350-Group5-GetDrove/issues/93)) |
 
+| [`DriverApproved`](../../contracts/events/driver-approved.v1.json), [`DriverRejected`](../../contracts/events/driver-rejected.v1.json) | An admin decides a driver application (#127) | Trips (its approved-driver list), Notifications |
+| [`UserBlocked`](../../contracts/events/user-blocked.v1.json) | Someone blocks another user, once per block (#173) | None: Trips asks `/internal/blocks` when it needs to |
+
 Events are saved to the `outbox` table in the same transaction as the change, then sent to the `events.accounts` Redis stream.
+
+Accounts consumes Trips' events from `events.trips` (consumer group `accounts`), each handled once:
+
+| Event | What Accounts does |
+|---|---|
+| `TripCompleted` | Counts the completed trip for the driver and picked-up riders, and opens their rating windows (#167, #168) |
+| `RiderNoShow` | Adds one to the rider's no-show count (#170) |
+| `DriverLateCancellation` | Adds one to the driver's late-cancellation count (#134) |
 
 ## Ratings (#167)
 

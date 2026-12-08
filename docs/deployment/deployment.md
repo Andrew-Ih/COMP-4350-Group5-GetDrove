@@ -10,13 +10,14 @@ How the live site is deployed, which secrets it uses, how to tell whether a depl
 
 | Workflow | Runs on | What it does | Changes the live site? | Secrets it uses |
 |---|---|---|---|---|
-| [CI](../../.github/workflows/ci.yml) | Every pull request into `develop` or `main` | Every check and test; both jobs are required to merge ([regression testing](../testing/regression.md)) | No | None |
+| [CI](../../.github/workflows/ci.yml) | Every pull request into `develop` or `main` | Every check and test, and the browser flows; required to merge ([regression testing](../testing/regression.md)) | No | None |
 | [Delivery](../../.github/workflows/delivery.yml) | Every merge into `develop` | CI again, then builds and publishes the eight images ([below](#continuous-delivery-on-develop)) | No | `GITHUB_TOKEN` only |
 | [Deploy](../../.github/workflows/deploy.yml) | Every merge into `main` (a release or hotfix), or by hand | Reuses or builds the images, deploys them, smoke test, Discord alert (section 1) | **Yes** | The server, database, Stripe, JWT, email and Discord secrets (section 3) |
 | [Release images](../../.github/workflows/release.yml) | A release tag (`vX.Y.Z`) pushed to `main`, or by hand | Copies the release's eight deployed images to DockerHub as `X.Y.Z` and `latest` ([below](#release-images-on-dockerhub)) | No | `DOCKERHUB_TOKEN` (and the `DOCKERHUB_USERNAME` variable) |
 | [Seed demo data](../../.github/workflows/seed-demo.yml) | By hand, from `main` | Creates the demo accounts and their trips on the live site ([infra/seed](../../infra/seed/README.md)) | Adds demo data | `DEPLOY_*`, `DEMO_ACCOUNT_PASSWORD` |
 | [CodeQL](../../.github/workflows/codeql.yml) | Pull requests into `develop` and `main`, and every Monday | Security analysis of the Python and TypeScript code | No | None |
-| [Trivy](../../.github/workflows/trivy.yml) | Pull requests into and pushes to `develop` and `main` | Scans the eight images for HIGH/CRITICAL vulnerabilities that have a fix (#188) | No | None |
+| [Trivy](../../.github/workflows/trivy.yml) | Pull requests into and pushes to `develop` and `main` | Scans the eight images for HIGH/CRITICAL vulnerabilities that have a fix (#188, [security](../security/README.md)) | No | None |
+| [Stripe sandbox](../../.github/workflows/stripe-sandbox.yml) | Every Monday, or by hand | The payment tests against our real Stripe test account (#436) | No | `STRIPE_TEST_SECRET_KEY` |
 
 Each one's result is a green or red run in the Actions tab and a check on the commit. Only Deploy alerts on Discord, since only it can break the live site.
 
@@ -186,6 +187,9 @@ All secrets live in **GitHub → Settings → Secrets and variables → Actions*
 | `POSTGRES_PASSWORD` | Database admin password |
 | `ACCOUNTS_DB_PASSWORD`, `TRIPS_DB_PASSWORD`, `ROUTING_DB_PASSWORD`, `PAYMENTS_DB_PASSWORD`, `NOTIFICATIONS_DB_PASSWORD` | One database password per service |
 | `PAYMENTS_STRIPE_SECRET_KEY` | Stripe test secret key (`sk_test_...`); see [Payments setup](../../services/payments/README.md#stripe-test-mode) |
+| `STRIPE_TEST_SECRET_KEY` | The same kind of `sk_test_` key, for the weekly Stripe sandbox workflow; it's skipped with a warning without it |
+| `TRIPS_SHARE_SECRET` | The key that signs share links ([ADR 0032](../architecture/adr/0032-share-links-as-signed-tokens.md)), at least 32 characters: `openssl rand -hex 32`. Changing it ends every share link. Deploy refuses to run without it |
+| `DOCKERHUB_TOKEN` | A DockerHub access token (Read & Write) for the Release images workflow, with the `DOCKERHUB_USERNAME` variable |
 | `ACCOUNTS_JWT_PRIVATE_KEY` | Accounts' private key for signing access tokens (PEM, RSA 2048) |
 | `NOTIFICATIONS_SMTP_USERNAME`, `NOTIFICATIONS_SMTP_PASSWORD` | Brevo's SMTP login and SMTP key (see [Email](#email-brevo)) |
 | `NOTIFICATIONS_EMAIL_FROM` | The From address, a sender verified in Brevo, e.g. `GetDrove <team@example.com>` |
@@ -198,6 +202,7 @@ The registry login uses the workflow's own temporary `GITHUB_TOKEN`; no registry
 
 | Variable | What it is |
 |---|---|
+| `DOCKERHUB_USERNAME` | The DockerHub account the release images are published under (`andrewiheanacho`) |
 | `STRIPE_PUBLISHABLE_KEY` | Stripe's publishable **test** key (`pk_test_...`) for the Add card form. It's built into the web image, since the browser needs it; it's public by design. The secret key belongs to the Payments service only. Without it, the Add card screen says card payments aren't set up |
 
 **Creating them.** With the [GitHub CLI](https://cli.github.com/) logged in to the repository, each value goes straight into GitHub without being shown or saved on your computer:
@@ -207,6 +212,7 @@ for name in POSTGRES_PASSWORD ACCOUNTS_DB_PASSWORD TRIPS_DB_PASSWORD ROUTING_DB_
   openssl rand -hex 24 | gh secret set "$name"
 done
 openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 2>/dev/null | gh secret set ACCOUNTS_JWT_PRIVATE_KEY
+openssl rand -hex 32 | gh secret set TRIPS_SHARE_SECRET
 gh secret set NOTIFICATIONS_SMTP_USERNAME    # paste Brevo's SMTP login
 gh secret set NOTIFICATIONS_SMTP_PASSWORD    # paste the Brevo SMTP key
 gh secret set NOTIFICATIONS_EMAIL_FROM       # e.g. GetDrove <team@example.com>
